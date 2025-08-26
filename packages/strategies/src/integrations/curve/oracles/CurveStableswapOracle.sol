@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
+import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
+import {Common} from "@address-book/src/CommonEthereum.sol";
 import {BaseOracle} from "src/integrations/curve/oracles/BaseOracle.sol";
 import {ICurveStableSwapPool} from "src/interfaces/ICurvePool.sol";
 
@@ -29,6 +31,13 @@ import {ICurveStableSwapPool} from "src/interfaces/ICurvePool.sol";
  *         • `get_virtual_price()` returns the LP token price in coin0 terms (18 decimals)
  *         • `token0ToUsdFeeds` is an ordered array of Chainlink feeds that, hop by hop,
  *           convert coin0 into USD. Each element consumes the output of the previous hop.
+ *
+ *         Appreciating Token Adjustment
+ *         -------------------------------------------
+ *         For StableSwap-NG pools with appreciating tokens (wstETH, sDAI, etc.) as coin0,
+ *         `get_virtual_price()` already applies `stored_rates` to convert balances to underlying
+ *         value. To prevent double-counting appreciation when converting coin0 to USD, we normalize
+ *         the virtual price back to coin0 nominal terms by dividing by the stored_rate ratio.
  *
  *         Flash-manipulation caveat
  *         -------------------------------------------
@@ -88,6 +97,8 @@ contract CurveStableswapOracle is BaseOracle {
     bool internal immutable NO_ARGUMENT;
     /// @dev Define the number of coins in the pool
     uint256 internal immutable N_COINS;
+    /// @dev Define the rate multiplier of coins0. Used to normalize price of appreciating tokens
+    uint256 internal immutable COINS0_RATE_MULTIPLIER;
 
     ///////////////////////////////////////////////////////////////
     // --- ERRORS
@@ -115,6 +126,12 @@ contract CurveStableswapOracle is BaseOracle {
         )
     {
         (N_COINS, NO_ARGUMENT) = _detectPoolConfiguration(_curvePool);
+
+        // The rate multiplier of coins0 is needed to normalize price of appreciating tokens
+        // Use 18 decimals as fallback value when ETH is used as coin0
+        address coin0 = ICurveStableSwapPool(_curvePool).coins(0);
+        uint8 coin0Decimals = coin0 == Common.ETH_ERC20_PLACEHOLDER ? 18 : IERC20Metadata(coin0).decimals();
+        COINS0_RATE_MULTIPLIER = 10 ** (36 - coin0Decimals);
     }
 
     ///////////////////////////////////////////////////////////////
@@ -134,14 +151,64 @@ contract CurveStableswapOracle is BaseOracle {
             if (_price < minPrice) minPrice = _price;
         }
 
+        uint256 virtualPrice = ICurveStableSwapPool(CURVE_POOL).get_virtual_price();
+
+        // Normalize virtual price to coin0 nominal terms to prevent double-counting appreciation
+        // get_virtual_price() applies stored_rates, so we divide by stored_rates[0] to get back
+        // to coin0 nominal terms before applying external price feeds
+        uint256 coin0StoredRate = _getStoredRate0();
+        if (coin0StoredRate > 0) {
+            // Normalize the virtual price by multiplying by rate_multiplier[0] and dividing by stored_rates[0]
+            virtualPrice = Math.mulDiv(virtualPrice, COINS0_RATE_MULTIPLIER, coin0StoredRate);
+            // (18 dec)    └─ virtualPrice(18-dec) × rateMultiplier / storedRates[0] → normalized(18-dec)
+        }
+
         // Multiply by virtual price to get LP price in coin0 terms
-        return Math.mulDiv(minPrice, ICurveStableSwapPool(CURVE_POOL).get_virtual_price(), 1e18);
+        return Math.mulDiv(minPrice, virtualPrice, 1e18);
         // (18 dec)            └─ minPrice(18-dec) × virtualPrice(18-dec) / 1e18
     }
 
     ///////////////////////////////////////////////////////////////
     // --- INTERNAL FUNCTIONS
     ///////////////////////////////////////////////////////////////
+
+    /// @notice Gets the stored_rates[0] value from the Curve pool
+    /// @dev Handles ABI incompatibility between different Curve pool implementations
+    ///
+    /// PROBLEM: Curve pools have inconsistent `stored_rates()` return types:
+    ///
+    /// 1. MOST POOLS (e.g., cbBTC/wBTC): Return dynamic arrays
+    ///    - Vyper signature: `def stored_rates() -> DynArray[uint256, MAX_COINS]`
+    ///    - ABI encoding: `uint256[]` with length prefix
+    ///    - Solidity decoding: `abi.decode(data, (uint256[]))` works
+    ///
+    /// 2. SOME POOLS (e.g., ETH/stETH): Return fixed-size arrays
+    ///    - Vyper signature: `def stored_rates() -> uint256[N_COINS]`
+    ///    - ABI encoding: `uint256[N]` without length prefix
+    ///    - Solidity decoding: Cannot decode to `uint256[N_COINS]` (size unknown at runtime)
+    ///
+    /// SOLUTION: Detect encoding type and extract first element appropriately:
+    /// - Fixed arrays: Use assembly to read the second 32-bytes word directly (first one is the length)
+    /// - Dynamic arrays: Use the high-level safe abi.decode function to access the first element
+    ///
+    /// @return coin0StoredRate The stored rate for coin0, or 0 if not available/applicable
+    function _getStoredRate0() internal view returns (uint256 coin0StoredRate) {
+        (bool success, bytes memory data) =
+            CURVE_POOL.staticcall(abi.encodeWithSelector(ICurveStableSwapPool.stored_rates.selector));
+
+        // Pool doesn't implement stored_rates (hypothetical legacy pools)
+        if (!success || data.length == 0) return 0;
+
+        // DETECTION LOGIC: Distinguish between fixed-size and dynamic arrays
+        if (data.length == 32 * N_COINS) {
+            assembly ("memory-safe") {
+                coin0StoredRate := mload(add(data, 0x20))
+            }
+        } else {
+            uint256[] memory storedRates = abi.decode(data, (uint256[]));
+            coin0StoredRate = storedRates[0];
+        }
+    }
 
     /// @notice Detects the pool configuration by testing price_oracle() calls
     /// @param pool The Curve pool address
