@@ -64,6 +64,9 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
     /// @dev    `address(0)` has been chosen to avoid collisions with the extra reward tokens.
     address internal constant MAIN_REWARD_TOKEN_SLOT = address(0);
 
+    /// @notice Precision factor for reward calculations (18 decimals)
+    uint256 internal constant PRECISION = 1e18;
+
     /// @notice Gauge backing the wrapped RewardVault
     address internal immutable GAUGE;
 
@@ -426,10 +429,10 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
 
         uint256 currentRewardPerToken = extraRewardPerToken[token];
         uint256 newRewards = uint256(REWARD_VAULT.earned(address(this), token));
-        if (newRewards > 0) currentRewardPerToken += Math.mulDiv(newRewards, 1e18, supply);
+        if (newRewards > 0) currentRewardPerToken += Math.mulDiv(newRewards, PRECISION, supply);
 
         uint256 userRewardPerTokenPaid = checkpoint.rewardPerTokenPaid[token];
-        return Math.mulDiv(checkpoint.balance, currentRewardPerToken - userRewardPerTokenPaid, 1e18);
+        return Math.mulDiv(checkpoint.balance, currentRewardPerToken - userRewardPerTokenPaid, PRECISION);
     }
 
     /// @notice Updates the reward state for all the extra reward tokens
@@ -446,7 +449,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
         // 3. Update the stored rewards for each extra reward token
         for (uint256 i; i < tokens.length; i++) {
             uint256 amount = amounts[i];
-            if (amount > 0) extraRewardPerToken[tokens[i]] += Math.mulDiv(amount, 1e18, supply);
+            if (amount > 0) extraRewardPerToken[tokens[i]] += Math.mulDiv(amount, PRECISION, supply);
         }
     }
 
