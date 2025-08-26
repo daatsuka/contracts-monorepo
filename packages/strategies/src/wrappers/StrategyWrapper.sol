@@ -151,7 +151,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
         LENDING_PROTOCOL = lendingProtocol;
 
         // Approve the asset token to the reward vault and the wrapped token to the lending protocol
-        SafeERC20.forceApprove(IERC20(rewardVault.asset()), address(rewardVault), type(uint256).max);
+        IERC20(rewardVault.asset()).approve(address(rewardVault), type(uint256).max);
         _approve(address(this), lendingProtocol, type(uint256).max, true);
     }
 
