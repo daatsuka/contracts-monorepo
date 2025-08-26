@@ -45,3 +45,8 @@ library CurveLocker {
 library CurveVotemarket {
     address internal constant PLATFORM = 0x0000000895cB182E6f983eb4D8b4E0Aa0B31Ae4c;
 }
+
+
+library CurveStrategy {
+    address internal constant GATEWAY = 0xe5d6D047DF95c6627326465cB27B64A8b77A8b91;
+}
