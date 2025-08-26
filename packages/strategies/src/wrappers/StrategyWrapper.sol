@@ -48,6 +48,10 @@ interface IAccountant {
 ///        - While the ERC20 tokens are held (even as collateral in lending markets), users can claim both main protocol rewards and extra rewards
 ///        - Handles the edge case where the main reward token is also listed as an extra reward
 ///        - Integrates with Stake DAO's reward and checkpointing logic to ensure users always receive the correct rewards, regardless of the custody
+/// @dev   CRITICAL SECURITY ASSUMPTION: This contract assumes that no external
+///        contract can claim rewards on behalf of this contract. The RewardVault
+///        and Accountant must never implement claim-on-behalf-of functionality
+///        that could target this contract, as it would break internal accounting.
 /// @author Stake DAO
 /// @custom:contact contact@stakedao.org
 /// @custom:github https://github.com/stake-dao/contracts-monorepo
