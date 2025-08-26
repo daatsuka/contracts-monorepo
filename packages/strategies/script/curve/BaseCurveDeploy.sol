@@ -62,19 +62,24 @@ abstract contract BaseCurveDeploy is BaseDeploy {
     {
         bool isL2 = block.chainid != 1;
 
+        console.log("Deploying strategy for chain", config.base.chain);
+
         /// 2. Deploy the Curve Strategy contract.
         strategy = address(
             _deployWithCreate3(
                 isL2 ? type(CurveStrategyL2).name : type(CurveStrategy).name,
                 abi.encodePacked(
                     isL2 ? type(CurveStrategyL2).creationCode : type(CurveStrategy).creationCode,
-                    abi.encode(address(protocolController), config.base.locker, address(gateway))
+                    isL2
+                        ? abi.encode(address(protocolController), config.base.locker, address(gateway))
+                        : abi.encode(address(protocolController), config.base.locker, address(gateway), config.base.minter)
                 )
             )
         );
 
         /// 3. Check if the strategy is only boost.
         if (config.convex.isOnlyBoost) {
+            console.log("Deploying convex sidecar for chain", config.base.chain);
             /// 3a. Deploy the Convex Sidecar implementation.
             sidecarImplementation = address(
                 _deployWithCreate3(
@@ -88,6 +93,8 @@ abstract contract BaseCurveDeploy is BaseDeploy {
                 )
             );
 
+            console.log("Deploying convex sidecar factory for chain", config.base.chain);
+
             /// 3b. Deploy the Convex Sidecar factory.
             sidecarFactory = address(
                 _deployWithCreate3(
@@ -100,6 +107,8 @@ abstract contract BaseCurveDeploy is BaseDeploy {
             );
 
             /// 3c. Deploy the OnlyBoostAllocator contract.
+            console.log("Deploying only boost allocator for chain", config.base.chain);
+
             allocator = OnlyBoostAllocator(
                 _deployWithCreate3(
                     type(OnlyBoostAllocator).name,
@@ -118,6 +127,8 @@ abstract contract BaseCurveDeploy is BaseDeploy {
         }
 
         /// 5. Deploy Reward Receiver Implementation.
+        console.log("Deploying reward receiver implementation for chain", config.base.chain);
+
         isL2
             ? rewardReceiverImplementation = RewardReceiver(
                 _deployWithCreate3(type(RewardReceiverL2).name, abi.encodePacked(type(RewardReceiverL2).creationCode))
@@ -138,14 +149,19 @@ abstract contract BaseCurveDeploy is BaseDeploy {
                 sidecarFactory
             )
             : abi.encode(
+                config.base.gaugeController,
+                config.convex.cvx,
+                config.base.oldStrategy,
+                config.convex.booster,
                 address(protocolController),
                 address(rewardVaultImplementation),
                 address(rewardReceiverImplementation),
                 config.base.locker,
                 address(gateway),
-                config.convex.booster,
                 sidecarFactory
             );
+
+        console.log("Deploying factory for chain", config.base.chain);
 
         factory = address(
             _deployWithCreate3(
@@ -155,6 +171,8 @@ abstract contract BaseCurveDeploy is BaseDeploy {
                 )
             )
         );
+
+        console.log("Setting protocol fee percent for chain", config.base.chain);
 
         /// 17%
         accountant.setProtocolFeePercent(0.17e18);
