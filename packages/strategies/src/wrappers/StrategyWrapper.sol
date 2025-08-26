@@ -471,7 +471,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
         require(msg.sender == LENDING_PROTOCOL, TransferUnauthorized());
 
         // Only authorize deposits to the lending protocol when the deposit is made through this contract
-        if (to == LENDING_PROTOCOL) require(depositUnlocked == true, InvalidDepositFlow());
+        if (to == LENDING_PROTOCOL) require(depositUnlocked, InvalidDepositFlow());
 
         return super.transferFrom(from, to, value);
     }
