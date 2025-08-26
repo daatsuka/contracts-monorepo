@@ -381,23 +381,30 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
     function _updateUserCheckpoint(address account, uint256 amount) internal {
         // 1. Update the internal account checkpoint
         UserCheckpoint storage checkpoint = userCheckpoints[account];
-        if (checkpoint.balance != 0) _claimAllRewards(account);
+        bool hasExistingBalance = checkpoint.balance != 0;
+
+        // 2. For existing users, claim rewards first (this already updates checkpoints)
+        if (hasExistingBalance) _claimAllRewards(account);
+
         checkpoint.balance += amount;
 
-        // 2. Keep track of the Main reward token checkpoint
-        checkpoint.rewardPerTokenPaid[MAIN_REWARD_TOKEN_SLOT] = _getGlobalIntegral();
+        // 3. Set initial checkpoints for new users
+        if (!hasExistingBalance) {
+            // Keep track of the Main reward token checkpoint
+            checkpoint.rewardPerTokenPaid[MAIN_REWARD_TOKEN_SLOT] = _getGlobalIntegral();
 
-        // 3. Keep track of the Extra reward tokens checkpoints at deposit time
-        address[] memory rewardTokens = REWARD_VAULT.getRewardTokens();
-        _updateExtraRewardState(rewardTokens);
-        for (uint256 i; i < rewardTokens.length; i++) {
-            checkpoint.rewardPerTokenPaid[rewardTokens[i]] = extraRewardPerToken[rewardTokens[i]];
+            // Keep track of the Extra reward tokens checkpoints at deposit time
+            address[] memory rewardTokens = REWARD_VAULT.getRewardTokens();
+            _updateExtraRewardState(rewardTokens);
+            for (uint256 i; i < rewardTokens.length; i++) {
+                checkpoint.rewardPerTokenPaid[rewardTokens[i]] = extraRewardPerToken[rewardTokens[i]];
+            }
         }
     }
+
     /// @notice Calculates the pending amount of main reward token for a user
     /// @param checkpoint The user checkpoint
     /// @return The amount of pending main reward token
-
     function _calculatePendingRewards(UserCheckpoint storage checkpoint) internal view returns (uint256) {
         uint256 globalIntegral = _getGlobalIntegral();
         uint256 userRewardPerTokenPaid = checkpoint.rewardPerTokenPaid[MAIN_REWARD_TOKEN_SLOT];
