@@ -133,6 +133,9 @@ contract CurveStableswapOracle is BaseOracle {
         address coin0 = ICurveStableSwapPool(_curvePool).coins(0);
         uint8 coin0Decimals = coin0 == Common.ETH_ERC20_PLACEHOLDER ? 18 : IERC20Metadata(coin0).decimals();
         COINS0_RATE_MULTIPLIER = 10 ** (36 - coin0Decimals);
+
+        // dry-run the internal function to detect any anomalies
+        _getLpPriceInCoin0();
     }
 
     ///////////////////////////////////////////////////////////////
