@@ -107,6 +107,7 @@ contract CurveStableswapOracle is BaseOracle {
     error PoolMustHaveAtLeast2Coins();
     error PoolDoesNotSupportPriceOracle();
     error PoolIncompatiblePriceOracleImplementation();
+    error PoolIncorrectStoredRatesImplementation();
 
     constructor(
         address _curvePool,
@@ -197,7 +198,10 @@ contract CurveStableswapOracle is BaseOracle {
             CURVE_POOL.staticcall(abi.encodeWithSelector(ICurveStableSwapPool.stored_rates.selector));
 
         // Pool doesn't implement stored_rates (hypothetical legacy pools)
-        if (!success || data.length == 0) return 0;
+        if (!success) return 0;
+
+        // Pool implements stored_rates but returns empty data - this is pathological and should revert
+        require(data.length > 0, PoolIncorrectStoredRatesImplementation());
 
         // DETECTION LOGIC: Distinguish between fixed-size and dynamic arrays
         if (data.length == 32 * N_COINS) {
