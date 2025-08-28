@@ -9,7 +9,7 @@ library CurveProtocol {
 }
 
 library CurveLocker {
-    address internal constant LOCKER = 0x52f541764E6e90eeBc5c21Ff570De0e2D63766B6;
+    address internal constant LOCKER = 0x0000000000000000000000000000000000000000;
 }
 
 library CurveStrategy {
