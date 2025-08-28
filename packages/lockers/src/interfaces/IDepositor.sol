@@ -14,4 +14,6 @@ interface IDepositor {
     function transferGovernance(address _governance) external;
 
     function createLock(uint256 _amount) external;
+
+    function incentiveToken() external view returns (uint256);
 }
