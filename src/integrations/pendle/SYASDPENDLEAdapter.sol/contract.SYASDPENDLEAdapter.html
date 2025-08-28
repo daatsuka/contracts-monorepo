@@ -180,7 +180,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="syasdpendleadapter"><a class="header" href="#syasdpendleadapter">SYASDPENDLEAdapter</a></h1>
-<p><a href="https://github.com/stake-dao/contracts-monorepo/blob/9151d0682953e7e701f42b81d9505a8f7f5b9419/src/integrations/pendle/SYASDPENDLEAdapter.sol">Git Source</a></p>
+<p><a href="https://github.com/stake-dao/contracts-monorepo/blob/48c9ca0e9c54ed62f9584affa0f9aed3bd0c4980/src/integrations/pendle/SYASDPENDLEAdapter.sol">Git Source</a></p>
 <p><strong>Inherits:</strong>
 IStandardizedYieldAdapter</p>
 <h2 id="state-variables"><a class="header" href="#state-variables">State Variables</a></h2>
@@ -195,10 +195,13 @@ IStandardizedYieldAdapter</p>
 <pre><code class="language-solidity">function getAdapterTokensDeposit() external pure returns (address[] memory tokens);
 </code></pre>
 <h3 id="previewconverttodeposit"><a class="header" href="#previewconverttodeposit">previewConvertToDeposit</a></h3>
-<pre><code class="language-solidity">function previewConvertToDeposit(address, uint256 amountIn) external pure returns (uint256);
+<pre><code class="language-solidity">function previewConvertToDeposit(address, uint256 amountIn) external view returns (uint256);
 </code></pre>
 <h3 id="converttodeposit"><a class="header" href="#converttodeposit">convertToDeposit</a></h3>
 <pre><code class="language-solidity">function convertToDeposit(address, uint256 amountTokenIn) external returns (uint256 amountOut);
+</code></pre>
+<h3 id="_calculatepivottokensminted"><a class="header" href="#_calculatepivottokensminted">_calculatePivotTokensMinted</a></h3>
+<pre><code class="language-solidity">function _calculatePivotTokensMinted(uint256 amountTokenIn) internal view returns (uint256);
 </code></pre>
 <h3 id="getadaptertokensredeem"><a class="header" href="#getadaptertokensredeem">getAdapterTokensRedeem</a></h3>
 <pre><code class="language-solidity">function getAdapterTokensRedeem() external pure override returns (address[] memory tokens);
