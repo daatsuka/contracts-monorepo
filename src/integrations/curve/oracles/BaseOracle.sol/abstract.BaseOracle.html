@@ -180,7 +180,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="baseoracle"><a class="header" href="#baseoracle">BaseOracle</a></h1>
-<p><a href="https://github.com/stake-dao/contracts-monorepo/blob/48c9ca0e9c54ed62f9584affa0f9aed3bd0c4980/src/integrations/curve/oracles/BaseOracle.sol">Git Source</a></p>
+<p><a href="https://github.com/stake-dao/contracts-monorepo/blob/9586867dee15d9af959cf8807de473f546266be5/src/integrations/curve/oracles/BaseOracle.sol">Git Source</a></p>
 <p><strong>Inherits:</strong>
 <a href="/src/interfaces/IOracle.sol/interface.IOracle.html">IOracle</a></p>
 <h2 id="state-variables"><a class="header" href="#state-variables">State Variables</a></h2>
@@ -218,7 +218,7 @@ In this case, there is no need to set up the loan asset feed data (_loanAssetFee
 <p><strong>Notes:</strong></p>
 <ul>
 <li>
-<p>reverts: ZeroAddress if <code>_curvePool</code>, <code>_collateralToken</code>, <code>_loanAsset</code> is the zero address.</p>
+<p>reverts: ZeroAddress if <code>_curvePool</code>, <code>_loanAsset</code> is the zero address.</p>
 </li>
 <li>
 <p>reverts: ZeroUint256 if <code>_loanAssetFeedHeartbeat</code> is zero.</p>
@@ -229,7 +229,6 @@ In this case, there is no need to set up the loan asset feed data (_loanAssetFee
 </ul>
 <pre><code class="language-solidity">constructor(
     address _curvePool,
-    address _collateralToken,
     address _loanAsset,
     address _loanAssetFeed,
     uint256 _loanAssetFeedHeartbeat,
@@ -240,7 +239,6 @@ In this case, there is no need to set up the loan asset feed data (_loanAssetFee
 <p><strong>Parameters</strong></p>
 <div class="table-wrapper"><table><thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>_curvePool</code></td><td><code>address</code></td><td>Address of the Crypto-swap pool.</td></tr>
-<tr><td><code>_collateralToken</code></td><td><code>address</code></td><td>Address of the collateral token.</td></tr>
 <tr><td><code>_loanAsset</code></td><td><code>address</code></td><td>Address of the loan asset.</td></tr>
 <tr><td><code>_loanAssetFeed</code></td><td><code>address</code></td><td>Chainlink feed for the loan asset if needed (e.g., USDC/USD, crvUSD/USD, USDT/USD, etc.).</td></tr>
 <tr><td><code>_loanAssetFeedHeartbeat</code></td><td><code>uint256</code></td><td>Max seconds between two updates of the loan asset feed.</td></tr>
@@ -281,6 +279,9 @@ reverts: InvalidPrice if the price fetched from the Chainlink feeds are invalid 
 <h2 id="errors"><a class="header" href="#errors">Errors</a></h2>
 <h3 id="invalidprice"><a class="header" href="#invalidprice">InvalidPrice</a></h3>
 <pre><code class="language-solidity">error InvalidPrice();
+</code></pre>
+<h3 id="invaliddecimals"><a class="header" href="#invaliddecimals">InvalidDecimals</a></h3>
+<pre><code class="language-solidity">error InvalidDecimals();
 </code></pre>
 <h3 id="zeroaddress"><a class="header" href="#zeroaddress">ZeroAddress</a></h3>
 <pre><code class="language-solidity">error ZeroAddress();
