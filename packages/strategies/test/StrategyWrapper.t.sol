@@ -47,17 +47,22 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         super.setUp();
 
         // 1. Fuzz new account positions and rewards
-        (AccountPosition[] memory _positions, uint256[] memory _rewards) = _generateAccountPositionsAndRewards();
+        (
+            AccountPosition[] memory _positions,
+            uint256[] memory _rewards
+        ) = _generateAccountPositionsAndRewards();
         fuzzedPosition = _positions[0];
         fuzzedReward = _rewards[0];
 
         // 2. Deploy new reward vaults
-        (RewardVault[] memory vaults,) = deployRewardVaults();
+        (RewardVault[] memory vaults, ) = deployRewardVaults();
         address rewardVault = address(vaults[0]);
         vm.label(rewardVault, "RewardVault");
 
         // 3. Deploy the lending market factory
-        curveLendingMarketFactory = new CurveLendingMarketFactory(address(protocolController));
+        curveLendingMarketFactory = new CurveLendingMarketFactory(
+            address(protocolController)
+        );
         vm.label(address(factory), "CurveLendingMarketFactory");
 
         // 4. Deploy the Morpho Market Factory
@@ -65,29 +70,35 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         vm.label(address(morphoMarketFactory), "MorphoMarketFactory");
 
         // 5. Deploy the collateral token and set the owner to the lending market factory (needed to initialize it)
-        IStrategyWrapper _wrapper =
-            new StrategyWrapper(IRewardVault(rewardVault), address(morpho), address(curveLendingMarketFactory));
-        // 5. Deploy the lending market
-        CurveLendingMarketFactory.MarketParams memory marketParams = CurveLendingMarketFactory.MarketParams({
-            irm: Common.MORPHO_ADAPTIVE_CURVE_IRM,
-            lltv: 945 * 1e15,
-            initialSupply: 0 // 1 USDC to prevent zero utilization rate decay
-        });
-        CurveLendingMarketFactory.OracleParams memory oracleParams = CurveLendingMarketFactory.OracleParams({
-            loanAsset: Common.USDC,
-            loanAssetFeed: address(0),
-            loanAssetFeedHeartbeat: 0,
-            chainlinkFeeds: new address[](0),
-            chainlinkFeedHeartbeats: new uint256[](0)
-        });
-        (, IOracle _oracle, bytes memory data) = curveLendingMarketFactory.deploy(
-            _wrapper,
-            IRewardVault(rewardVault).asset(),
-            CurveLendingMarketFactory.OracleType.STABLESWAP,
-            oracleParams,
-            marketParams,
-            morphoMarketFactory
+        IStrategyWrapper _wrapper = new StrategyWrapper(
+            IRewardVault(rewardVault),
+            address(morpho),
+            address(curveLendingMarketFactory)
         );
+        // 5. Deploy the lending market
+        CurveLendingMarketFactory.MarketParams
+            memory marketParams = CurveLendingMarketFactory.MarketParams({
+                irm: Common.MORPHO_ADAPTIVE_CURVE_IRM,
+                lltv: 945 * 1e15,
+                initialSupply: 0 // 1 USDC to prevent zero utilization rate decay
+            });
+        CurveLendingMarketFactory.OracleParams
+            memory oracleParams = CurveLendingMarketFactory.OracleParams({
+                loanAsset: Common.USDC,
+                loanAssetFeed: address(0),
+                loanAssetFeedHeartbeat: 0,
+                priceFeeds: new address[](0),
+                priceFeedsHeartbeats: new uint256[](0)
+            });
+        (, IOracle _oracle, bytes memory data) = curveLendingMarketFactory
+            .deploy(
+                _wrapper,
+                IRewardVault(rewardVault).asset(),
+                CurveLendingMarketFactory.OracleType.STABLESWAP,
+                oracleParams,
+                marketParams,
+                morphoMarketFactory
+            );
 
         wrapper = StrategyWrapper(address(_wrapper));
         vm.label(address(_wrapper), "StrategyWrapper");
@@ -108,7 +119,10 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         // Add an extra reward token to the reward vault
         vm.mockCall(
             address(protocolController),
-            abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
+            abi.encodeWithSelector(
+                IProtocolController.isRegistrar.selector,
+                address(this)
+            ),
             abi.encode(true)
         );
         rewardVault.addRewardToken(Common.WETH, address(this));
@@ -118,11 +132,31 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         _depositIntoWrapper(rewardVault, wrapperUser, position.baseAmount);
 
         // Make sure the balances post-deposit are correct
-        assertEq(rewardVault.balanceOf(directUser), position.baseAmount, "Direct user: vault balance after deposit");
-        assertEq(rewardVault.balanceOf(wrapperUser), 0, "Wrapper user: vault balance after wrapping");
-        assertEq(rewardVault.balanceOf(address(wrapper)), position.baseAmount, "Wrapper holds vault shares");
-        assertEq(wrapper.balanceOf(wrapperUser), 0, "Wrapper user: wrapper balance after wrapping");
-        assertEq(wrapper.balanceOf(address(morpho)), position.baseAmount, "Wrapper user: Morpho balance after wrapping");
+        assertEq(
+            rewardVault.balanceOf(directUser),
+            position.baseAmount,
+            "Direct user: vault balance after deposit"
+        );
+        assertEq(
+            rewardVault.balanceOf(wrapperUser),
+            0,
+            "Wrapper user: vault balance after wrapping"
+        );
+        assertEq(
+            rewardVault.balanceOf(address(wrapper)),
+            position.baseAmount,
+            "Wrapper holds vault shares"
+        );
+        assertEq(
+            wrapper.balanceOf(wrapperUser),
+            0,
+            "Wrapper user: wrapper balance after wrapping"
+        );
+        assertEq(
+            wrapper.balanceOf(address(morpho)),
+            position.baseAmount,
+            "Wrapper user: Morpho balance after wrapping"
+        );
 
         // 2. Deposit some extra reward token into the reward vault
         uint128 extraRewardAmount = 1e20;
@@ -142,9 +176,21 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         _claimFromWrapper(address(morpho)); // in case Morpho is malicious and tried to claim rewards
 
         // Make sure the claimed rewards are the same
-        assertNotEq(_balanceOf(rewardToken, directUser), 0, "Direct user: should have claimed rewards");
-        assertNotEq(_balanceOf(rewardToken, wrapperUser), 0, "Wrapper user: should have claimed rewards");
-        assertEq(_balanceOf(rewardToken, address(morpho)), 0, "Morpho: should have no claimed rewards"); // morpho claimed nothing
+        assertNotEq(
+            _balanceOf(rewardToken, directUser),
+            0,
+            "Direct user: should have claimed rewards"
+        );
+        assertNotEq(
+            _balanceOf(rewardToken, wrapperUser),
+            0,
+            "Wrapper user: should have claimed rewards"
+        );
+        assertEq(
+            _balanceOf(rewardToken, address(morpho)),
+            0,
+            "Morpho: should have no claimed rewards"
+        ); // morpho claimed nothing
         assertApproxEqRel(
             _balanceOf(rewardToken, directUser),
             _balanceOf(rewardToken, wrapperUser),
@@ -154,23 +200,59 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
 
         // 5. Both users deposit more
         deposit(rewardVault, directUser, position.additionalAmount);
-        _depositIntoWrapper(rewardVault, wrapperUser, position.additionalAmount);
+        _depositIntoWrapper(
+            rewardVault,
+            wrapperUser,
+            position.additionalAmount
+        );
 
         uint256 expected = position.baseAmount + position.additionalAmount;
-        assertEq(rewardVault.balanceOf(directUser), expected, "Direct user: vault balance after additional deposit");
-        assertEq(rewardVault.balanceOf(wrapperUser), 0, "Wrapper user: vault balance after wrapping again");
-        assertEq(wrapper.balanceOf(wrapperUser), 0, "Wrapper user: wrapper balance after wrapping");
-        assertEq(wrapper.balanceOf(address(morpho)), expected, "Wrapper user: Morpho balance after wrapping");
+        assertEq(
+            rewardVault.balanceOf(directUser),
+            expected,
+            "Direct user: vault balance after additional deposit"
+        );
+        assertEq(
+            rewardVault.balanceOf(wrapperUser),
+            0,
+            "Wrapper user: vault balance after wrapping again"
+        );
+        assertEq(
+            wrapper.balanceOf(wrapperUser),
+            0,
+            "Wrapper user: wrapper balance after wrapping"
+        );
+        assertEq(
+            wrapper.balanceOf(address(morpho)),
+            expected,
+            "Wrapper user: Morpho balance after wrapping"
+        );
 
         // 6. Both users withdraw partially
         withdraw(rewardVault, directUser, position.partialWithdrawAmount);
         _withdrawFromWrapper(wrapperUser, position.partialWithdrawAmount);
 
         expected = expected - position.partialWithdrawAmount;
-        assertEq(rewardVault.balanceOf(directUser), expected, "Direct user: vault balance after partial withdraw");
-        assertEq(wrapper.balanceOf(wrapperUser), 0, "Wrapper user: wrapper balance after partial withdraw");
-        assertEq(wrapper.balanceOf(address(morpho)), expected, "Wrapper user: Morpho balance after partial withdraw");
-        assertEq(rewardVault.balanceOf(address(wrapper)), expected, "Wrapper holds vault shares after partial withdraw");
+        assertEq(
+            rewardVault.balanceOf(directUser),
+            expected,
+            "Direct user: vault balance after partial withdraw"
+        );
+        assertEq(
+            wrapper.balanceOf(wrapperUser),
+            0,
+            "Wrapper user: wrapper balance after partial withdraw"
+        );
+        assertEq(
+            wrapper.balanceOf(address(morpho)),
+            expected,
+            "Wrapper user: Morpho balance after partial withdraw"
+        );
+        assertEq(
+            rewardVault.balanceOf(address(wrapper)),
+            expected,
+            "Wrapper holds vault shares after partial withdraw"
+        );
 
         // 7. Simulate more rewards and harvest
         simulateRewards(rewardVault, rewardAmount / 2);
@@ -193,10 +275,26 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         _withdrawFromWrapper(wrapperUser, rewardVault.balanceOf(directUser));
         withdraw(rewardVault, directUser, rewardVault.balanceOf(directUser));
 
-        assertEq(rewardVault.balanceOf(directUser), 0, "Direct user: vault balance after final withdraw");
-        assertEq(wrapper.balanceOf(wrapperUser), 0, "Wrapper user: wrapper balance after final withdraw");
-        assertEq(wrapper.balanceOf(address(morpho)), 0, "Wrapper user: Morpho balance after final withdraw");
-        assertEq(rewardVault.balanceOf(address(wrapper)), 0, "Wrapper holds no vault shares after final withdraw");
+        assertEq(
+            rewardVault.balanceOf(directUser),
+            0,
+            "Direct user: vault balance after final withdraw"
+        );
+        assertEq(
+            wrapper.balanceOf(wrapperUser),
+            0,
+            "Wrapper user: wrapper balance after final withdraw"
+        );
+        assertEq(
+            wrapper.balanceOf(address(morpho)),
+            0,
+            "Wrapper user: Morpho balance after final withdraw"
+        );
+        assertEq(
+            rewardVault.balanceOf(address(wrapper)),
+            0,
+            "Wrapper holds no vault shares after final withdraw"
+        );
         assertEq(
             rewardVault.balanceOf(wrapperUser),
             expected + position.partialWithdrawAmount,
@@ -239,8 +337,10 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         rewardVault.claim(tokens, directUser);
 
         // 12. Make sure both users received the same amount of extra rewards
-        uint256 wrapperUserRealExtraRewardBalance = IERC20(Common.WETH).balanceOf(wrapperUser);
-        uint256 directUserRealExtraRewardBalance = IERC20(Common.WETH).balanceOf(directUser);
+        uint256 wrapperUserRealExtraRewardBalance = IERC20(Common.WETH)
+            .balanceOf(wrapperUser);
+        uint256 directUserRealExtraRewardBalance = IERC20(Common.WETH)
+            .balanceOf(directUser);
         assertApproxEqRel(
             wrapperUserRealExtraRewardBalance,
             directUserRealExtraRewardBalance,
@@ -251,7 +351,10 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         // 13. Make sure the wrapper user cannot claim extra rewards unlocked after he left the wrapper contract
         skip(10 days);
         _claimExtraRewardsFromWrapper(wrapperUser);
-        assertEq(IERC20(Common.WETH).balanceOf(wrapperUser), wrapperUserRealExtraRewardBalance);
+        assertEq(
+            IERC20(Common.WETH).balanceOf(wrapperUser),
+            wrapperUserRealExtraRewardBalance
+        );
     }
 
     /// @notice Test that re-depositing into the wrapper automatically claims pending rewards to prevent loss
@@ -272,7 +375,10 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         // Add extra reward token
         vm.mockCall(
             address(protocolController),
-            abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
+            abi.encodeWithSelector(
+                IProtocolController.isRegistrar.selector,
+                address(this)
+            ),
             abi.encode(true)
         );
         rewardVault.addRewardToken(Common.WETH, address(this));
@@ -286,7 +392,9 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         _depositIntoWrapper(rewardVault, user, initialDeposit);
         assertEq(wrapper.balanceOf(user), 0, "Initial deposit should succeed");
         assertEq(
-            wrapper.balanceOf(address(morpho)), initialDeposit + initialMorphoBalance, "Initial deposit should succeed"
+            wrapper.balanceOf(address(morpho)),
+            initialDeposit + initialMorphoBalance,
+            "Initial deposit should succeed"
         );
 
         // 2. Simulate rewards accumulation
@@ -312,10 +420,26 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         uint256 extraTokenBalanceAfter = IERC20(Common.WETH).balanceOf(user);
 
         // 6. Verify substantial amounts were claimed (not just dust)
-        assertGt(mainTokenBalanceAfter, mainTokenBalanceBefore, "Main rewards should be auto-claimed");
-        assertGt(extraTokenBalanceAfter, extraTokenBalanceBefore, "Extra rewards should be auto-claimed");
-        assertGt(mainTokenBalanceAfter - mainTokenBalanceBefore, 1e18, "Significant main rewards claimed");
-        assertGt(extraTokenBalanceAfter - extraTokenBalanceBefore, 1e16, "Significant extra rewards claimed");
+        assertGt(
+            mainTokenBalanceAfter,
+            mainTokenBalanceBefore,
+            "Main rewards should be auto-claimed"
+        );
+        assertGt(
+            extraTokenBalanceAfter,
+            extraTokenBalanceBefore,
+            "Extra rewards should be auto-claimed"
+        );
+        assertGt(
+            mainTokenBalanceAfter - mainTokenBalanceBefore,
+            1e18,
+            "Significant main rewards claimed"
+        );
+        assertGt(
+            extraTokenBalanceAfter - extraTokenBalanceBefore,
+            1e16,
+            "Significant extra rewards claimed"
+        );
     }
 
     // // @dev Test the extra rewards distribution is fair between users (second user gets 0)
@@ -327,7 +451,10 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
 
         vm.mockCall(
             address(protocolController),
-            abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
+            abi.encodeWithSelector(
+                IProtocolController.isRegistrar.selector,
+                address(this)
+            ),
             abi.encode(true)
         );
         rewardVault.addRewardToken(Common.WETH, address(this));
@@ -376,20 +503,34 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         // Add an extra reward token to the reward vault
         vm.mockCall(
             address(protocolController),
-            abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
+            abi.encodeWithSelector(
+                IProtocolController.isRegistrar.selector,
+                address(this)
+            ),
             abi.encode(true)
         );
         rewardVault.addRewardToken(Common.WETH, address(this));
 
         // 0. Add liquidity to the market
-        MarketParams memory marketParams = morpho.idToMarketParams(Id.wrap(wrapper.lendingMarketId()));
+        MarketParams memory marketParams = morpho.idToMarketParams(
+            Id.wrap(wrapper.lendingMarketId())
+        );
         {
             address supplier = makeAddr("supplier");
             uint256 supplyAmount = 1_000_000e6;
             deal(marketParams.loanToken, supplier, supplyAmount);
             vm.startPrank(supplier);
-            IERC20(marketParams.loanToken).approve(address(morpho), supplyAmount);
-            morpho.supply({marketParams: marketParams, assets: supplyAmount, shares: 0, onBehalf: supplier, data: hex""});
+            IERC20(marketParams.loanToken).approve(
+                address(morpho),
+                supplyAmount
+            );
+            morpho.supply({
+                marketParams: marketParams,
+                assets: supplyAmount,
+                shares: 0,
+                onBehalf: supplier,
+                data: hex""
+            });
             vm.stopPrank();
         }
 
@@ -397,10 +538,15 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         _depositIntoWrapper(rewardVault, user, position.baseAmount);
 
         // 2. User borrow
-        Position memory _position = morpho.position(Id.wrap(wrapper.lendingMarketId()), user);
+        Position memory _position = morpho.position(
+            Id.wrap(wrapper.lendingMarketId()),
+            user
+        );
         uint256 collateralPrice = IOracle(marketParams.oracle).price();
-        uint256 maxBorrow = uint256(_position.collateral).mulDivDown(collateralPrice, 1e36).wMulDown(marketParams.lltv);
-        uint256 borrowAmount = maxBorrow * 9 / 10;
+        uint256 maxBorrow = uint256(_position.collateral)
+            .mulDivDown(collateralPrice, 1e36)
+            .wMulDown(marketParams.lltv);
+        uint256 borrowAmount = (maxBorrow * 9) / 10;
 
         vm.prank(user);
         morpho.borrow(marketParams, borrowAmount, 0, user, user);
@@ -412,7 +558,10 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         uint128 extraRewardAmount = 1e20;
         {
             deal(Common.WETH, address(this), extraRewardAmount);
-            IERC20(Common.WETH).approve(address(rewardVault), extraRewardAmount);
+            IERC20(Common.WETH).approve(
+                address(rewardVault),
+                extraRewardAmount
+            );
             rewardVault.depositRewards(Common.WETH, extraRewardAmount);
             simulateRewards(rewardVault, rewardAmount);
             deal(address(rewardToken), address(accountant), rewardAmount);
@@ -425,13 +574,33 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         address liquidator = address(new MockLiquidator());
         {
             // Check balance states
-            assertEq(IERC20(marketParams.collateralToken).balanceOf(address(morpho)), position.baseAmount);
-            assertEq(IERC20(marketParams.collateralToken).balanceOf(address(user)), 0);
-            assertEq(IERC20(marketParams.collateralToken).balanceOf(address(liquidator)), 0);
-            assertEq(IERC20(marketParams.collateralToken).totalSupply(), position.baseAmount);
-            assertEq(IERC20(marketParams.loanToken).balanceOf(user), borrowAmount);
+            assertEq(
+                IERC20(marketParams.collateralToken).balanceOf(address(morpho)),
+                position.baseAmount
+            );
+            assertEq(
+                IERC20(marketParams.collateralToken).balanceOf(address(user)),
+                0
+            );
+            assertEq(
+                IERC20(marketParams.collateralToken).balanceOf(
+                    address(liquidator)
+                ),
+                0
+            );
+            assertEq(
+                IERC20(marketParams.collateralToken).totalSupply(),
+                position.baseAmount
+            );
+            assertEq(
+                IERC20(marketParams.loanToken).balanceOf(user),
+                borrowAmount
+            );
             assertEq(IERC20(marketParams.loanToken).balanceOf(liquidator), 0);
-            assertEq(IERC20(wrapper.REWARD_VAULT()).totalSupply(), IERC20(marketParams.collateralToken).totalSupply());
+            assertEq(
+                IERC20(wrapper.REWARD_VAULT()).totalSupply(),
+                IERC20(marketParams.collateralToken).totalSupply()
+            );
 
             address[] memory rewardTokens = rewardVault.getRewardTokens();
             for (uint256 i; i < rewardTokens.length; i++) {
@@ -444,38 +613,78 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         }
 
         uint256 userMainRewards = wrapper.getPendingRewards(user);
-        uint256 userExtraReward = wrapper.getPendingExtraRewards(user, Common.WETH);
+        uint256 userExtraReward = wrapper.getPendingExtraRewards(
+            user,
+            Common.WETH
+        );
         {
             assertGt(userMainRewards, 0, "User: should have some main rewards");
-            assertGt(userExtraReward, 0, "User: should have some extra rewards");
+            assertGt(
+                userExtraReward,
+                0,
+                "User: should have some extra rewards"
+            );
         }
 
         // 5. Liquidate user
-        vm.mockCall(marketParams.oracle, abi.encodeWithSelector(IOracle.price.selector), abi.encode(0));
-        bytes memory data = abi.encode(address(wrapper), liquidator, user, _position.collateral);
+        vm.mockCall(
+            marketParams.oracle,
+            abi.encodeWithSelector(IOracle.price.selector),
+            abi.encode(0)
+        );
+        bytes memory data = abi.encode(
+            address(wrapper),
+            liquidator,
+            user,
+            _position.collateral
+        );
         vm.prank(liquidator);
         morpho.liquidate(marketParams, user, _position.collateral, 0, data);
 
         // 6. Check the liquidated user received all his due rewards
         {
-            assertEq(IERC20(CurveProtocol.CRV).balanceOf(fuzzedPosition.account), userMainRewards);
+            assertEq(
+                IERC20(CurveProtocol.CRV).balanceOf(fuzzedPosition.account),
+                userMainRewards
+            );
             assertEq(IERC20(CurveProtocol.CRV).balanceOf(liquidator), 0);
 
-            assertEq(IERC20(Common.WETH).balanceOf(fuzzedPosition.account), userExtraReward);
+            assertEq(
+                IERC20(Common.WETH).balanceOf(fuzzedPosition.account),
+                userExtraReward
+            );
             assertEq(IERC20(Common.WETH).balanceOf(liquidator), 0);
         }
 
         // 7. Check final balances
-        assertEq(IERC20(marketParams.collateralToken).balanceOf(address(morpho)), 0);
-        assertEq(IERC20(marketParams.collateralToken).balanceOf(address(fuzzedPosition.account)), 0);
-        assertEq(IERC20(marketParams.collateralToken).balanceOf(address(liquidator)), 0);
+        assertEq(
+            IERC20(marketParams.collateralToken).balanceOf(address(morpho)),
+            0
+        );
+        assertEq(
+            IERC20(marketParams.collateralToken).balanceOf(
+                address(fuzzedPosition.account)
+            ),
+            0
+        );
+        assertEq(
+            IERC20(marketParams.collateralToken).balanceOf(address(liquidator)),
+            0
+        );
         assertEq(IERC20(marketParams.collateralToken).totalSupply(), 0);
-        assertEq(IERC20(marketParams.loanToken).balanceOf(fuzzedPosition.account), borrowAmount);
+        assertEq(
+            IERC20(marketParams.loanToken).balanceOf(fuzzedPosition.account),
+            borrowAmount
+        );
         assertEq(IERC20(marketParams.loanToken).balanceOf(liquidator), 0);
         assertEq(
-            IERC20(wrapper.REWARD_VAULT()).totalSupply(), IERC20(wrapper.REWARD_VAULT()).balanceOf(address(liquidator))
+            IERC20(wrapper.REWARD_VAULT()).totalSupply(),
+            IERC20(wrapper.REWARD_VAULT()).balanceOf(address(liquidator))
         );
-        assertGt(IERC20(wrapper.REWARD_VAULT()).totalSupply(), IERC20(marketParams.collateralToken).totalSupply());
+        assertGt(
+            IERC20(wrapper.REWARD_VAULT()).totalSupply(),
+            IERC20(marketParams.collateralToken).totalSupply()
+        );
     }
 
     function test_withdrawToReceiver(address receiver) external {
@@ -494,7 +703,9 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         _depositIntoWrapper(rewardVault, user, position.baseAmount);
 
         // 2. We deploy another lending market that uses the same collateral token
-        MarketParams memory marketParams = morpho.idToMarketParams(Id.wrap(wrapper.lendingMarketId()));
+        MarketParams memory marketParams = morpho.idToMarketParams(
+            Id.wrap(wrapper.lendingMarketId())
+        );
         uint256 oldlltv = marketParams.lltv; // store the old LLTV to quickly get back to the legit market
         uint256 maliciouslltv = 965 * 1e15;
         marketParams.lltv = maliciouslltv; // we change the LLTV to have a different hash
@@ -504,24 +715,42 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         // 3. Receiver withdraws from Morpho
         marketParams.lltv = oldlltv; // get back to the legit market
         vm.prank(user);
-        morpho.withdrawCollateral(marketParams, position.baseAmount, user, receiver);
+        morpho.withdrawCollateral(
+            marketParams,
+            position.baseAmount,
+            user,
+            receiver
+        );
 
         // 4. Receiver tries to deposit to the malicious market -- prohibited
         marketParams.lltv = maliciouslltv;
         vm.prank(receiver);
         vm.expectRevert();
-        morpho.supplyCollateral(marketParams, position.baseAmount, receiver, "");
+        morpho.supplyCollateral(
+            marketParams,
+            position.baseAmount,
+            receiver,
+            ""
+        );
 
         // 5. Receiver tries to deposit back to the legit market -- impossible
         marketParams.lltv = oldlltv;
         vm.prank(receiver);
         vm.expectRevert();
-        morpho.supplyCollateral(marketParams, position.baseAmount, receiver, "");
+        morpho.supplyCollateral(
+            marketParams,
+            position.baseAmount,
+            receiver,
+            ""
+        );
 
         // 6. Receiver tries to transfer the collateral -- prohibited
         vm.prank(receiver);
         vm.expectRevert();
-        IERC20(marketParams.collateralToken).transfer(makeAddr("toto"), position.baseAmount);
+        IERC20(marketParams.collateralToken).transfer(
+            makeAddr("toto"),
+            position.baseAmount
+        );
 
         // 7. Receiver tries to withdraw from the wrapper contract -- impossible
         vm.prank(receiver);
@@ -531,10 +760,26 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         // 8. Receiver exit the contract by "liquidating" the original holder
         vm.prank(receiver);
         wrapper.claimLiquidation(receiver, user, position.baseAmount);
-        assertEq(wrapper.balanceOf(user), 0, "User: should have no wrapper balance");
-        assertEq(wrapper.balanceOf(receiver), 0, "Receiver: should have no wrapper balance");
-        assertEq(wrapper.balanceOf(address(morpho)) - initialMorphoBalance, 0, "Morpho: should have no extra balance");
-        assertEq(wrapper.REWARD_VAULT().balanceOf(user), 0, "User: should have no reward vault balance");
+        assertEq(
+            wrapper.balanceOf(user),
+            0,
+            "User: should have no wrapper balance"
+        );
+        assertEq(
+            wrapper.balanceOf(receiver),
+            0,
+            "Receiver: should have no wrapper balance"
+        );
+        assertEq(
+            wrapper.balanceOf(address(morpho)) - initialMorphoBalance,
+            0,
+            "Morpho: should have no extra balance"
+        );
+        assertEq(
+            wrapper.REWARD_VAULT().balanceOf(user),
+            0,
+            "User: should have no reward vault balance"
+        );
         assertEq(
             wrapper.REWARD_VAULT().balanceOf(receiver),
             position.baseAmount,
@@ -558,7 +803,9 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         _depositIntoWrapper(rewardVault, user, position.baseAmount);
 
         // 2. We deploy another lending market that uses the same collateral token
-        MarketParams memory marketParams = morpho.idToMarketParams(Id.wrap(wrapper.lendingMarketId()));
+        MarketParams memory marketParams = morpho.idToMarketParams(
+            Id.wrap(wrapper.lendingMarketId())
+        );
         uint256 oldlltv = marketParams.lltv; // store the old LLTV to quickly get back to the legit market
         uint256 maliciouslltv = 965 * 1e15;
         marketParams.lltv = maliciouslltv; // we change the LLTV to have a different hash
@@ -568,7 +815,12 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         // 3. User withdraws from Morpho
         marketParams.lltv = oldlltv; // get back to the legit market
         vm.prank(user);
-        morpho.withdrawCollateral(marketParams, position.baseAmount, user, user);
+        morpho.withdrawCollateral(
+            marketParams,
+            position.baseAmount,
+            user,
+            user
+        );
 
         // 4. User tries to deposit to the malicious market -- prohibited
         marketParams.lltv = maliciouslltv;
@@ -590,20 +842,32 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         // 7. User can withdraw from the wrapper contract
         vm.prank(user);
         wrapper.withdraw();
-        assertEq(wrapper.balanceOf(user), 0, "User: should have no wrapper balance");
+        assertEq(
+            wrapper.balanceOf(user),
+            0,
+            "User: should have no wrapper balance"
+        );
         assertEq(
             wrapper.REWARD_VAULT().balanceOf(user),
             position.baseAmount,
             "User: should have the correct reward vault balance"
         );
-        assertEq(wrapper.balanceOf(address(morpho)) - initialMorphoBalance, 0, "Morpho: should have no extra balance");
+        assertEq(
+            wrapper.balanceOf(address(morpho)) - initialMorphoBalance,
+            0,
+            "Morpho: should have no extra balance"
+        );
     }
 
     ///////////////////////////////////////////////////////////////
     // --- INTERNAL UTILS FUNCTIONS
     ///////////////////////////////////////////////////////////////
 
-    function _depositIntoWrapper(RewardVault rewardVault, address account, uint256 amount) internal {
+    function _depositIntoWrapper(
+        RewardVault rewardVault,
+        address account,
+        uint256 amount
+    ) internal {
         // 1. Mint the shares token by depositing into the reward vault
         deposit(rewardVault, account, amount);
 
@@ -618,7 +882,9 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
 
     function _withdrawFromWrapper(address account, uint256 amount) internal {
         vm.startPrank(account);
-        MarketParams memory marketParams = morpho.idToMarketParams(Id.wrap(lendingMarketId));
+        MarketParams memory marketParams = morpho.idToMarketParams(
+            Id.wrap(lendingMarketId)
+        );
         morpho.withdrawCollateral(marketParams, amount, account, account);
         wrapper.withdraw(amount);
         vm.stopPrank();
@@ -639,8 +905,16 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
 
 contract MockLiquidator is Test {
     function onMorphoLiquidate(uint256, bytes memory data) external {
-        (address asset, address liquidator, address user, uint256 liquidatedAmount) =
-            abi.decode(data, (address, address, address, uint256));
-        StrategyWrapper(asset).claimLiquidation(liquidator, user, liquidatedAmount);
+        (
+            address asset,
+            address liquidator,
+            address user,
+            uint256 liquidatedAmount
+        ) = abi.decode(data, (address, address, address, uint256));
+        StrategyWrapper(asset).claimLiquidation(
+            liquidator,
+            user,
+            liquidatedAmount
+        );
     }
 }

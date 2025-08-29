@@ -10,12 +10,7 @@ import {Common} from "@address-book/src/CommonEthereum.sol";
 import {IERC20Metadata, IERC20} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {IStrategyWrapper} from "src/interfaces/IStrategyWrapper.sol";
 import {StrategyWrapper} from "src/wrappers/StrategyWrapper.sol";
-import {
-    IMorpho,
-    Market as MorphoMarketState,
-    Id as MorphoId,
-    Position as MorphoPosition
-} from "shared/src/morpho/IMorpho.sol";
+import {IMorpho, Market as MorphoMarketState, Id as MorphoId, Position as MorphoPosition} from "shared/src/morpho/IMorpho.sol";
 
 contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
     MorphoMarketFactory internal morphoMarketFactory;
@@ -24,14 +19,22 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
     /// @dev Override the block number to a specific date. Here's some token prices at this block:
     ///      - BTC is $109,174
     ///      - ETH is $2,571
-    function getConfig() internal view virtual override returns (Config memory) {
+    function getConfig()
+        internal
+        view
+        virtual
+        override
+        returns (Config memory)
+    {
         Config memory config = super.getConfig();
         config.base.blockNumber = 22_867_994; // July the 7th at ~14:45 UTC
         return config;
     }
 
     function poolIds() public view virtual override returns (uint256[] memory) {
-        uint256[] memory _poolIds = new uint256[](_stableSwapPools().length + _cryptoSwapPools().length);
+        uint256[] memory _poolIds = new uint256[](
+            _stableSwapPools().length + _cryptoSwapPools().length
+        );
 
         uint256 stableLength = _stableSwapPools().length;
         for (uint256 i; i < stableLength; i++) {
@@ -86,10 +89,13 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
 
     function test_create_stableswap_markets() external {
         // Fuzz an account position and reward amount
-        (AccountPosition[] memory _accountPositions,) = _generateAccountPositionsAndRewards();
+        (
+            AccountPosition[] memory _accountPositions,
+
+        ) = _generateAccountPositionsAndRewards();
 
         // Deploy the reward vault
-        (RewardVault[] memory vaults,) = deployRewardVaults();
+        (RewardVault[] memory vaults, ) = deployRewardVaults();
 
         uint256[] memory lltvs = new uint256[](3);
         lltvs[0] = 980 * 1e15; // 98%
@@ -133,10 +139,13 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
 
     function skip_test_create_cryptoswap_markets() external {
         // Fuzz an account position and reward amount
-        (AccountPosition[] memory _accountPositions,) = _generateAccountPositionsAndRewards();
+        (
+            AccountPosition[] memory _accountPositions,
+
+        ) = _generateAccountPositionsAndRewards();
 
         // Deploy the reward vault
-        (RewardVault[] memory vaults,) = deployRewardVaults();
+        (RewardVault[] memory vaults, ) = deployRewardVaults();
 
         uint256[] memory lltvs = new uint256[](3);
         lltvs[0] = 980 * 1e15; // 98%
@@ -179,16 +188,21 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
     function _test_market_creation(
         AccountPosition memory position,
         uint256 lltv,
-        address[] memory chainlinkFeeds,
-        uint256[] memory chainlinkFeedHeartbeats,
+        address[] memory priceFeeds,
+        uint256[] memory priceFeedsHeartbeats,
         RewardVault rewardVault,
         CurveLendingMarketFactory.OracleType oracleType
     ) internal {
         address deployer = position.account;
         // Deploy the Curve lending market factory
         vm.prank(deployer);
-        CurveLendingMarketFactory curveLendingMarketFactory = new CurveLendingMarketFactory(address(protocolController));
-        vm.label(address(curveLendingMarketFactory), "CurveLendingMarketFactory");
+        CurveLendingMarketFactory curveLendingMarketFactory = new CurveLendingMarketFactory(
+                address(protocolController)
+            );
+        vm.label(
+            address(curveLendingMarketFactory),
+            "CurveLendingMarketFactory"
+        );
 
         // Deploy the Morpho market factory
         vm.prank(deployer);
@@ -196,21 +210,26 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
         vm.label(address(morphoMarketFactory), "MorphoMarketFactory");
 
         // Setup the market parameters
-        CurveLendingMarketFactory.MarketParams memory marketParams = CurveLendingMarketFactory.MarketParams({
-            irm: Common.MORPHO_ADAPTIVE_CURVE_IRM,
-            lltv: lltv,
-            initialSupply: 10 ** IERC20Metadata(Common.USDC).decimals()
-        });
+        CurveLendingMarketFactory.MarketParams
+            memory marketParams = CurveLendingMarketFactory.MarketParams({
+                irm: Common.MORPHO_ADAPTIVE_CURVE_IRM,
+                lltv: lltv,
+                initialSupply: 10 ** IERC20Metadata(Common.USDC).decimals()
+            });
 
         // Setup the unified oracle parameters
-        CurveLendingMarketFactory.OracleParams memory oracleParams = CurveLendingMarketFactory.OracleParams({
-            loanAsset: Common.USDC,
-            loanAssetFeed: Common.CHAINLINK_USDC_USD_PRICE_FEED,
-            loanAssetFeedHeartbeat: 86_400,
-            chainlinkFeeds: chainlinkFeeds,
-            chainlinkFeedHeartbeats: chainlinkFeedHeartbeats
-        });
-        vm.label(Common.CHAINLINK_USDC_USD_PRICE_FEED, "USDC/USD Chainlink Feed");
+        CurveLendingMarketFactory.OracleParams
+            memory oracleParams = CurveLendingMarketFactory.OracleParams({
+                loanAsset: Common.USDC,
+                loanAssetFeed: Common.CHAINLINK_USDC_USD_PRICE_FEED,
+                loanAssetFeedHeartbeat: 86_400,
+                priceFeeds: priceFeeds,
+                priceFeedsHeartbeats: priceFeedsHeartbeats
+            });
+        vm.label(
+            Common.CHAINLINK_USDC_USD_PRICE_FEED,
+            "USDC/USD Chainlink Feed"
+        );
 
         // Deposit some Curve LP tokens into the reward vault
         deposit(rewardVault, deployer, position.baseAmount);
@@ -219,27 +238,42 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
         // Deal $1 of USDC (loan asset) to the user
         address loanAsset = Common.USDC;
         {
-            uint256 loanInitialBalance = 10 ** IERC20Metadata(loanAsset).decimals();
+            uint256 loanInitialBalance = 10 **
+                IERC20Metadata(loanAsset).decimals();
             deal(loanAsset, deployer, loanInitialBalance);
 
             // Approve the curve lending factory to spend the USDC
             vm.prank(deployer);
-            IERC20(loanAsset).approve(address(curveLendingMarketFactory), loanInitialBalance);
+            IERC20(loanAsset).approve(
+                address(curveLendingMarketFactory),
+                loanInitialBalance
+            );
 
             // Approve the curve lending factory to spend the reward vault shares
             vm.prank(deployer);
-            rewardVault.approve(address(curveLendingMarketFactory), position.baseAmount);
+            rewardVault.approve(
+                address(curveLendingMarketFactory),
+                position.baseAmount
+            );
         }
 
         // Deploy the collateral token and set the owner to the lending market factory (needed to initialize it)
-        IStrategyWrapper collateral =
-            new StrategyWrapper(rewardVault, address(MORPHO), address(curveLendingMarketFactory));
+        IStrategyWrapper collateral = new StrategyWrapper(
+            rewardVault,
+            address(MORPHO),
+            address(curveLendingMarketFactory)
+        );
 
         // Deploy the market
         address pool = rewardVault.asset();
         vm.prank(deployer);
-        (,, bytes memory data) = curveLendingMarketFactory.deploy(
-            collateral, pool, oracleType, oracleParams, marketParams, morphoMarketFactory
+        (, , bytes memory data) = curveLendingMarketFactory.deploy(
+            collateral,
+            pool,
+            oracleType,
+            oracleParams,
+            marketParams,
+            morphoMarketFactory
         );
 
         // Verify loan asset balance after pre-seeding (should have 90% of initial balance left)
@@ -252,14 +286,26 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
         // Verify market state
         MorphoId marketID = abi.decode(data, (MorphoId));
         {
-            MorphoPosition memory deployerMorphoPosition = MORPHO.position(marketID, deployer);
-            MorphoPosition memory factoryMorphoPosition = MORPHO.position(marketID, address(curveLendingMarketFactory));
+            MorphoPosition memory deployerMorphoPosition = MORPHO.position(
+                marketID,
+                deployer
+            );
+            MorphoPosition memory factoryMorphoPosition = MORPHO.position(
+                marketID,
+                address(curveLendingMarketFactory)
+            );
             MorphoMarketState memory market = MORPHO.market(marketID);
 
             assertEq(market.lastUpdate, block.timestamp, "Last update");
-            assertEq(market.totalSupplyAssets, 10 ** IERC20Metadata(loanAsset).decimals(), "Total supply assets");
             assertEq(
-                market.totalBorrowAssets, (10 ** IERC20Metadata(loanAsset).decimals() * 9) / 10, "Total borrow assets"
+                market.totalSupplyAssets,
+                10 ** IERC20Metadata(loanAsset).decimals(),
+                "Total supply assets"
+            );
+            assertEq(
+                market.totalBorrowAssets,
+                (10 ** IERC20Metadata(loanAsset).decimals() * 9) / 10,
+                "Total borrow assets"
             );
             assertGt(market.totalSupplyShares, 0, "Total supply shares");
             assertApproxEqRel(
@@ -270,9 +316,23 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
             );
 
             // Verify the positions are as expected
-            assertEq(market.totalBorrowShares, factoryMorphoPosition.borrowShares, "Total borrow shares");
-            assertEq(market.totalSupplyShares, deployerMorphoPosition.supplyShares, "Total supply shares");
-            assertEq(MORPHO.isAuthorized(address(curveLendingMarketFactory), deployer), true);
+            assertEq(
+                market.totalBorrowShares,
+                factoryMorphoPosition.borrowShares,
+                "Total borrow shares"
+            );
+            assertEq(
+                market.totalSupplyShares,
+                deployerMorphoPosition.supplyShares,
+                "Total supply shares"
+            );
+            assertEq(
+                MORPHO.isAuthorized(
+                    address(curveLendingMarketFactory),
+                    deployer
+                ),
+                true
+            );
         }
     }
 }

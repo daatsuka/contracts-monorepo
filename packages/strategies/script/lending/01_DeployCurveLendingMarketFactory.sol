@@ -5,23 +5,35 @@ import {Script} from "forge-std/src/Script.sol";
 import {console} from "forge-std/src/console.sol";
 import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {CurveLendingMarketFactory} from "src/integrations/curve/lending/CurveLendingMarketFactory.sol";
+import {CurveStrategy} from "@address-book/src/CurveEthereum.sol";
 
 contract DeployCurveLendingMarketFactoryScript is Script {
-    function run() external returns (CurveLendingMarketFactory curveLendingMarketFactory) {
-        address protocolController = vm.envAddress("PROTOCOL_CONTROLLER");
+    function run()
+        external
+        returns (CurveLendingMarketFactory curveLendingMarketFactory)
+    {
         // optional override for the governance address
         address governance = vm.envOr("OVERRIDE_GOVERNANCE", DAO.GOVERNANCE);
-
-        require(protocolController.code.length > 0, "ProtocolController not deployed");
         require(governance != address(0), "Invalid governance address");
+
+        address protocolController = CurveStrategy.PROTOCOL_CONTROLLER;
+        require(
+            protocolController.code.length != 0,
+            "ProtocolController not deployed"
+        );
 
         vm.startBroadcast();
 
-        curveLendingMarketFactory = new CurveLendingMarketFactory(protocolController);
+        curveLendingMarketFactory = new CurveLendingMarketFactory(
+            protocolController
+        );
         curveLendingMarketFactory.transferOwnership(governance);
 
         vm.stopBroadcast();
 
-        console.log("--> Don't forge to accept the governance with: %s", governance);
+        console.log(
+            "--> Don't forget to accept the governance with: %s",
+            governance
+        );
     }
 }

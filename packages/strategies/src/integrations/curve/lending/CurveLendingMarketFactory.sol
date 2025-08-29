@@ -24,7 +24,11 @@ contract CurveLendingMarketFactory is Ownable2Step {
     ///////////////////////////////////////////////////////////////
 
     event CollateralDeployed(address collateral);
-    event OracleDeployed(address oracle);
+    event OracleDeployed(
+        OracleType indexed oracleType,
+        address indexed oracle,
+        OracleParams oracleParams
+    );
 
     /// @dev Thrown when the given address is zero.
     error AddressZero();
@@ -44,6 +48,9 @@ contract CurveLendingMarketFactory is Ownable2Step {
     /// @dev Thrown when the collateral and the lending factory are not compatible.
     error InvalidLendingProtocol();
 
+    /// @dev Thrown when the transfer of ownership fails.
+    error FailedToTransferOwnership();
+
     enum OracleType {
         UNKNOWN, // safeguard against using the default value
         STABLESWAP,
@@ -55,8 +62,8 @@ contract CurveLendingMarketFactory is Ownable2Step {
         address loanAsset;
         address loanAssetFeed;
         uint256 loanAssetFeedHeartbeat;
-        address[] chainlinkFeeds; // For stableswap: pool asset feeds. For cryptoswap: token0→USD feeds
-        uint256[] chainlinkFeedHeartbeats;
+        address[] priceFeeds; // For stableswap: pool asset feeds. For cryptoswap: token0→USD feeds
+        uint256[] priceFeedsHeartbeats;
     }
 
     /// @dev The parameters needed for the market creation
@@ -95,23 +102,45 @@ contract CurveLendingMarketFactory is Ownable2Step {
         OracleParams calldata oracleParams,
         MarketParams calldata marketParams,
         ILendingFactory lendingFactory
-    ) external onlyOwner returns (IStrategyWrapper, IOracle, bytes memory data) {
+    )
+        external
+        onlyOwner
+        returns (IStrategyWrapper, IOracle, bytes memory data)
+    {
         // 1. Check if the deployment is valid
         IRewardVault rewardVault = collateral.REWARD_VAULT();
-        require(collateral.LENDING_PROTOCOL() == lendingFactory.protocol(), InvalidLendingProtocol());
-        require(PROTOCOL_CONTROLLER.vault(rewardVault.gauge()) == address(rewardVault), InvalidRewardVault());
-        require(rewardVault.PROTOCOL_ID() == bytes4(keccak256("CURVE")), InvalidProtocolId());
+        require(
+            collateral.LENDING_PROTOCOL() == lendingFactory.protocol(),
+            InvalidLendingProtocol()
+        );
+        require(
+            PROTOCOL_CONTROLLER.vault(rewardVault.gauge()) ==
+                address(rewardVault),
+            InvalidRewardVault()
+        );
+        require(
+            rewardVault.PROTOCOL_ID() == bytes4(keccak256("CURVE")),
+            InvalidProtocolId()
+        );
         require(oracleType != OracleType.UNKNOWN, InvalidOracleType());
 
         // 2. Deploy the oracle
         IOracle oracle = _deployOracle(curvePool, oracleType, oracleParams);
 
         // 3. Create the lending market
-        data = _createMarket(collateral, oracle, oracleParams.loanAsset, lendingFactory, marketParams);
+        data = _createLendingMarket(
+            collateral,
+            oracle,
+            oracleParams.loanAsset,
+            lendingFactory,
+            marketParams
+        );
 
         // 4. Transfer ownership of the collateral from this contract to the owner of this contract
-        (bool success,) = address(collateral).call(abi.encodeWithSignature("transferOwnership(address)", owner()));
-        require(success, "Failed to transfer ownership");
+        (bool success, ) = address(collateral).call(
+            abi.encodeWithSignature("transferOwnership(address)", owner())
+        );
+        require(success, FailedToTransferOwnership());
 
         return (collateral, oracle, data);
     }
@@ -120,18 +149,19 @@ contract CurveLendingMarketFactory is Ownable2Step {
     // --- INTERNAL FUNCTIONS
     ///////////////////////////////////////////////////////////////
 
-    function _deployOracle(address curvePool, OracleType oracleType, OracleParams calldata oracleParams)
-        internal
-        returns (IOracle oracle)
-    {
+    function _deployOracle(
+        address curvePool,
+        OracleType oracleType,
+        OracleParams calldata oracleParams
+    ) internal returns (IOracle oracle) {
         if (oracleType == OracleType.CRYPTOSWAP) {
             oracle = new CurveCryptoswapOracle(
                 curvePool,
                 oracleParams.loanAsset,
                 oracleParams.loanAssetFeed,
                 oracleParams.loanAssetFeedHeartbeat,
-                oracleParams.chainlinkFeeds,
-                oracleParams.chainlinkFeedHeartbeats
+                oracleParams.priceFeeds,
+                oracleParams.priceFeedsHeartbeats
             );
         } else if (oracleType == OracleType.STABLESWAP) {
             oracle = new CurveStableswapOracle(
@@ -139,35 +169,36 @@ contract CurveLendingMarketFactory is Ownable2Step {
                 oracleParams.loanAsset,
                 oracleParams.loanAssetFeed,
                 oracleParams.loanAssetFeedHeartbeat,
-                oracleParams.chainlinkFeeds,
-                oracleParams.chainlinkFeedHeartbeats
+                oracleParams.priceFeeds,
+                oracleParams.priceFeedsHeartbeats
             );
         } else {
             revert InvalidOracleType();
         }
-        emit OracleDeployed(address(oracle));
 
+        emit OracleDeployed(oracleType, address(oracle), oracleParams);
         return oracle;
     }
 
-    function _createMarket(
+    function _createLendingMarket(
         IStrategyWrapper collateral,
         IOracle oracle,
         address loanAsset,
         ILendingFactory lendingFactory,
         MarketParams calldata marketParams
     ) internal returns (bytes memory) {
-        (bool success, bytes memory data) = address(lendingFactory).delegatecall(
-            abi.encodeWithSelector(
-                lendingFactory.create.selector,
-                address(collateral),
-                loanAsset,
-                address(oracle),
-                marketParams.irm,
-                marketParams.lltv,
-                marketParams.initialSupply
-            )
-        );
+        (bool success, bytes memory data) = address(lendingFactory)
+            .delegatecall(
+                abi.encodeWithSelector(
+                    lendingFactory.create.selector,
+                    address(collateral),
+                    loanAsset,
+                    address(oracle),
+                    marketParams.irm,
+                    marketParams.lltv,
+                    marketParams.initialSupply
+                )
+            );
         require(success, MarketCreationFailed());
 
         return data;

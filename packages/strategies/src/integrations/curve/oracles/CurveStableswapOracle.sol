@@ -131,7 +131,9 @@ contract CurveStableswapOracle is BaseOracle {
         // The rate multiplier of coins0 is needed to normalize price of appreciating tokens
         // Use 18 decimals as fallback value when ETH is used as coin0
         address coin0 = ICurveStableSwapPool(_curvePool).coins(0);
-        uint8 coin0Decimals = coin0 == Common.ETH_ERC20_PLACEHOLDER ? 18 : IERC20Metadata(coin0).decimals();
+        uint8 coin0Decimals = coin0 == Common.ETH_ERC20_PLACEHOLDER
+            ? 18
+            : IERC20Metadata(coin0).decimals();
         COINS0_RATE_MULTIPLIER = 10 ** (36 - coin0Decimals);
 
         // dry-run the internal function to detect any anomalies
@@ -155,7 +157,8 @@ contract CurveStableswapOracle is BaseOracle {
             if (_price < minPrice) minPrice = _price;
         }
 
-        uint256 virtualPrice = ICurveStableSwapPool(CURVE_POOL).get_virtual_price();
+        uint256 virtualPrice = ICurveStableSwapPool(CURVE_POOL)
+            .get_virtual_price();
 
         // Normalize virtual price to coin0 nominal terms to prevent double-counting appreciation
         // get_virtual_price() applies stored_rates, so we divide by stored_rates[0] to get back
@@ -163,7 +166,11 @@ contract CurveStableswapOracle is BaseOracle {
         uint256 coin0StoredRate = _getStoredRate0();
         if (coin0StoredRate > 0) {
             // Normalize the virtual price by multiplying by rate_multiplier[0] and dividing by stored_rates[0]
-            virtualPrice = Math.mulDiv(virtualPrice, COINS0_RATE_MULTIPLIER, coin0StoredRate);
+            virtualPrice = Math.mulDiv(
+                virtualPrice,
+                COINS0_RATE_MULTIPLIER,
+                coin0StoredRate
+            );
             // (18 dec)    └─ virtualPrice(18-dec) × rateMultiplier / storedRates[0] → normalized(18-dec)
         }
 
@@ -197,8 +204,9 @@ contract CurveStableswapOracle is BaseOracle {
     ///
     /// @return coin0StoredRate The stored rate for coin0, or 0 if not available/applicable
     function _getStoredRate0() internal view returns (uint256 coin0StoredRate) {
-        (bool success, bytes memory data) =
-            CURVE_POOL.staticcall(abi.encodeWithSelector(ICurveStableSwapPool.stored_rates.selector));
+        (bool success, bytes memory data) = CURVE_POOL.staticcall(
+            abi.encodeWithSelector(ICurveStableSwapPool.stored_rates.selector)
+        );
 
         // Pool doesn't implement stored_rates (hypothetical legacy pools)
         if (!success) return 0;
@@ -221,7 +229,9 @@ contract CurveStableswapOracle is BaseOracle {
     /// @param pool The Curve pool address
     /// @return nCoins Number of coins in the pool
     /// @return noArgument Whether price_oracle() takes no arguments
-    function _detectPoolConfiguration(address pool) internal view returns (uint256 nCoins, bool noArgument) {
+    function _detectPoolConfiguration(
+        address pool
+    ) internal view returns (uint256 nCoins, bool noArgument) {
         // Find N_COINS by calling coins(i) until it fails. This is the universal way to detect the number of coins in all pool
         for (uint256 i; i <= 8; i++) {
             try ICurveStableSwapPool(pool).coins(i) returns (address) {
@@ -235,15 +245,22 @@ contract CurveStableswapOracle is BaseOracle {
 
         // Test price_oracle() signature
         for (uint256 i; i < nCoins - 1; i++) {
-            try ICurveStableSwapPool(pool).price_oracle(i) returns (uint256 _price) {
+            try ICurveStableSwapPool(pool).price_oracle(i) returns (
+                uint256 _price
+            ) {
                 require(_price > 0, InvalidPrice());
                 // Method takes argument, continue testing
             } catch {
                 // Method doesn't take any arguments, verify it's a 2-coin pool
-                require(i == 0 && nCoins == 2, PoolIncompatiblePriceOracleImplementation());
+                require(
+                    i == 0 && nCoins == 2,
+                    PoolIncompatiblePriceOracleImplementation()
+                );
 
                 // Test the no-argument version
-                try ICurveStableSwapPool(pool).price_oracle() returns (uint256 _price) {
+                try ICurveStableSwapPool(pool).price_oracle() returns (
+                    uint256 _price
+                ) {
                     require(_price > 0, InvalidPrice());
                     noArgument = true;
                 } catch {

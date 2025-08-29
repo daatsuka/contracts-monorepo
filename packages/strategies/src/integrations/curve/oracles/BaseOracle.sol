@@ -85,23 +85,31 @@ abstract contract BaseOracle is IOracle {
     ) {
         require(_curvePool != address(0), ZeroAddress());
         require(_loanAsset != address(0), ZeroAddress());
-        require(_token0ToUsdFeeds.length == _token0ToUsdHeartbeats.length, ArrayLengthMismatch());
+        require(
+            _token0ToUsdFeeds.length == _token0ToUsdHeartbeats.length,
+            ArrayLengthMismatch()
+        );
 
         CURVE_POOL = _curvePool;
         LOAN_ASSET = IERC20Metadata(_loanAsset);
 
         // Calculate the total decimals of the token0ToUsdFeeds for the calculation of the scale factor
         // and set up the loan asset feed data if needed
-        bool isCoin0LoanAsset = (_loanAssetFeed == address(0) && _loanAssetFeedHeartbeat == 0);
+        bool isCoin0LoanAsset = (_loanAssetFeed == address(0) &&
+            _loanAssetFeedHeartbeat == 0);
         if (isCoin0LoanAsset) {
             // Validate that coin0 actually equals loan asset. If so, we can avoid setting up the loan asset feed data
-            require(ICurvePool(_curvePool).coins(0) == _loanAsset, LoanAssetFeedRequired());
+            require(
+                ICurvePool(_curvePool).coins(0) == _loanAsset,
+                LoanAssetFeedRequired()
+            );
         } else {
             // Set up feeds for conversion case
             require(_loanAssetFeed != address(0), ZeroAddress());
             require(_loanAssetFeedHeartbeat != 0, ZeroUint256());
             LOAN_ASSET_FEED = IChainlinkFeed(_loanAssetFeed);
-            LOAN_ASSET_FEED_DECIMALS = IChainlinkFeed(_loanAssetFeed).decimals();
+            LOAN_ASSET_FEED_DECIMALS = IChainlinkFeed(_loanAssetFeed)
+                .decimals();
             LOAN_ASSET_FEED_HEARTBEAT = _loanAssetFeedHeartbeat;
         }
 
@@ -110,7 +118,8 @@ abstract contract BaseOracle is IOracle {
         try IERC20Metadata(_curvePool).decimals() returns (uint8 decimals) {
             collateralDecimals = decimals;
         } catch {
-            collateralDecimals = IERC20Metadata(ICurvePool(_curvePool).token()).decimals();
+            collateralDecimals = IERC20Metadata(ICurvePool(_curvePool).token())
+                .decimals();
         }
         require(collateralDecimals > 0, InvalidDecimals());
 
@@ -128,7 +137,12 @@ abstract contract BaseOracle is IOracle {
         // - fpB1, fpB2, etc. = token0ToUsdFeeds decimals (base feeds)
         //
         // SCALE_FACTOR = 1e(36 + loanDecimals + loanFeedDecimals - collateralDecimals)
-        SCALE_FACTOR = 10 ** (ORACLE_BASE_EXPONENT + loanDecimals + LOAN_ASSET_FEED_DECIMALS - collateralDecimals);
+        SCALE_FACTOR =
+            10 **
+                (ORACLE_BASE_EXPONENT +
+                    loanDecimals +
+                    LOAN_ASSET_FEED_DECIMALS -
+                    collateralDecimals);
 
         // Set the conversion feeds required to denominate token0 in loan asset (hop-by-hop) if needed
         for (uint256 i; i < _token0ToUsdFeeds.length; i++) {
@@ -148,19 +162,26 @@ abstract contract BaseOracle is IOracle {
 
         // If there is no loan asset feed, it means token0 equals loan asset,
         // so we can scale the returned price directly
-        if (LOAN_ASSET_FEED == IChainlinkFeed(address(0))) return Math.mulDiv(lpInCoin0, SCALE_FACTOR, 1e18);
+        if (LOAN_ASSET_FEED == IChainlinkFeed(address(0)))
+            return Math.mulDiv(lpInCoin0, SCALE_FACTOR, 1e18);
 
         // Numerator: LP price in token0 × all token0→USD feeds (keep raw feed decimals)
         uint256 numerator = lpInCoin0;
         uint256 length = token0ToUsdFeeds.length;
         for (uint256 i; i < length; i++) {
-            uint256 feedPrice = _fetchFeedPrice(token0ToUsdFeeds[i], token0ToUsdHeartbeats[i]);
+            uint256 feedPrice = _fetchFeedPrice(
+                token0ToUsdFeeds[i],
+                token0ToUsdHeartbeats[i]
+            );
             uint256 feedDecimals = token0ToUsdFeeds[i].decimals();
             numerator = Math.mulDiv(numerator, feedPrice, 10 ** feedDecimals);
         }
 
         // Denominator: loan asset feed price (USD per loan asset)
-        uint256 denominator = _fetchFeedPrice(LOAN_ASSET_FEED, LOAN_ASSET_FEED_HEARTBEAT);
+        uint256 denominator = _fetchFeedPrice(
+            LOAN_ASSET_FEED,
+            LOAN_ASSET_FEED_HEARTBEAT
+        );
 
         // Apply scale factor and cancel lpInCoin0's 1e18
         // lpInCoin0 is 18-decimal; SCALE_FACTOR already normalizes feed precisions to the
@@ -174,9 +195,15 @@ abstract contract BaseOracle is IOracle {
     /// @param maxStale The maximum number of seconds since the last update of the feed.
     /// @return price The raw price returned by the feed (native feed decimals).
     /// @custom:reverts InvalidPrice if the price fetched from the Chainlink feeds are invalid (not positive) or stale.
-    function _fetchFeedPrice(IChainlinkFeed feed, uint256 maxStale) internal view returns (uint256) {
-        (, int256 latestPrice,, uint256 updatedAt,) = feed.latestRoundData();
-        require(latestPrice > 0 && updatedAt > block.timestamp - maxStale, InvalidPrice());
+    function _fetchFeedPrice(
+        IChainlinkFeed feed,
+        uint256 maxStale
+    ) internal view returns (uint256) {
+        (, int256 latestPrice, , uint256 updatedAt, ) = feed.latestRoundData();
+        require(
+            latestPrice > 0 && updatedAt > block.timestamp - maxStale,
+            InvalidPrice()
+        );
         return uint256(latestPrice);
     }
 

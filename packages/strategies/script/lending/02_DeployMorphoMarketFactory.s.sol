@@ -7,8 +7,8 @@ import {Common} from "@address-book/src/CommonEthereum.sol";
 
 contract DeployMorphoMarketFactoryScript is Script {
     function run() external returns (MorphoMarketFactory morphoMarketFactory) {
-        address morphoBlue = vm.envOr("MORPHO_BLUE", Common.MORPHO_BLUE);
-        require(morphoBlue.code.length > 0, "MorphoBlue not deployed");
+        address morphoBlue = Common.MORPHO_BLUE;
+        require(morphoBlue.code.length != 0, "MorphoBlue not deployed");
 
         vm.startBroadcast();
         morphoMarketFactory = new MorphoMarketFactory(morphoBlue);
