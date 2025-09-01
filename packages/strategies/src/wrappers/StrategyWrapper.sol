@@ -56,6 +56,8 @@ interface IAccountant {
 /// @custom:contact contact@stakedao.org
 /// @custom:github https://github.com/stake-dao/contracts-monorepo
 contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGuardTransient {
+    using SafeERC20 for IERC20;
+
     ///////////////////////////////////////////////////////////////
     // --- IMMUTABLES/CONSTANTS
     ///////////////////////////////////////////////////////////////
@@ -212,7 +214,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
         require(amount > 0, ZeroAmount());
 
         // 1. Transfer caller's shares to this contract (checkpoint)
-        SafeERC20.safeTransferFrom(IERC20(address(REWARD_VAULT)), msg.sender, address(this), amount);
+        IERC20(address(REWARD_VAULT)).safeTransferFrom(msg.sender, address(this), amount);
 
         _deposit(msg.sender, amount);
     }
@@ -239,7 +241,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
         require(amount > 0, ZeroAmount());
 
         // 1. Get RewardVault's shares by depositing the underlying protocol LP tokens (checkpoint)
-        SafeERC20.safeTransferFrom(IERC20(REWARD_VAULT.asset()), msg.sender, address(this), amount);
+        IERC20(REWARD_VAULT.asset()).safeTransferFrom(msg.sender, address(this), amount);
         uint256 shares = REWARD_VAULT.deposit(amount, address(this), address(this));
 
         _deposit(msg.sender, shares);
@@ -288,7 +290,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
         _burn(msg.sender, amount);
 
         // 5. Transfer the underlying RewardVault shares back to the caller
-        SafeERC20.safeTransfer(IERC20(address(REWARD_VAULT)), msg.sender, amount);
+        IERC20(address(REWARD_VAULT)).safeTransfer(msg.sender, amount);
 
         emit Withdrawn(msg.sender, amount);
     }
@@ -549,7 +551,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
 
         // 5. Burn the liquidated amount and transfer the underlying RewardVault shares back to the liquidator
         _burn(liquidator, liquidatedAmount);
-        SafeERC20.safeTransfer(IERC20(address(REWARD_VAULT)), liquidator, liquidatedAmount);
+        IERC20(address(REWARD_VAULT)).safeTransfer(liquidator, liquidatedAmount);
 
         emit Liquidated(liquidator, victim, liquidatedAmount);
     }
