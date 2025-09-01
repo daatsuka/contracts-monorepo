@@ -145,7 +145,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
     /// @param _owner The owner of the contract
     /// @custom:reverts ZeroAddress if the reward vault or _owner address are the zero address
     constructor(IRewardVault rewardVault, address lendingProtocol, address _owner) ERC20("", "") Ownable(_owner) {
-        require(address(rewardVault) != address(0) && lendingProtocol != address(0), ZeroAddress());
+        require(lendingProtocol != address(0), ZeroAddress());
 
         IAccountant accountant = IAccountant(address(rewardVault.ACCOUNTANT()));
 
