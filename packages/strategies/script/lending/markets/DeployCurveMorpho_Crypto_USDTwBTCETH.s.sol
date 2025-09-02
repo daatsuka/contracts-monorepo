@@ -22,7 +22,7 @@ contract DeployCurveMorpho_Crypto_USDTwBTCwETHScript is
         inputs.lltv = vm.envOr("LLTV", uint256(915000000000000000)); // 91.5%
 
         // Prefixed-variables
-        inputs.rewardVault = address(0); // TODO: TO BE SET
+        inputs.rewardVault = 0x70AFbcd97db5a560E5F5412c94081702489E6985;
         inputs.curvePool = 0xf5f5B97624542D72A9E06f04804Bf81baA15e2B4; // USDT/wBTC/ETH
         inputs.irm = Common.MORPHO_ADAPTIVE_CURVE_IRM;
         inputs.priceFeeds = new address[](1);
@@ -32,8 +32,6 @@ contract DeployCurveMorpho_Crypto_USDTwBTCwETHScript is
         inputs.loanAsset = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48; // USDC
         inputs.loanAssetFeed = 0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6; // USDC/USD
         inputs.loanAssetFeedHeartbeat = 1 days;
-
-        require(inputs.rewardVault != address(0), "RewardVault not set");
 
         return _run(inputs);
     }

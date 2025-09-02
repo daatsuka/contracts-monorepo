@@ -20,7 +20,7 @@ contract DeployCurveMorpho_Stable_CRVsdCRVScript is CurveMorphoMarketDeployer {
         inputs.lltv = vm.envOr("LLTV", uint256(915000000000000000)); // 91.5%
 
         // Prefixed-variables
-        inputs.rewardVault = address(0); // TODO: TO BE SET
+        inputs.rewardVault = 0x32c1Cd7c991A1F40f5aF5701CDc7a6A95F900CD4;
         inputs.curvePool = 0xCA0253A98D16e9C1e3614caFDA19318EE69772D0; // CRV/sdCRV
         inputs.irm = Common.MORPHO_ADAPTIVE_CURVE_IRM;
         inputs.priceFeeds = new address[](1);
@@ -30,8 +30,6 @@ contract DeployCurveMorpho_Stable_CRVsdCRVScript is CurveMorphoMarketDeployer {
         inputs.loanAsset = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48; // USDC
         inputs.loanAssetFeed = 0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6; // USDC/USD
         inputs.loanAssetFeedHeartbeat = 1 days;
-
-        require(inputs.rewardVault != address(0), "RewardVault not set");
 
         return _run(inputs);
     }
