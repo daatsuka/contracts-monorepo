@@ -180,7 +180,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="curvelendingmarketfactory"><a class="header" href="#curvelendingmarketfactory">CurveLendingMarketFactory</a></h1>
-<p><a href="https://github.com/stake-dao/contracts-monorepo/blob/87130924587bff16aacd8997302ef55d3f2ef6f0/src/integrations/curve/lending/CurveLendingMarketFactory.sol">Git Source</a></p>
+<p><a href="https://github.com/stake-dao/contracts-monorepo/blob/7487c2bfd2b0867c5fad8cef7ba043f3d9288df3/src/integrations/curve/lending/CurveLendingMarketFactory.sol">Git Source</a></p>
 <p><strong>Inherits:</strong>
 Ownable2Step</p>
 <p><strong>Author:</strong>
@@ -226,8 +226,8 @@ The ownership of this contract is propagated to the lending factory</em></p>
     internal
     returns (IOracle oracle);
 </code></pre>
-<h3 id="_createmarket"><a class="header" href="#_createmarket">_createMarket</a></h3>
-<pre><code class="language-solidity">function _createMarket(
+<h3 id="_createlendingmarket"><a class="header" href="#_createlendingmarket">_createLendingMarket</a></h3>
+<pre><code class="language-solidity">function _createLendingMarket(
     IStrategyWrapper collateral,
     IOracle oracle,
     address loanAsset,
@@ -240,7 +240,7 @@ The ownership of this contract is propagated to the lending factory</em></p>
 <pre><code class="language-solidity">event CollateralDeployed(address collateral);
 </code></pre>
 <h3 id="oracledeployed"><a class="header" href="#oracledeployed">OracleDeployed</a></h3>
-<pre><code class="language-solidity">event OracleDeployed(address oracle);
+<pre><code class="language-solidity">event OracleDeployed(OracleType indexed oracleType, address indexed oracle, OracleParams oracleParams);
 </code></pre>
 <h2 id="errors"><a class="header" href="#errors">Errors</a></h2>
 <h3 id="addresszero"><a class="header" href="#addresszero">AddressZero</a></h3>
@@ -267,6 +267,10 @@ The ownership of this contract is propagated to the lending factory</em></p>
 <p><em>Thrown when the collateral and the lending factory are not compatible.</em></p>
 <pre><code class="language-solidity">error InvalidLendingProtocol();
 </code></pre>
+<h3 id="failedtotransferownership"><a class="header" href="#failedtotransferownership">FailedToTransferOwnership</a></h3>
+<p><em>Thrown when the transfer of ownership fails.</em></p>
+<pre><code class="language-solidity">error FailedToTransferOwnership();
+</code></pre>
 <h2 id="structs"><a class="header" href="#structs">Structs</a></h2>
 <h3 id="oracleparams"><a class="header" href="#oracleparams">OracleParams</a></h3>
 <p><em>The parameters for creating a Curve oracle (both stableswap and cryptoswap).</em></p>
@@ -274,8 +278,8 @@ The ownership of this contract is propagated to the lending factory</em></p>
     address loanAsset;
     address loanAssetFeed;
     uint256 loanAssetFeedHeartbeat;
-    address[] chainlinkFeeds;
-    uint256[] chainlinkFeedHeartbeats;
+    address[] priceFeeds;
+    uint256[] priceFeedsHeartbeats;
 }
 </code></pre>
 <h3 id="marketparams"><a class="header" href="#marketparams">MarketParams</a></h3>
