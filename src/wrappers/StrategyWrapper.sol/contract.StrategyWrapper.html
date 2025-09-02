@@ -180,7 +180,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="strategywrapper"><a class="header" href="#strategywrapper">StrategyWrapper</a></h1>
-<p><a href="https://github.com/stake-dao/contracts-monorepo/blob/9586867dee15d9af959cf8807de473f546266be5/src/wrappers/StrategyWrapper.sol">Git Source</a></p>
+<p><a href="https://github.com/stake-dao/contracts-monorepo/blob/87130924587bff16aacd8997302ef55d3f2ef6f0/src/wrappers/StrategyWrapper.sol">Git Source</a></p>
 <p><strong>Inherits:</strong>
 ERC20, <a href="/src/interfaces/IStrategyWrapper.sol/interface.IStrategyWrapper.html">IStrategyWrapper</a>, Ownable2Step, ReentrancyGuardTransient</p>
 <p><strong>Author:</strong>
@@ -192,6 +192,10 @@ Stake DAO</p>
 <li>Handles the edge case where the main reward token is also listed as an extra reward</li>
 <li>Integrates with Stake DAO's reward and checkpointing logic to ensure users always receive the correct rewards, regardless of the custody*</li>
 </ul>
+<p><em>CRITICAL SECURITY ASSUMPTION: This contract assumes that no external
+contract can claim rewards on behalf of this contract. The RewardVault
+and Accountant must never implement claim-on-behalf-of functionality
+that could target this contract, as it would break internal accounting.</em></p>
 <p><strong>Notes:</strong></p>
 <ul>
 <li>
@@ -210,6 +214,10 @@ This internal value that is never supposed to be exposed must be used to read/wr
 the main reward token state.</em></p>
 <p><em><code>address(0)</code> has been chosen to avoid collisions with the extra reward tokens.</em></p>
 <pre><code class="language-solidity">address internal constant MAIN_REWARD_TOKEN_SLOT = address(0);
+</code></pre>
+<h3 id="precision"><a class="header" href="#precision">PRECISION</a></h3>
+<p>Precision factor for reward calculations (18 decimals)</p>
+<pre><code class="language-solidity">uint256 internal constant PRECISION = 1e18;
 </code></pre>
 <h3 id="gauge"><a class="header" href="#gauge">GAUGE</a></h3>
 <p>Gauge backing the wrapped RewardVault</p>
