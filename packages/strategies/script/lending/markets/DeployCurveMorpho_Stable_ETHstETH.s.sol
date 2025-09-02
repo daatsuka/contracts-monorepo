@@ -24,7 +24,7 @@ contract DeployCurveMorpho_Stable_ETHstETHScript is CurveMorphoMarketDeployer {
         inputs.curvePool = 0x21E27a5E5513D6e65C4f830167390997aA84843a; // ETH/stETH
         inputs.irm = Common.MORPHO_ADAPTIVE_CURVE_IRM;
         inputs.priceFeeds = new address[](1);
-        inputs.priceFeeds[0] = 0x5147eA642CAEF7BD9c1265AadcA78f997AbB9649; // ETH/USD
+        inputs.priceFeeds[0] = 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419; // ETH/USD
         inputs.priceFeedsHeartbeats = new uint256[](1);
         inputs.priceFeedsHeartbeats[0] = 1 hours;
         inputs.loanAsset = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48; // USDC

@@ -114,7 +114,7 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
 
         // Pool 2: wETH/stETH - both ETH derivatives
         poolAssetFeeds[2] = new address[](1);
-        poolAssetFeeds[2][0] = 0x5424384B256154046E9667dDFaaa5e550145215e; // ETH/USD (wETH is 1:1 with ETH)
+        poolAssetFeeds[2][0] = 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419; // ETH/USD (wETH is 1:1 with ETH)
 
         uint256[][] memory poolAssetHeartbeats = new uint256[][](3);
         poolAssetHeartbeats[0] = new uint256[](0);
