@@ -687,6 +687,65 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         );
     }
 
+    function test_withdrawCollateral() external {
+        AccountPosition memory position = fuzzedPosition;
+        uint256 rewardAmount = fuzzedReward;
+
+        address user = position.account;
+        vm.label(user, "user");
+
+        RewardVault rewardVault = RewardVault(address(wrapper.REWARD_VAULT()));
+
+        // 1. User deposits
+        deposit(rewardVault, user, position.baseAmount);
+        assertEq(
+            rewardVault.balanceOf(user),
+            position.baseAmount,
+            "User: should have the correct reward vault balance"
+        );
+        vm.startPrank(user);
+        rewardVault.approve(address(wrapper), position.baseAmount);
+        wrapper.depositShares();
+        assertEq(
+            rewardVault.balanceOf(user),
+            0,
+            "User: should have no reward vault balance"
+        );
+        assertEq(
+            rewardVault.balanceOf(address(wrapper)),
+            position.baseAmount,
+            "Wrapper: should have the correct reward vault balance"
+        );
+        assertEq(
+            wrapper.balanceOf(address(morpho)),
+            position.baseAmount,
+            "Morpho: should have the correct wrapper balance"
+        );
+        vm.stopPrank();
+
+        // 2. User withdraws collateral
+        vm.startPrank(user);
+        morpho.setAuthorization(address(wrapper), true);
+        wrapper.withdrawCollateral(position.baseAmount);
+        vm.stopPrank();
+
+        assertEq(
+            rewardVault.balanceOf(user),
+            position.baseAmount,
+            "User: should have no reward vault balance"
+        );
+        assertEq(
+            rewardVault.balanceOf(address(wrapper)),
+            0,
+            "Wrapper: should have the correct reward vault balance"
+        );
+        assertEq(
+            wrapper.balanceOf(address(morpho)),
+            0,
+            "Morpho: should have the correct wrapper balance"
+        );
+    }
+
     function test_withdrawToReceiver(address receiver) external {
         vm.assume(receiver != address(0) && receiver != address(morpho));
         AccountPosition memory position = fuzzedPosition;
