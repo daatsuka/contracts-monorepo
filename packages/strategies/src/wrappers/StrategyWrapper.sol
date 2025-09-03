@@ -141,6 +141,8 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
     ///      Do not interact directly with the lending protocol to deposit collateral. Instead, call one of the `deposit`
     ///      functions defined in the StrategyWrapperContract instead.
     error InvalidDepositFlow();
+    /// @dev The caller must call `setAuthorization` on the lending protocol to authorize this contract to withdraw on behalf of the caller
+    error NotAuthorizedToWithdrawCollateral();
 
     /// @param rewardVault The reward vault contract
     /// @param lendingProtocol The lending protocol contract
@@ -267,6 +269,23 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
     ///////////////////////////////////////////////////////////////
     // --- WITHDRAW
     ///////////////////////////////////////////////////////////////
+
+    /// @notice Withdraws the collateral directly from the lending protocol for the caller
+    /// @param amount Amount of wrapped tokens put in collateral to withdraw
+    /// @custom:reverts NotAuthorizedToWithdrawCollateral if this contract is not authorized to withdraw
+    ///                 from the lending protocol on behalf of the caller
+    ///                 The caller must call `setAuthorization` on the lending protocol to authorize this 
+    ///                 contract to withdraw on behalf of the caller
+    function withdrawCollateral(uint256 amount) external {
+        require(IMorpho(LENDING_PROTOCOL).isAuthorized(msg.sender, address(this)), NotAuthorizedToWithdrawCollateral());
+ 
+        // Withdraw the collateral from the lending protocol for the caller
+        IMorpho(LENDING_PROTOCOL).withdrawCollateral(
+            IMorpho(LENDING_PROTOCOL).idToMarketParams(Id.wrap(lendingMarketId)), amount, msg.sender, msg.sender
+        );
+
+        withdraw(amount);
+    }
 
     /// @notice Withdraws all the assets and claims pending rewards for the caller
     function withdraw() external {
