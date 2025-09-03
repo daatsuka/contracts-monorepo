@@ -10,9 +10,11 @@ interface IStrategy {
     function claimProtocolFees() external;
     function claimNativeRewards() external;
     function harvest(address _asset, bool _distributeSDT, bool _claimExtra) external;
+    function harvest(address _asset, bool _distributeSDT, bool _claimExtra, bool) external;
 
     function rewardDistributors(address _gauge) external view returns (address);
     function isShutdown(address _gauge) external view returns (bool);
+    function setShutdownMode(uint8 _shutdownMode) external;
 
     function feeDistributor() external view returns (address);
 
