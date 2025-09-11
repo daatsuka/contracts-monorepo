@@ -12,6 +12,11 @@ library CurveLocker {
     address internal constant LOCKER = 0x0000000000000000000000000000000000000000;
 }
 
+library CurveVotemarket {
+    address internal constant CURVE_CONVEX_LOCKER_VM_RECIPIENT = 0x0000000095310137125f82f37FBe5D2F99279947;
+    address internal constant CURVE_STAKE_DAO_LOCKER_VM_RECIPIENT = 0x0000000014814b037cF4a091FE00cbA2DeFc6115;
+}
+
 library CurveStrategy {
     address internal constant ACCOUNTANT = 0x8f872cE018898ae7f218E5a3cE6Fe267206697F8;
     address internal constant PROTOCOL_CONTROLLER = 0x8D34Ee08482c65F0871ECc160e3C343a0deC728a;

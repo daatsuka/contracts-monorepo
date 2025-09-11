@@ -16,6 +16,10 @@ library CurveLocker {
     address internal constant LOCKER = 0x52f541764E6e90eeBc5c21Ff570De0e2D63766B6;
 }
 
+library CurveVotemarket {
+    address internal constant CURVE_STAKE_DAO_LOCKER_VM_RECIPIENT = 0x6Bd5A9D7f683Db92F45fEd77b2291139E854bf20;
+}
+
 
 library CurveStrategy {
     address internal constant ACCOUNTANT = 0x93b4B9bd266fFA8AF68e39EDFa8cFe2A62011Ce0;

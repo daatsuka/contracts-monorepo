@@ -28,4 +28,5 @@ library BalancerLocker {
 
 library BalancerVotemarket {
     address internal constant PLATFORM = 0x0000000446b28e4c90DbF08Ead10F3904EB27606;
+    address internal constant BALANCER_STAKE_DAO_LOCKER_VM_RECIPIENT = 0xC55246A0eb6046c6917145d37a94DFAB490890e3;
 }

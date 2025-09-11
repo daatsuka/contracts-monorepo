@@ -23,4 +23,6 @@ library FXNLocker {
 
 library FXNVotemarket {
     address internal constant PLATFORM = 0x00000007D987c2Ea2e02B48be44EC8F92B8B06e8;
+    address internal constant FXN_CONVEX_LOCKER_VM_RECIPIENT = 0x2343Bda7b40c4197C4d472aB2F4863e2c434aF82;
+    address internal constant FXN_STAKE_DAO_LOCKER_VM_RECIPIENT = 0xA05C5f4a91be37f82a5DDfEa970c6D32675FA737;
 }
