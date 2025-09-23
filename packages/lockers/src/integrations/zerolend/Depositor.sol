@@ -53,11 +53,10 @@ contract Depositor is DepositorBase {
     /// @param _token Address of the ZERO token
     /// @param _locker Address of the SD locker contract
     /// @param _minter Address of the sdZERO minter contract
-    /// @param _gauge Address of the sdZERO-gauge contract
     /// @param _zeroLocker Address of the ZeroLend locker NFT contract
     /// @param _veToken Address of the ZEROvp token contract
-    constructor(address _token, address _locker, address _minter, address _gauge, address _zeroLocker, address _veToken)
-        DepositorBase(_token, _locker, _minter, _gauge, 4 * 365 days)
+    constructor(address _token, address _locker, address _minter, address _zeroLocker, address _veToken)
+        DepositorBase(_token, _locker, _minter, 4 * 365 days)
     {
         if (_zeroLocker == address(0) || _veToken == address(0)) {
             revert ZeroAddress();
@@ -148,21 +147,14 @@ contract Depositor is DepositorBase {
 
     /// @notice Deposits ZeroLend locker NFTs and mints sdZero or sdZeroGauge tokens
     /// @param _tokenIds Array of token IDs to deposit
-    /// @param _stake If true, stakes sdToken in gauge; if false, sends to user
     /// @param _user Address to receive the sdToken
-    function deposit(uint256[] calldata _tokenIds, bool _stake, address _user) external {
+    function deposit(uint256[] calldata _tokenIds, address _user) external {
         if (_user == address(0)) revert ADDRESS_ZERO();
 
         uint256 _amount = _mergeLocksAndStake(_tokenIds);
 
-        if (_stake && gauge != address(0)) {
-            // Mint sdToken to this contract and stake in gauge
-            ITokenMinter(minter).mint(address(this), _amount);
-            ILiquidityGauge(gauge).deposit(_amount, _user);
-        } else {
-            // Mint sdToken directly to user
-            ITokenMinter(minter).mint(_user, _amount);
-        }
+        // Mint sdToken directly to user
+        ITokenMinter(minter).mint(_user, _amount);
     }
 
     /// @notice Merges multiple locks and stakes the resulting token

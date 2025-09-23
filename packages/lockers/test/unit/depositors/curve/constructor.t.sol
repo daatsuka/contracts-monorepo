@@ -14,8 +14,7 @@ contract CurveDepositor__constructor is DepositorTest {
 
         vm.assume(_token != address(0));
 
-        CurveDepositor _depositor =
-            new CurveDepositor(_token, makeAddr("locker"), minter, makeAddr("gauge"), makeAddr("gateway"));
+        CurveDepositor _depositor = new CurveDepositor(_token, makeAddr("locker"), minter, makeAddr("gateway"));
         assertEq(_depositor.token(), _token);
     }
 
@@ -24,8 +23,7 @@ contract CurveDepositor__constructor is DepositorTest {
 
         vm.assume(_locker != address(0));
 
-        CurveDepositor _depositor =
-            new CurveDepositor(makeAddr("token"), _locker, minter, makeAddr("gauge"), makeAddr("gateway"));
+        CurveDepositor _depositor = new CurveDepositor(makeAddr("token"), _locker, minter, makeAddr("gateway"));
         assertEq(_depositor.locker(), _locker);
     }
 
@@ -36,9 +34,8 @@ contract CurveDepositor__constructor is DepositorTest {
         _minter.initialize("Minter Token", "MT", 18);
         // minter = address(minterMock);
 
-        CurveDepositor _depositor = new CurveDepositor(
-            makeAddr("token"), makeAddr("locker"), address(_minter), makeAddr("gauge"), makeAddr("gateway")
-        );
+        CurveDepositor _depositor =
+            new CurveDepositor(makeAddr("token"), makeAddr("locker"), address(_minter), makeAddr("gateway"));
         assertEq(_depositor.minter(), address(_minter));
     }
 
@@ -48,7 +45,7 @@ contract CurveDepositor__constructor is DepositorTest {
         vm.assume(_gauge != address(0));
 
         CurveDepositor _depositor =
-            new CurveDepositor(makeAddr("token"), makeAddr("locker"), minter, _gauge, makeAddr("gateway"));
+            new CurveDepositor(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gateway"));
         assertEq(_depositor.gauge(), _gauge);
     }
 
@@ -57,8 +54,7 @@ contract CurveDepositor__constructor is DepositorTest {
 
         vm.assume(_gateway != address(0));
 
-        CurveDepositor _depositor =
-            new CurveDepositor(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gauge"), _gateway);
+        CurveDepositor _depositor = new CurveDepositor(makeAddr("token"), makeAddr("locker"), minter, _gateway);
         assertEq(_depositor.GATEWAY(), _gateway);
     }
 
@@ -75,6 +71,6 @@ contract CurveDepositor__constructor is DepositorTest {
     }
 
     function _deployDepositor() internal override returns (address) {
-        return address(new CurveDepositor(token, locker, minter, gauge, locker));
+        return address(new CurveDepositor(token, locker, minter, locker));
     }
 }

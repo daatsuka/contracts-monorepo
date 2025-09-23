@@ -19,8 +19,8 @@ contract BalancerDepositor is DepositorBase, SafeModule {
     ////////////////////////////////////////////////////////////////
     /// --- CONSTRUCTOR
     ///////////////////////////////////////////////////////////////
-    constructor(address _token, address _locker, address _minter, address _gauge, address _gateway)
-        DepositorBase(_token, _locker, _minter, _gauge, 364 * 86_400)
+    constructor(address _token, address _locker, address _minter, address _gateway)
+        DepositorBase(_token, _locker, _minter, 364 * 86_400)
         SafeModule(_gateway)
     {}
 

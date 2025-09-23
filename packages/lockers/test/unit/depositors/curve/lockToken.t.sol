@@ -68,6 +68,6 @@ contract CurveDepositor__lockToken is DepositorTest {
     }
 
     function _deployDepositor() internal override returns (address) {
-        return address(new CurveDepositorHarness(token, locker, minter, gauge, locker));
+        return address(new CurveDepositorHarness(token, locker, minter, locker));
     }
 }

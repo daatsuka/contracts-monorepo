@@ -14,8 +14,7 @@ contract BalancerDepositor__constructor is DepositorTest {
 
         vm.assume(_token != address(0));
 
-        BalancerDepositor _depositor =
-            new BalancerDepositor(_token, makeAddr("locker"), minter, makeAddr("gauge"), makeAddr("gateway"));
+        BalancerDepositor _depositor = new BalancerDepositor(_token, makeAddr("locker"), minter, makeAddr("gateway"));
         assertEq(_depositor.token(), _token);
     }
 
@@ -24,8 +23,7 @@ contract BalancerDepositor__constructor is DepositorTest {
 
         vm.assume(_locker != address(0));
 
-        BalancerDepositor _depositor =
-            new BalancerDepositor(makeAddr("token"), _locker, minter, makeAddr("gauge"), makeAddr("gateway"));
+        BalancerDepositor _depositor = new BalancerDepositor(makeAddr("token"), _locker, minter, makeAddr("gateway"));
         assertEq(_depositor.locker(), _locker);
     }
 
@@ -36,9 +34,8 @@ contract BalancerDepositor__constructor is DepositorTest {
         _minter.initialize("Minter Token", "MT", 18);
         // minter = address(minterMock);
 
-        BalancerDepositor _depositor = new BalancerDepositor(
-            makeAddr("token"), makeAddr("locker"), address(_minter), makeAddr("gauge"), makeAddr("gateway")
-        );
+        BalancerDepositor _depositor =
+            new BalancerDepositor(makeAddr("token"), makeAddr("locker"), address(_minter), makeAddr("gateway"));
         assertEq(_depositor.minter(), address(_minter));
     }
 
@@ -48,7 +45,7 @@ contract BalancerDepositor__constructor is DepositorTest {
         vm.assume(_gauge != address(0));
 
         BalancerDepositor _depositor =
-            new BalancerDepositor(makeAddr("token"), makeAddr("locker"), minter, _gauge, makeAddr("gateway"));
+            new BalancerDepositor(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gateway"));
         assertEq(_depositor.gauge(), _gauge);
     }
 
@@ -57,8 +54,7 @@ contract BalancerDepositor__constructor is DepositorTest {
 
         vm.assume(_gateway != address(0));
 
-        BalancerDepositor _depositor =
-            new BalancerDepositor(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gauge"), _gateway);
+        BalancerDepositor _depositor = new BalancerDepositor(makeAddr("token"), makeAddr("locker"), minter, _gateway);
         assertEq(_depositor.GATEWAY(), _gateway);
     }
 
@@ -75,6 +71,6 @@ contract BalancerDepositor__constructor is DepositorTest {
     }
 
     function _deployDepositor() internal override returns (address) {
-        return address(new BalancerDepositor(token, locker, minter, gauge, locker));
+        return address(new BalancerDepositor(token, locker, minter, locker));
     }
 }

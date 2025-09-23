@@ -12,28 +12,28 @@ contract BaseDepositor__constructor is BaseTest {
         // it revert if the token is the zero address
 
         vm.expectRevert(DepositorBase.ADDRESS_ZERO.selector);
-        new DepositorBaseContract(address(0), makeAddr("locker"), makeAddr("minter"), makeAddr("gauge"), 100);
+        new DepositorBaseContract(address(0), makeAddr("locker"), makeAddr("minter"), 100);
     }
 
     function test_RevertIfTheLockerIsTheZeroAddress() external {
         // it revert if the locker is the zero address
 
         vm.expectRevert(DepositorBase.ADDRESS_ZERO.selector);
-        new DepositorBaseContract(makeAddr("token"), address(0), makeAddr("minter"), makeAddr("gauge"), 100);
+        new DepositorBaseContract(makeAddr("token"), address(0), makeAddr("minter"), 100);
     }
 
     function test_RevertIfTheMinterIsTheZeroAddress() external {
         // it revert if the minter is the zero address
 
         vm.expectRevert(DepositorBase.ADDRESS_ZERO.selector);
-        new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), address(0), makeAddr("gauge"), 100);
+        new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), address(0), 100);
     }
 
     function test_RevertIfTheGaugeIsTheZeroAddress() external {
         // it revert if the gauge is the zero address
 
         vm.expectRevert(DepositorBase.ADDRESS_ZERO.selector);
-        new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), makeAddr("minter"), address(0), 100);
+        new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), makeAddr("minter"), 100);
     }
 
     function test_SetsTheGovernanceToTheCaller(address caller) external {
@@ -42,8 +42,7 @@ contract BaseDepositor__constructor is BaseTest {
         vm.assume(caller != address(0));
 
         vm.prank(caller);
-        DepositorBaseContract depositor =
-            new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gauge"), 100);
+        DepositorBaseContract depositor = new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, 100);
 
         assertEq(depositor.governance(), caller);
     }
@@ -51,8 +50,7 @@ contract BaseDepositor__constructor is BaseTest {
     function test_SetsTheToken() external {
         // it sets the token
 
-        DepositorBaseContract depositor =
-            new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gauge"), 100);
+        DepositorBaseContract depositor = new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, 100);
 
         assertEq(depositor.token(), makeAddr("token"));
     }
@@ -60,8 +58,7 @@ contract BaseDepositor__constructor is BaseTest {
     function test_SetsTheLocker() external {
         // it sets the locker
 
-        DepositorBaseContract depositor =
-            new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gauge"), 100);
+        DepositorBaseContract depositor = new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, 100);
 
         assertEq(depositor.locker(), makeAddr("locker"));
     }
@@ -69,8 +66,7 @@ contract BaseDepositor__constructor is BaseTest {
     function test_SetsTheMinter() external {
         // it sets the minter
 
-        DepositorBaseContract depositor =
-            new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gauge"), 100);
+        DepositorBaseContract depositor = new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, 100);
 
         assertEq(depositor.minter(), minter);
     }
@@ -78,8 +74,7 @@ contract BaseDepositor__constructor is BaseTest {
     function test_SetsTheGauge() external {
         // it sets the gauge
 
-        DepositorBaseContract depositor =
-            new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gauge"), 100);
+        DepositorBaseContract depositor = new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, 100);
 
         assertEq(depositor.gauge(), makeAddr("gauge"));
     }
@@ -90,7 +85,7 @@ contract BaseDepositor__constructor is BaseTest {
         vm.assume(maxLockDuration > 0);
 
         DepositorBaseContract depositor =
-            new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gauge"), maxLockDuration);
+            new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, maxLockDuration);
 
         assertEq(depositor.MAX_LOCK_DURATION(), maxLockDuration);
     }
@@ -98,8 +93,7 @@ contract BaseDepositor__constructor is BaseTest {
     function test_SetsTheStateToACTIVE() external {
         // it sets the state to ACTIVE
 
-        DepositorBaseContract depositor =
-            new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gauge"), 100);
+        DepositorBaseContract depositor = new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, 100);
 
         assertEq(uint256(depositor.state()), uint256(DepositorBase.STATE.ACTIVE));
     }
@@ -109,7 +103,7 @@ contract BaseDepositor__constructor is BaseTest {
 
         vm.expectCall(address(minter), abi.encodeCall(MinterMocker.approve, (makeAddr("gauge"), type(uint256).max)), 1);
 
-        new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gauge"), 100);
+        new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, 100);
     }
 }
 

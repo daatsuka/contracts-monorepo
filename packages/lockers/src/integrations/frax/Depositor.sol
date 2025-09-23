@@ -46,13 +46,12 @@ contract FraxDepositor is DepositorBase, FXTLDelegation, SafeModule {
         address _token,
         address _locker,
         address _minter,
-        address _gauge,
         address _mainOperator,
         address _delegationRegistry,
         address _initialDelegate,
         address _gateway
     )
-        DepositorBase(_token, _locker, _minter, _gauge, 4 * 365 days)
+        DepositorBase(_token, _locker, _minter, 4 * 365 days)
         FXTLDelegation(_delegationRegistry, _initialDelegate)
         SafeModule(_gateway)
     {

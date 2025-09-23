@@ -65,6 +65,6 @@ contract YearnDepositor__lockToken is DepositorTest {
     }
 
     function _deployDepositor() internal override returns (address) {
-        return address(new YearnDepositorHarness(token, locker, minter, gauge, locker));
+        return address(new YearnDepositorHarness(token, locker, minter, locker));
     }
 }

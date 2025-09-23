@@ -40,8 +40,7 @@ abstract contract BaseDepositorTest is BaseTest {
 
         // deploy the DepositorBase contract
         vm.prank(governance);
-        baseDepositor =
-            new DepositorBaseContract(address(token), address(locker), address(minter), address(gauge), maxLockDuration);
+        baseDepositor = new DepositorBaseContract(address(token), address(locker), address(minter), maxLockDuration);
 
         // // label the important addresses
         vm.label({account: address(token), newLabel: "Token"});
@@ -53,7 +52,7 @@ abstract contract BaseDepositorTest is BaseTest {
 }
 
 contract DepositorBaseContract is BaseDepositorContract {
-    constructor(address _token, address _locker, address _minter, address _gauge, uint256 _maxLockDuration)
-        BaseDepositorContract(_token, _locker, _minter, _gauge, _maxLockDuration)
+    constructor(address _token, address _locker, address _minter, uint256 _maxLockDuration)
+        BaseDepositorContract(_token, _locker, _minter, _maxLockDuration)
     {}
 }

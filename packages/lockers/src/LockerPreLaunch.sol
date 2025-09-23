@@ -287,9 +287,6 @@ contract LockerPreLaunch is IPreLaunchLocker {
         // ensure the given depositor has the same token as the one stored in this contract
         if (DepositorPreLaunch(_depositor).token() != storedToken) revert INVALID_TOKEN();
 
-        // ensure the given depositor has the same gauge as the one stored in this contract
-        if (DepositorPreLaunch(_depositor).gauge() != address(gauge)) revert INVALID_GAUGE();
-
         // ensure the given depositor has the same sdToken as the one stored in this contract
         if (DepositorPreLaunch(_depositor).minter() != address(storedSdToken)) revert INVALID_SD_TOKEN();
 

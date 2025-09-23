@@ -68,6 +68,6 @@ contract BalancerDepositor__lockToken is DepositorTest {
     }
 
     function _deployDepositor() internal override returns (address) {
-        return address(new BalancerDepositorHarness(token, locker, minter, gauge, locker));
+        return address(new BalancerDepositorHarness(token, locker, minter, locker));
     }
 }

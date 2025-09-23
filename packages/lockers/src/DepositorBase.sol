@@ -93,17 +93,8 @@ abstract contract DepositorBase is IDepositorBase {
     /// @notice Throws if the address is zero.
     error ADDRESS_ZERO();
 
-    /// @notice Throws if the lock incentive is too high.
-    error LOCK_INCENTIVE_TOO_HIGH();
-
     /// @notice Throws if the contract is not active.
     error DEPOSITOR_DISABLED();
-
-    /// @notice Event emitted when the gauge is updated
-    event GaugeUpdated(address newGauge);
-
-    /// @notice Event emitted when the lock incentive is updated
-    event LockIncentiveUpdated(uint256 newLockIncentive);
 
     /// @notice Event emitted when the governance update is proposed
     event GovernanceUpdateProposed(address newFutureGovernance);
@@ -129,15 +120,14 @@ abstract contract DepositorBase is IDepositorBase {
         _;
     }
 
-    constructor(address _token, address _locker, address _minter, address _gauge, uint256 _maxLockDuration) {
-        if (_token == address(0) || _locker == address(0) || _minter == address(0) || _gauge == address(0)) {
+    constructor(address _token, address _locker, address _minter, uint256 _maxLockDuration) {
+        if (_token == address(0) || _locker == address(0) || _minter == address(0)) {
             revert ADDRESS_ZERO();
         }
 
         governance = msg.sender;
 
         token = _token;
-        gauge = _gauge;
         minter = _minter;
         locker = _locker;
 
@@ -145,9 +135,6 @@ abstract contract DepositorBase is IDepositorBase {
 
         /// Set the state of the contract to ACTIVE
         _setState(STATE.ACTIVE);
-
-        /// Approve sdToken to gauge.
-        SafeTransferLib.safeApprove(minter, gauge, type(uint256).max);
     }
 
     ////////////////////////////////////////////////////////////////
@@ -173,18 +160,14 @@ abstract contract DepositorBase is IDepositorBase {
     }
 
     /// @notice Deposit all tokens held by the contract.
-    /// @param _lock Whether to lock the tokens in the locker contract.
-    /// @param _stake Whether to stake the sdToken in the gauge.
     /// @param _user Address of the user to receive the sdToken.
-    function depositAll(bool _lock, bool _stake, address _user) external {
+    function depositAll(address _user) external {
         uint256 tokenBalance = IERC20(token).balanceOf(msg.sender);
-        deposit(tokenBalance, _lock, _stake, _user);
+        deposit(tokenBalance, _user);
     }
 
     /// @notice Deposit tokens, and receive sdToken or sdTokenGauge in return.
     /// @param _amount Amount of tokens to deposit.
-    /// @param _lock Whether to lock the tokens in the locker contract.
-    /// @param _stake Whether to stake the sdToken in the gauge.
     /// @param _user Address of the user to receive the sdToken.
     /// @custom:reverts DEPOSITOR_DISABLED if the contract is not active.
     /// @custom:reverts AMOUNT_ZERO if the amount is zero.
@@ -194,55 +177,18 @@ abstract contract DepositorBase is IDepositorBase {
     /// is used to incentivize users to lock the tokens.
     /// If the stake is true, the sdToken is staked in the gauge that distributes rewards. If the stake is false, the sdToken
     /// is sent to the user.
-    function deposit(uint256 _amount, bool _lock, bool _stake, address _user) public onlyActive {
+    function deposit(uint256 _amount, address _user) public onlyActive {
         if (_amount == 0) revert AMOUNT_ZERO();
         if (_user == address(0)) revert ADDRESS_ZERO();
 
-        /// If _lock is true, lock tokens in the locker contract.
-        if (_lock) {
-            /// Transfer tokens to the locker contract.
-            SafeTransferLib.safeTransferFrom(token, msg.sender, locker, _amount);
+        /// Transfer tokens to the locker contract.
+        SafeTransferLib.safeTransferFrom(token, msg.sender, locker, _amount);
 
-            /// Transfer the balance
-            uint256 balance = IERC20(token).balanceOf(address(this));
+        /// Lock the amount sent.
+        _lockToken(_amount);
 
-            if (balance != 0) {
-                SafeTransferLib.safeTransfer(token, locker, balance);
-            }
-
-            /// Lock the amount sent + balance of the contract.
-            _lockToken(balance + _amount);
-
-            /// If an incentive is available, add it to the amount.
-            if (incentiveToken != 0) {
-                _amount += incentiveToken;
-
-                incentiveToken = 0;
-            }
-        } else {
-            /// Transfer tokens to this contract.
-            SafeTransferLib.safeTransferFrom(token, msg.sender, address(this), _amount);
-
-            /// Compute call incentive and add to incentiveToken
-            uint256 callIncentive = (_amount * lockIncentivePercent) / DENOMINATOR;
-
-            /// Subtract call incentive from _amount
-            _amount -= callIncentive;
-
-            /// Add call incentive to incentiveToken
-            incentiveToken += callIncentive;
-        }
-        // Mint sdtoken to the user if the gauge is not set
-        if (_stake && gauge != address(0)) {
-            /// Mint sdToken to this contract.
-            ITokenMinter(minter).mint(address(this), _amount);
-
-            /// Deposit sdToken into gauge for _user.
-            ILiquidityGauge(gauge).deposit(_amount, _user);
-        } else {
-            /// Mint sdToken to _user.
-            ITokenMinter(minter).mint(_user, _amount);
-        }
+        /// Mint sdToken to _user.
+        ITokenMinter(minter).mint(_user, _amount);
     }
 
     /// @notice Lock tokens held by the contract
@@ -271,7 +217,6 @@ abstract contract DepositorBase is IDepositorBase {
     /// @notice Locks the tokens held by the contract
     /// @dev The contract must have tokens to lock
     function _lockToken(uint256 _amount) internal virtual {
-        // If there is Token available in the contract transfer it to the locker
         if (_amount != 0) {
             /// Increase the lock.
             ILocker(locker).increaseLock(_amount, block.timestamp + MAX_LOCK_DURATION);
@@ -305,7 +250,7 @@ abstract contract DepositorBase is IDepositorBase {
     function shutdown(address receiver) public onlyGovernance {
         _setState(STATE.CANCELED);
 
-        // Transfer the remaining balance to the receiver.
+        // Recover any token left in the contract.
         SafeTransferLib.safeTransfer(token, receiver, IERC20(token).balanceOf(address(this)));
     }
 
@@ -319,25 +264,6 @@ abstract contract DepositorBase is IDepositorBase {
     /// @param _minter operator minter address
     function setSdTokenMinterOperator(address _minter) external virtual onlyGovernance {
         ISdToken(minter).setOperator(_minter);
-    }
-
-    /// @notice Set the gauge to deposit sdToken
-    /// @param _gauge gauge address
-    function setGauge(address _gauge) external virtual onlyGovernance {
-        /// Set and emit the new gauge.
-        emit GaugeUpdated(gauge = _gauge);
-
-        if (_gauge != address(0)) {
-            /// Approve sdToken to gauge.
-            SafeTransferLib.safeApprove(minter, gauge, type(uint256).max);
-        }
-    }
-
-    /// @notice Set the percentage of the lock incentive
-    /// @param _lockIncentive Percentage of the lock incentive
-    function setFees(uint256 _lockIncentive) external onlyGovernance {
-        if (_lockIncentive > 0.003e18) revert LOCK_INCENTIVE_TOO_HIGH();
-        emit LockIncentiveUpdated(lockIncentivePercent = _lockIncentive);
     }
 
     function _setState(STATE _state) internal {

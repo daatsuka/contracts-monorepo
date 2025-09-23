@@ -27,13 +27,12 @@ contract YearnDepositor is DepositorBase, SafeModule {
     /// @param _token Address of the YFI token
     /// @param _locker Address of the Stake DAO Yearn Locker contract
     /// @param _minter Address of the sdYFI minter contract
-    /// @param _gauge Address of the sdYFI-gauge contract
     /// @param _gateway Address of the gateway contract
     /// @dev If `locker` and `gateway` are the same, internal calls will be done directly on the target from the gateway.
     ///      Otherwise, the gateway will pass the execution to the `locker` to call the target contracts.
     /// @custom:throws InvalidGateway if the provided gateway is a zero address
-    constructor(address _token, address _locker, address _minter, address _gauge, address _gateway)
-        DepositorBase(_token, _locker, _minter, _gauge, 4 * 370 days)
+    constructor(address _token, address _locker, address _minter, address _gateway)
+        DepositorBase(_token, _locker, _minter, 4 * 370 days)
         SafeModule(_gateway)
     {}
 

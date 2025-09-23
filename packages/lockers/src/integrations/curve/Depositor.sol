@@ -26,13 +26,12 @@ contract CurveDepositor is DepositorBase, SafeModule {
     /// @param _token Address of the CRV token
     /// @param _locker Address of the sdCRV locker
     /// @param _minter Address of the sdCRV minter
-    /// @param _gauge Address of the sdCRV gauge
     /// @param _gateway Address of the gateway
     /// @dev If `locker` and `gateway` are the same, internal calls will be done directly on the target from the gateway.
     ///      Otherwise, the gateway will pass the execution to the `locker` to call the target contracts.
     /// @custom:throws InvalidGateway if the provided gateway is a zero address
-    constructor(address _token, address _locker, address _minter, address _gauge, address _gateway)
-        DepositorBase(_token, _locker, _minter, _gauge, 4 * 365 days)
+    constructor(address _token, address _locker, address _minter, address _gateway)
+        DepositorBase(_token, _locker, _minter, 4 * 365 days)
         SafeModule(_gateway)
     {}
 

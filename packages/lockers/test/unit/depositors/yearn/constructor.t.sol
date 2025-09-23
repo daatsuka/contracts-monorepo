@@ -12,8 +12,7 @@ contract YearnDepositor__constructor is DepositorTest {
 
         vm.assume(_token != address(0));
 
-        YearnDepositor _depositor =
-            new YearnDepositor(_token, makeAddr("locker"), minter, makeAddr("gauge"), makeAddr("gateway"));
+        YearnDepositor _depositor = new YearnDepositor(_token, makeAddr("locker"), minter, makeAddr("gateway"));
         assertEq(_depositor.token(), _token);
     }
 
@@ -22,8 +21,7 @@ contract YearnDepositor__constructor is DepositorTest {
 
         vm.assume(_locker != address(0));
 
-        YearnDepositor _depositor =
-            new YearnDepositor(makeAddr("token"), _locker, minter, makeAddr("gauge"), makeAddr("gateway"));
+        YearnDepositor _depositor = new YearnDepositor(makeAddr("token"), _locker, minter, makeAddr("gateway"));
         assertEq(_depositor.locker(), _locker);
     }
 
@@ -34,9 +32,8 @@ contract YearnDepositor__constructor is DepositorTest {
         _minter.initialize("Minter Token", "MT", 18);
         // minter = address(minterMock);
 
-        YearnDepositor _depositor = new YearnDepositor(
-            makeAddr("token"), makeAddr("locker"), address(_minter), makeAddr("gauge"), makeAddr("gateway")
-        );
+        YearnDepositor _depositor =
+            new YearnDepositor(makeAddr("token"), makeAddr("locker"), address(_minter), makeAddr("gateway"));
         assertEq(_depositor.minter(), address(_minter));
     }
 
@@ -46,7 +43,7 @@ contract YearnDepositor__constructor is DepositorTest {
         vm.assume(_gauge != address(0));
 
         YearnDepositor _depositor =
-            new YearnDepositor(makeAddr("token"), makeAddr("locker"), minter, _gauge, makeAddr("gateway"));
+            new YearnDepositor(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gateway"));
         assertEq(_depositor.gauge(), _gauge);
     }
 
@@ -55,8 +52,7 @@ contract YearnDepositor__constructor is DepositorTest {
 
         vm.assume(_gateway != address(0));
 
-        YearnDepositor _depositor =
-            new YearnDepositor(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gauge"), _gateway);
+        YearnDepositor _depositor = new YearnDepositor(makeAddr("token"), makeAddr("locker"), minter, _gateway);
         assertEq(_depositor.GATEWAY(), _gateway);
     }
 
@@ -75,6 +71,6 @@ contract YearnDepositor__constructor is DepositorTest {
     constructor() DepositorTest(YearnProtocol.YFI, YearnProtocol.VEYFI, YearnLocker.GAUGE) {}
 
     function _deployDepositor() internal override returns (address) {
-        return address(new YearnDepositor(token, locker, minter, gauge, locker));
+        return address(new YearnDepositor(token, locker, minter, locker));
     }
 }
