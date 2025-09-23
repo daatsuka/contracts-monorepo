@@ -47,8 +47,7 @@ contract BalancerAccumulator is AccumulatorDelegable, SafeModule {
             BalancerProtocol.BAL, // token
             BalancerProtocol.VEBAL, // veToken
             BalancerProtocol.VE_BOOST, // veBoost
-            BalancerLocker.VE_BOOST_DELEGATION, // veBoostDelegation
-            0 // multiplier
+            BalancerLocker.VE_BOOST_DELEGATION // veBoostDelegation
         )
         SafeModule(_gateway)
     {

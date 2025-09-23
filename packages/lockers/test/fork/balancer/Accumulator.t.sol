@@ -65,6 +65,10 @@ contract BalancerAccumulatorTest is BaseAccumulatorTest {
         uint256 bpsDelegated = (sizeDelegation * 1e18 / sizeLocker);
         uint256 expectedDelegation = 1_000_000e18 * bpsDelegated / 1e18;
 
+        /// Set multiplier.
+        /// Distribute only 100% of the share to the delegation contract.
+        accumulator.setDelegationCapBpsForEpoch(1e18, block.timestamp * 1 weeks / 1 weeks);
+
         /// Notify the reward.
         accumulator.notifyReward(BalancerProtocol.BAL);
 
@@ -76,7 +80,7 @@ contract BalancerAccumulatorTest is BaseAccumulatorTest {
 
         /// Set multiplier.
         /// Distribute only 90% of the share to the delegation contract.
-        accumulator.setMultiplier(9e17);
+        accumulator.setDelegationCapBpsForEpoch(9e17, block.timestamp * 1 weeks / 1 weeks);
 
         /// Reset the current balance of the delegation contract.
         deal(BalancerProtocol.BAL, address(veBoostDelegation), 0);

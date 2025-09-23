@@ -12,20 +12,9 @@ contract DelegableAccumulatorHarness is AccumulatorDelegable {
         address _token,
         address _veToken,
         address _veBoost,
-        address _veBoostDelegation,
-        uint256 _multiplier
+        address _veBoostDelegation
     )
-        AccumulatorDelegable(
-            _gauge,
-            _rewardToken,
-            _locker,
-            _governance,
-            _token,
-            _veToken,
-            _veBoost,
-            _veBoostDelegation,
-            _multiplier
-        )
+        AccumulatorDelegable(_gauge, _rewardToken, _locker, _governance, _token, _veToken, _veBoost, _veBoostDelegation)
     {}
 
     function _expose_shareWithDelegation() external returns (uint256 delegationShare) {

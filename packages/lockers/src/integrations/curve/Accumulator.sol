@@ -43,8 +43,7 @@ contract CurveAccumulator is AccumulatorDelegable, SafeModule {
             CurveProtocol.CRV, // token
             CurveProtocol.VECRV, // veToken
             CurveProtocol.VE_BOOST, // veBoost
-            CurveLocker.VE_BOOST_DELEGATION, // veBoostDelegation
-            0 // multiplier
+            CurveLocker.VE_BOOST_DELEGATION // veBoostDelegation
         )
         SafeModule(_gateway)
     {

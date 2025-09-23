@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {CurveLocker, CurveProtocol} from "@address-book/src/CurveEthereum.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import {CurveAccumulator} from "src/integrations/curve/Accumulator.sol";
+import {CurveAccumulator, AccumulatorDelegable} from "src/integrations/curve/Accumulator.sol";
 import {AccumulatorTest} from "test/unit/accumulators/AccumulatorTest.t.sol";
 
 contract CurveAccumulator__constructor is AccumulatorTest {
@@ -70,10 +70,9 @@ contract CurveAccumulator__constructor is AccumulatorTest {
         assertEq(CurveAccumulator(accumulator).veBoostDelegation(), CurveLocker.VE_BOOST_DELEGATION);
     }
 
-    function test_Sets0AsTheMultiplier() external view {
-        // it sets 0 as the multiplier
-
-        assertEq(CurveAccumulator(accumulator).multiplier(), 0);
+    function test_NoEpochCapIsSet() external {
+        vm.expectRevert(AccumulatorDelegable.EpochCapNotSet.selector);
+        CurveAccumulator(accumulator).getDelegationCapBpsForEpoch(block.timestamp / 1 weeks * 1 weeks);
     }
 
     function test_SetsTheGivenGateway(address _gateway) external assumeNotZero(_gateway) {

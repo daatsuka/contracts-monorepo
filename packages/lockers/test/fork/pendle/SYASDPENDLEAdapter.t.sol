@@ -13,17 +13,12 @@ import {IDepositor} from "src/interfaces/IDepositor.sol";
 
 interface IProxyAdmin {
     function owner() external view returns (address);
-    function upgradeAndCall(
-        address proxy,
-        address implementation,
-        bytes memory data
-    ) external;
+    function upgradeAndCall(address proxy, address implementation, bytes memory data) external;
 }
 
 /// @notice This test is used to test the SYASPENDLEAdapter contract
 contract SYASDPENDLEAdapterTest is SYASDPENDLETest {
-    IProxyAdmin internal constant PROXY_ADMIN =
-        IProxyAdmin(0xA28c08f165116587D4F3E708743B4dEe155c5E64);
+    IProxyAdmin internal constant PROXY_ADMIN = IProxyAdmin(0xA28c08f165116587D4F3E708743B4dEe155c5E64);
 
     function setUp() public override {
         super.setUp();
@@ -50,25 +45,21 @@ contract SYASDPENDLEAdapterTest is SYASDPENDLETest {
             "", // symbol - unused
             adapter
         );
-        _sy = IStandardizedYield(
-            address(
-                new TransparentUpgradeableProxy(
-                    syImplementation,
-                    makeAddr("admin"),
-                    data
-                )
-            )
-        );
+        _sy = IStandardizedYield(address(new TransparentUpgradeableProxy(syImplementation, makeAddr("admin"), data)));
         vm.stopPrank();
     }
 
-    function _getExpectedSyReceived(
-        address tokenIn,
-        uint256 amountIn
-    ) internal view override returns (uint256 expectedSYOut) {
-        if (tokenIn == PendleLocker.TOKEN)
+    function _getExpectedSyReceived(address tokenIn, uint256 amountIn)
+        internal
+        view
+        override
+        returns (uint256 expectedSYOut)
+    {
+        if (tokenIn == PendleLocker.TOKEN) {
             expectedSYOut = sy.previewDeposit(tokenIn, amountIn);
-        else return super._getExpectedSyReceived(tokenIn, amountIn);
+        } else {
+            return super._getExpectedSyReceived(tokenIn, amountIn);
+        }
     }
 
     ///////////////////////////////////////////////////////////////
@@ -94,26 +85,18 @@ contract SYASDPENDLEAdapterTest is SYASDPENDLETest {
         // 1. Create some incentive token in the depositor contract
         ///////////////////////////////////////////////////////////
         address directDepositor = makeAddr("directDepositor");
-        uint256 amount = 100_000 *
-            10 ** IERC20Metadata(PendleProtocol.PENDLE).decimals();
+        uint256 amount = 100_000 * 10 ** IERC20Metadata(PendleProtocol.PENDLE).decimals();
         deal(PendleProtocol.PENDLE, directDepositor, amount);
 
         vm.prank(directDepositor);
         IERC20(PendleProtocol.PENDLE).approve(PendleLocker.DEPOSITOR, amount);
 
-        uint256 incentiveTokenBefore = IDepositor(PendleLocker.DEPOSITOR)
-            .incentiveToken();
+        uint256 incentiveTokenBefore = IDepositor(PendleLocker.DEPOSITOR).incentiveToken();
 
         vm.prank(directDepositor);
-        IDepositor(PendleLocker.DEPOSITOR).deposit(
-            amount,
-            false,
-            false,
-            directDepositor
-        );
+        IDepositor(PendleLocker.DEPOSITOR).deposit(amount, false, false, directDepositor);
 
-        uint256 incentiveTokenAfter = IDepositor(PendleLocker.DEPOSITOR)
-            .incentiveToken();
+        uint256 incentiveTokenAfter = IDepositor(PendleLocker.DEPOSITOR).incentiveToken();
         assertGt(incentiveTokenAfter, incentiveTokenBefore);
 
         ///////////////////////////////////////////////////////////
@@ -123,10 +106,7 @@ contract SYASDPENDLEAdapterTest is SYASDPENDLETest {
         deal(PendleProtocol.PENDLE, user, amount);
 
         // Simulate the result of depositing the expected sdPENDLE token to the SY contract
-        uint256 expectedSharesOutWithIncentive = sy.previewDeposit(
-            PendleLocker.SDTOKEN,
-            amount + incentiveTokenAfter
-        );
+        uint256 expectedSharesOutWithIncentive = sy.previewDeposit(PendleLocker.SDTOKEN, amount + incentiveTokenAfter);
 
         vm.startPrank(user);
         IERC20(PendleProtocol.PENDLE).approve(address(sy), amount);

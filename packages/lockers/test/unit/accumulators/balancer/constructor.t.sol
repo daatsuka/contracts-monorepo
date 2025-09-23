@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {BalancerLocker, BalancerProtocol} from "@address-book/src/BalancerEthereum.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import {BalancerAccumulator} from "src/integrations/balancer/Accumulator.sol";
+import {BalancerAccumulator, AccumulatorDelegable} from "src/integrations/balancer/Accumulator.sol";
 import {AccumulatorTest} from "test/unit/accumulators/AccumulatorTest.t.sol";
 
 contract BalancerAccumulator__constructor is AccumulatorTest {
@@ -71,10 +71,11 @@ contract BalancerAccumulator__constructor is AccumulatorTest {
         assertEq(BalancerAccumulator(accumulator).veBoostDelegation(), BalancerLocker.VE_BOOST_DELEGATION);
     }
 
-    function test_Sets0AsTheMultiplier() external view {
-        // it sets 0 as the multiplier
+    function test_NoEpochCapIsSet() external {
+        // it sets 0 as the epoch cap
 
-        assertEq(BalancerAccumulator(accumulator).multiplier(), 0);
+        vm.expectRevert(AccumulatorDelegable.EpochCapNotSet.selector);
+        BalancerAccumulator(accumulator).getDelegationCapBpsForEpoch(block.timestamp / 1 weeks * 1 weeks);
     }
 
     function test_SetsTheGivenGateway(address _gateway) external assumeNotZero(_gateway) {

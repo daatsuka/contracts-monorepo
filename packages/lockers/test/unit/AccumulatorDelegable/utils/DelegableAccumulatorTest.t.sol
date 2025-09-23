@@ -40,8 +40,7 @@ contract DelegableAccumulatorTest is BaseAccumulatorTest {
             address(token),
             address(veToken),
             address(veBoost),
-            veBoostDelegation,
-            multiplier
+            veBoostDelegation
         );
     }
 }

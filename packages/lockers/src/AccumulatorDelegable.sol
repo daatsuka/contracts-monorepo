@@ -12,7 +12,7 @@ import {IVeBoost} from "src/interfaces/IVeBoost.sol";
 ///         mechanism to enhance reward distribution without transferring governance rights.
 ///
 ///         The contract holds reward tokens and distributes them to a specified delegation contract based on
-///         the boost received and the balance of veTokens (e.g., veCRV). It applies a multiplier to the
+///         the boost received and the balance of veTokens (e.g., veCRV). It applies a defaultDelegationCapBps to the
 ///         calculated delegation share, allowing for flexible reward strategies.
 abstract contract AccumulatorDelegable is AccumulatorBase {
     ///////////////////////////////////////////////////////////////
@@ -27,14 +27,16 @@ abstract contract AccumulatorDelegable is AccumulatorBase {
     ///////////////////////////////////////////////////////////////
     address public veBoost;
     address public veBoostDelegation;
-    uint256 public multiplier;
+
+    mapping(address => bool) public isDelegationCapSetter;
+    mapping(uint256 => uint256) public delegationCapBpsForEpoch;
 
     ///////////////////////////////////////////////////////////////
     /// --- EVENTS
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Emitted when the multiplier is set
-    event MultiplierSet(uint256 oldMultiplier, uint256 newMultiplier);
+    /// @notice Emitted when the delegationCapBps is set for an epoch
+    event DelegationCapSetForEpoch(uint256 epoch, uint256 newDelegationCap);
 
     /// @notice Emitted when the veBoost is set
     event VeBoostSet(address oldVeBoost, address newVeBoost);
@@ -45,6 +47,17 @@ abstract contract AccumulatorDelegable is AccumulatorBase {
     /// @notice Emitted when the rewards are shared with the delegation contract
     event RewardsSharedWithDelegation(address token, address to, uint256 amount);
 
+    /// @notice Throws if caller is not the delegationCapSetter or the governance
+    error NotDelegationCapSetterOrGovernance();
+
+    /// @notice Throws if epoch cap is not set
+    error EpochCapNotSet();
+
+    modifier onlyDelegationCapSetterOrGovernance() {
+        if (!isDelegationCapSetter[msg.sender] && msg.sender != governance) revert NotDelegationCapSetterOrGovernance();
+        _;
+    }
+
     /// @notice Constructor for the AccumulatorDelegable contract.
     /// @param _gauge The address of the gauge.
     /// @param _rewardToken The address of the reward token.
@@ -54,7 +67,6 @@ abstract contract AccumulatorDelegable is AccumulatorBase {
     /// @param _veToken The address of the veToken (e.g., veCRV) used to calculate the boost.
     /// @param _veBoost The address of the veBoost contract, which manages the boost received.
     /// @param _veBoostDelegation The address of the delegation contract to which rewards are distributed.
-    /// @param _multiplier A scaling factor applied to the calculated delegation share.
     constructor(
         address _gauge,
         address _rewardToken,
@@ -63,14 +75,12 @@ abstract contract AccumulatorDelegable is AccumulatorBase {
         address _token,
         address _veToken,
         address _veBoost,
-        address _veBoostDelegation,
-        uint256 _multiplier
+        address _veBoostDelegation
     ) AccumulatorBase(_gauge, _rewardToken, _locker, _governance) {
         token = _token;
         veToken = _veToken;
         veBoost = _veBoost;
         veBoostDelegation = _veBoostDelegation;
-        multiplier = _multiplier;
     }
 
     /// @notice Shares the rewards with the delegation contract
@@ -89,13 +99,19 @@ abstract contract AccumulatorDelegable is AccumulatorBase {
         /// Calculate the percentage of token delegated to the VeBoost contract.
         uint256 bpsDelegated = boostReceived * DENOMINATOR / lockerVEToken;
 
+        uint256 epoch = currentEpoch();
+        uint256 capBps = getDelegationCapBpsForEpoch(epoch);
+
+        /// Apply the capBps.
+        if (capBps != 0) {
+            amount = amount * capBps / DENOMINATOR;
+        }
+
         /// Calculate the expected delegation share.
         delegationShare = amount * bpsDelegated / DENOMINATOR;
 
-        /// Apply the multiplier.
-        if (multiplier != 0) delegationShare = delegationShare * multiplier / DENOMINATOR;
-
         SafeTransferLib.safeTransfer(token, veBoostDelegation, delegationShare);
+
         emit RewardsSharedWithDelegation(token, veBoostDelegation, delegationShare);
     }
 
@@ -103,11 +119,15 @@ abstract contract AccumulatorDelegable is AccumulatorBase {
     /// --- SETTERS
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Sets the multiplier
-    /// @param _multiplier The new multiplier
-    function setMultiplier(uint256 _multiplier) external onlyGovernance {
-        emit MultiplierSet(multiplier, _multiplier);
-        multiplier = _multiplier;
+    /// @notice Sets the delegationCapBps for an epoch
+    /// @param epoch The epoch
+    /// @param delegationCapBps The new delegationCapBps
+    function setDelegationCapBpsForEpoch(uint256 delegationCapBps, uint256 epoch)
+        external
+        onlyDelegationCapSetterOrGovernance
+    {
+        emit DelegationCapSetForEpoch(epoch, delegationCapBps);
+        delegationCapBpsForEpoch[epoch] = delegationCapBps;
     }
 
     /// @notice Sets the veBoost
@@ -122,5 +142,15 @@ abstract contract AccumulatorDelegable is AccumulatorBase {
     function setVeBoostDelegation(address _veBoostDelegation) external onlyGovernance {
         emit VeBoostDelegationSet(veBoostDelegation, _veBoostDelegation);
         veBoostDelegation = _veBoostDelegation;
+    }
+
+    function currentEpoch() public view returns (uint256) {
+        return (block.timestamp * 1 weeks) / 1 weeks;
+    }
+
+    function getDelegationCapBpsForEpoch(uint256 epoch) public view returns (uint256) {
+        uint256 c = delegationCapBpsForEpoch[epoch];
+        require(c != 0, EpochCapNotSet());
+        return c;
     }
 }

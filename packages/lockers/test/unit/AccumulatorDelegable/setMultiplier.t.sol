@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {AccumulatorBase} from "src/AccumulatorBase.sol";
+import {AccumulatorDelegable} from "src/AccumulatorDelegable.sol";
 import {DelegableAccumulatorTest} from "test/unit/AccumulatorDelegable/utils/DelegableAccumulatorTest.t.sol";
 
 contract DelegableAccumulator__setMultiplier is DelegableAccumulatorTest {
@@ -11,31 +12,30 @@ contract DelegableAccumulator__setMultiplier is DelegableAccumulatorTest {
         vm.assume(caller != governance);
 
         vm.prank(caller);
-        vm.expectRevert(AccumulatorBase.GOVERNANCE.selector);
-        delegableAccumulator.setMultiplier(14);
+        vm.expectRevert(AccumulatorDelegable.NotDelegationCapSetterOrGovernance.selector);
+        delegableAccumulator.setDelegationCapBpsForEpoch(14, block.timestamp / 1 weeks * 1 weeks);
     }
 
     function test_SetsTheMultiplier(uint256 _multiplier) external {
         // it sets the multiplier
-
-        vm.assume(_multiplier != delegableAccumulator.multiplier());
+        vm.assume(_multiplier != 0);
 
         vm.prank(governance);
-        delegableAccumulator.setMultiplier(_multiplier);
+        delegableAccumulator.setDelegationCapBpsForEpoch(_multiplier, block.timestamp * 1 weeks / 1 weeks);
 
-        assertEq(delegableAccumulator.multiplier(), _multiplier);
+        assertEq(delegableAccumulator.getDelegationCapBpsForEpoch(block.timestamp * 1 weeks / 1 weeks), _multiplier);
     }
 
     function test_EmitsAnEvent(uint256 _multiplier) external {
         // it emits an event
 
         vm.expectEmit();
-        emit MultiplierSet(delegableAccumulator.multiplier(), _multiplier);
+        emit DelegationCapSetForEpoch(block.timestamp * 1 weeks / 1 weeks, _multiplier);
 
         vm.prank(governance);
-        delegableAccumulator.setMultiplier(_multiplier);
+        delegableAccumulator.setDelegationCapBpsForEpoch(_multiplier, block.timestamp * 1 weeks / 1 weeks);
     }
 
-    /// @notice Event emitted when the multiplier is set
-    event MultiplierSet(uint256 oldMultiplier, uint256 newMultiplier);
+    /// @notice Emitted when the delegationCapBps is set for an epoch
+    event DelegationCapSetForEpoch(uint256 epoch, uint256 newDelegationCap);
 }

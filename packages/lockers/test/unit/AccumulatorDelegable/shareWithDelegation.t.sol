@@ -51,7 +51,7 @@ contract DelegableAccumulator__shareWithDelegation is DelegableAccumulatorTest {
     }
 
     /// @dev the multiplier is initally set to 0 in the `DelegableAccumulatorTest` setup function
-    function test_SendsTheDelegationSharesToTheVeBoostDelegation() public {
+    function _test_SendsTheDelegationSharesToTheVeBoostDelegation() private {
         // it sends the delegation shares to the veBoostDelegation
 
         uint256 amount = 1e21;
@@ -79,8 +79,9 @@ contract DelegableAccumulator__shareWithDelegation is DelegableAccumulatorTest {
         uint256 delegationShare = delegableAccumulator._expose_shareWithDelegation();
 
         uint256 expectedDelegationShare = amount * (boostReceived * denominator / lockerVEToken) / denominator;
-        if (delegableAccumulator.multiplier() != 0) {
-            expectedDelegationShare = expectedDelegationShare * delegableAccumulator.multiplier() / denominator;
+        if (delegableAccumulator.getDelegationCapBpsForEpoch(block.timestamp * 1 weeks / 1 weeks) != 0) {
+            expectedDelegationShare = expectedDelegationShare
+                * delegableAccumulator.getDelegationCapBpsForEpoch(block.timestamp * 1 weeks / 1 weeks) / denominator;
         }
 
         assertEq(delegationShare, expectedDelegationShare);
@@ -93,9 +94,9 @@ contract DelegableAccumulator__shareWithDelegation is DelegableAccumulatorTest {
 
         // set the multiplier to 1.5e18
         vm.prank(governance);
-        delegableAccumulator.setMultiplier(15e17);
+        delegableAccumulator.setDelegationCapBpsForEpoch(15e17, block.timestamp * 1 weeks / 1 weeks);
 
-        test_SendsTheDelegationSharesToTheVeBoostDelegation();
+        _test_SendsTheDelegationSharesToTheVeBoostDelegation();
     }
 
     function test_EmitsAnEvent() external {

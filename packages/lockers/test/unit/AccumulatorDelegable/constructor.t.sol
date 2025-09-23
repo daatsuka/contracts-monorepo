@@ -16,8 +16,7 @@ contract DelegableAccumulator__constructor is Test {
             makeAddr("token"),
             makeAddr("veToken"),
             makeAddr("veBoost"),
-            makeAddr("veBoostDelegation"),
-            1000
+            makeAddr("veBoostDelegation")
         );
     }
 
@@ -43,11 +42,5 @@ contract DelegableAccumulator__constructor is Test {
         // it sets the veBoostDelegation
 
         assertEq(accumulator.veBoostDelegation(), makeAddr("veBoostDelegation"));
-    }
-
-    function test_SetsTheMultiplier() external view {
-        // it sets the multiplier
-
-        assertEq(accumulator.multiplier(), 1000);
     }
 }

@@ -23,7 +23,7 @@ contract SYASDCRVAdapter is IStandardizedYieldAdapter {
     }
 
     function previewConvertToDeposit(address, /*tokenIn*/ uint256 amountIn) external view returns (uint256) {
-         return _calculatePivotTokensMinted(amountIn);
+        return _calculatePivotTokensMinted(amountIn);
     }
 
     function convertToDeposit(address, /*tokenIn*/ uint256 amountTokenIn) external returns (uint256 amountOut) {
@@ -31,7 +31,7 @@ contract SYASDCRVAdapter is IStandardizedYieldAdapter {
         IDepositor(CurveLocker.DEPOSITOR).deposit(amountTokenIn, true, false, msg.sender);
     }
 
-     function _calculatePivotTokensMinted(uint256 amountTokenIn) internal view returns (uint256) {
+    function _calculatePivotTokensMinted(uint256 amountTokenIn) internal view returns (uint256) {
         return amountTokenIn + IDepositor(CurveLocker.DEPOSITOR).incentiveToken();
     }
 
