@@ -15,6 +15,7 @@ contract Merkl is UniversalRewardsDistributor {
         address gauge;    // The gauge contract address receiving rewards
         address reward;   // The ERC20 token address used as reward
         uint256 duration; // Duration of the incentive in seconds
+        uint256 amount; // Amount to incentivize
     }
 
     /// @notice Complete incentive structure stored locally
@@ -27,6 +28,7 @@ contract Merkl is UniversalRewardsDistributor {
         uint256 end;         // Timestamp when the incentive ends (start + duration)
         uint256 fromChainId; // Chain ID where the incentive was originally created
         address sender;      // Original sender address on the source chain
+        uint256 amount; // Amount to incentivize
     }
 
     /// @notice Mapping from incentive ID to incentive details
@@ -43,7 +45,8 @@ contract Merkl is UniversalRewardsDistributor {
     /// @param duration The duration of the incentive in seconds
     /// @param start The start timestamp of the incentive
     /// @param end The end timestamp of the incentive
-    event IncentiveAdded(address gauge, address reward, uint256 duration, uint256 start, uint256 end);
+    /// @param amount The amount to incentivize with
+    event IncentiveAdded(address gauge, address reward, uint256 duration, uint256 start, uint256 end, uint256 amount);
 
     /// @notice Constructor to initialize the Merkl contract
     /// @param initialOwner The initial owner of the contract
@@ -74,7 +77,8 @@ contract Merkl is UniversalRewardsDistributor {
             start: block.timestamp,
             end: block.timestamp + crossChainIncentive.duration,
             fromChainId: chainId,
-            sender: sender 
+            sender: sender,
+            amount: crossChainIncentive.amount
         });
         
         // Store the received incentive in mapping with auto-incremented ID
@@ -82,6 +86,6 @@ contract Merkl is UniversalRewardsDistributor {
         nbIncentives++;
 
         // Emit event for external tracking and indexing
-        emit IncentiveAdded(incentive.gauge, incentive.reward, incentive.duration, incentive.start, incentive.end);
+        emit IncentiveAdded(incentive.gauge, incentive.reward, incentive.duration, incentive.start, incentive.end, incentive.amount);
     }
 }
