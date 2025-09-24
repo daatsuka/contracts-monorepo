@@ -77,7 +77,7 @@ contract DepositorTest is Test {
         assertEq(token.balanceOf(address(depositor)), 0);
 
         token.approve(address(depositor), amount);
-        depositor.deposit(amount, true, false, address(this));
+        depositor.deposit(amount, address(this));
 
         assertEq(token.balanceOf(address(depositor)), 0);
         assertEq(_sdToken.balanceOf(address(this)), amount);
@@ -92,7 +92,7 @@ contract DepositorTest is Test {
         skip(1);
 
         token.approve(address(depositor), amount);
-        depositor.deposit(amount, true, true, address(this));
+        depositor.deposit(amount, address(this));
 
         assertEq(_sdToken.balanceOf(address(this)), 0);
         assertEq(token.balanceOf(address(depositor)), 0);
@@ -107,7 +107,7 @@ contract DepositorTest is Test {
         uint256 expectedStakedBalance = amount - expectedIncentiveAmount;
 
         token.approve(address(depositor), amount);
-        depositor.deposit(amount, false, true, address(this));
+        depositor.deposit(amount, address(this));
 
         assertEq(_sdToken.balanceOf(address(this)), 0);
         assertEq(token.balanceOf(address(depositor)), amount);
@@ -145,7 +145,7 @@ contract DepositorTest is Test {
         uint256 expectedStakedBalance = amount - expectedIncentiveAmount;
 
         token.approve(address(depositor), amount);
-        depositor.deposit(amount, false, true, address(this));
+        depositor.deposit(amount, address(this));
 
         assertEq(_sdToken.balanceOf(address(this)), 0);
         assertEq(token.balanceOf(address(depositor)), amount);
@@ -163,7 +163,7 @@ contract DepositorTest is Test {
         vm.startPrank(_random);
 
         token.approve(address(depositor), amount);
-        depositor.deposit(amount, true, true, _random);
+        depositor.deposit(amount, _random);
 
         vm.stopPrank();
 
@@ -178,10 +178,8 @@ contract DepositorTest is Test {
 
     // @TODO: REWRITE ASAP
     function skip_test_depositAndStakeWithoutLockIncentivePercent() public {
-        depositor.setFees(0);
-
         token.approve(address(depositor), amount);
-        depositor.deposit(amount, false, true, address(this));
+        depositor.deposit(amount, address(this));
 
         assertEq(_sdToken.balanceOf(address(this)), 0);
         assertEq(token.balanceOf(address(depositor)), amount);
@@ -199,7 +197,7 @@ contract DepositorTest is Test {
         vm.startPrank(_random);
 
         token.approve(address(depositor), amount);
-        depositor.deposit(amount, true, true, _random);
+        depositor.deposit(amount, _random);
 
         vm.stopPrank();
 

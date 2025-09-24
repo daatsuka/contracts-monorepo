@@ -68,9 +68,8 @@ contract Depositor is DepositorBase, SafeModule {
     /// @param _token Address of the SPECTRA token
     /// @param _locker Address of the SD locker contract
     /// @param _minter Address of the sdSPECTRA minter contract
-    /// @param _gauge Address of the sdSPECTRA-gauge contract
-    constructor(address _token, address _locker, address _minter, address _gauge)
-        DepositorBase(_token, _locker, _minter, _gauge, 4 * 365 days)
+    constructor(address _token, address _locker, address _minter)
+        DepositorBase(_token, _locker, _minter, 4 * 365 days)
         SafeModule(_locker)
     {}
 

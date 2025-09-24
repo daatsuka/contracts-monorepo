@@ -23,9 +23,9 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         _deployZeroIntegration();
     }
 
-    function _depositTokens(bool _lock, bool _stake, address _user) public {
+    function _depositTokens(address _user) public {
         zeroToken.approve(address(depositor), 1 ether);
-        depositor.deposit(1 ether, _lock, _stake, _user);
+        depositor.deposit(1 ether, _user);
 
         // Offset the creating vs the actual test
         vm.warp(block.timestamp + 30 days);
@@ -36,7 +36,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
     function test_canDepositTokensWithoutStaking() public {
         assertEq(zeroToken.balanceOf(address(this)) > 1 ether, true);
 
-        _depositTokens(true, false, address(this));
+        _depositTokens(address(this));
 
         // check that sdZero was minted
         assertEq(ISdToken(sdToken).balanceOf(address(this)), 1 ether);
@@ -46,7 +46,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
     function test_canDepositTokensAndStake() public {
         assertEq(zeroToken.balanceOf(address(this)) > 1 ether, true);
 
-        _depositTokens(true, true, address(this));
+        _depositTokens(address(this));
 
         // check that gauge sdZero was minted and not sdZero
         assertEq(ISdToken(sdToken).balanceOf(address(this)), 0);
@@ -56,7 +56,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
     function test_canDepositToDifferentAddressWithoutStaking() public {
         assertEq(zeroToken.balanceOf(address(this)) > 1 ether, true);
 
-        _depositTokens(true, false, address(5));
+        _depositTokens(address(5));
 
         // check that gauge sdZero was minted and not sdZero
         assertEq(ISdToken(sdToken).balanceOf(address(5)), 1 ether);
@@ -66,7 +66,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
     function test_canDepositToDifferentAddressAndStake() public {
         assertEq(zeroToken.balanceOf(address(this)) > 1 ether, true);
 
-        _depositTokens(true, true, address(5));
+        _depositTokens(address(5));
 
         // check that gauge sdZero was minted and not sdZero
         assertEq(ISdToken(sdToken).balanceOf(address(5)), 0);
@@ -79,7 +79,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         zeroToken.approve(address(depositor), 1 ether);
 
         vm.expectRevert(IDepositor.AMOUNT_ZERO.selector);
-        depositor.deposit(0, true, true, address(0));
+        depositor.deposit(0, address(0));
     }
 
     function test_cantDepositToZeroAddress() public {
@@ -88,7 +88,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         zeroToken.approve(address(depositor), 1 ether);
 
         vm.expectRevert(IDepositor.ADDRESS_ZERO.selector);
-        depositor.deposit(1 ether, true, true, address(0));
+        depositor.deposit(1 ether, address(0));
     }
 
     function _claimRewards() public {
@@ -96,7 +96,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
     }
 
     function test_canClaimRewards() public {
-        _depositTokens(true, true, address(this));
+        _depositTokens(address(this));
 
         uint256 oneMonth = 3600 * 24 * 30;
         skip(oneMonth);
@@ -141,7 +141,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
     // contract to make it send WETH.
 
     function test_canClaimRewardsFromGauge() public {
-        _depositTokens(true, true, address(this));
+        _depositTokens(address(this));
 
         skip(3600 * 24 * 30);
 
@@ -174,14 +174,14 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         assertEq(zeroToken.balanceOf(zeroLendTokenHolder2) > 1 ether, true);
 
         vm.startPrank(zeroLendTokenHolder1);
-        _depositTokens(true, true, zeroLendTokenHolder1);
+        _depositTokens(zeroLendTokenHolder1);
         vm.stopPrank();
 
         // warp 6 months
         vm.warp(block.timestamp + 6 * 30 * 24 * 3600);
 
         vm.startPrank(zeroLendTokenHolder2);
-        _depositTokens(true, true, zeroLendTokenHolder2);
+        _depositTokens(zeroLendTokenHolder2);
         vm.stopPrank();
 
         // check that sdZero was minted
@@ -206,7 +206,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
     }
 
     function test_canWithdrawTokens() public {
-        _depositTokens(true, true, address(this));
+        _depositTokens(address(this));
 
         skip(3600 * 24 * 30);
 
@@ -270,7 +270,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
     }
 
     function test_canReleaseLockedTokensAfterLockEnds() public {
-        _depositTokens(true, true, address(this));
+        _depositTokens(address(this));
 
         uint256 endLockTimestamp =
             ILockerToken(address(zeroLockerToken)).locked(ISdZeroDepositor(address(depositor)).zeroLockedTokenId()).end;
@@ -281,7 +281,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         // fast forward to 4 years after locking
         vm.warp(endLockTimestamp);
 
-        uint256 _zeroLockedTokenId = depositor.zeroLockedTokenId();
+        uint256 _zeroLockedTokenId = ISdZeroDepositor(address(depositor)).zeroLockedTokenId();
 
         // can be done right after by governance
         _safeReleaseTokens(_zeroLockedTokenId, address(1), false);
@@ -291,7 +291,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
     }
 
     function test_cantReleaseLockedTokensBeforeLockEnds() public {
-        _depositTokens(true, true, address(this));
+        _depositTokens(address(this));
 
         uint256 endLockTimestamp =
             ILockerToken(address(zeroLockerToken)).locked(ISdZeroDepositor(address(depositor)).zeroLockedTokenId()).end;
@@ -299,7 +299,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         // fast forward 1s before locking should end
         vm.warp(endLockTimestamp - 1);
 
-        uint256 _zeroLockedTokenId = depositor.zeroLockedTokenId();
+        uint256 _zeroLockedTokenId = ISdZeroDepositor(address(depositor)).zeroLockedTokenId();
 
         // can't be done before the lock ends
         _safeReleaseTokens(_zeroLockedTokenId, address(1), true);

@@ -52,7 +52,7 @@ contract YieldnestDepositor is DepositorBase, SafeModule {
     ///      Otherwise, the gateway will pass the execution to the `locker` to call the target contracts.
     /// @custom:throws InvalidGateway if the provided gateway is a zero address
     constructor(address _token, address _locker, address _minter, address _gauge, address _gateway)
-        DepositorBase(_token, _locker, _minter, _gauge, 0)
+        DepositorBase(_token, _locker, _minter, 0)
         SafeModule(_gateway)
     {
         /// Set the state of the contract to CANCELED

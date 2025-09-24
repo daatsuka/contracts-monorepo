@@ -42,16 +42,6 @@ contract PendleDepositor__constructor is DepositorTest {
         assertEq(_depositor.minter(), address(_minter));
     }
 
-    function test_SetsTheGivenGauge(address _gauge) external {
-        // it sets the given gauge
-
-        vm.assume(_gauge != address(0));
-
-        PendleDepositor _depositor =
-            new PendleDepositor(makeAddr("token"), makeAddr("locker"), minter, _gauge, makeAddr("gateway"));
-        assertEq(_depositor.gauge(), _gauge);
-    }
-
     function test_SetsTheGivenGateway(address _gateway) external {
         // it sets the given gateway
 

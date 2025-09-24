@@ -17,9 +17,7 @@ contract PreLaunchLocker__lock is PreLaunchLockerTest {
 
         // deploy the depositor
         depositor = address(
-            new DepositorPreLaunch(
-                address(token), postPreLaunchLocker, address(sdToken), address(gauge), 1_000, address(locker)
-            )
+            new DepositorPreLaunch(address(token), postPreLaunchLocker, address(sdToken), 1_000, address(locker))
         );
     }
 
@@ -63,18 +61,6 @@ contract PreLaunchLocker__lock is PreLaunchLockerTest {
 
         vm.mockCall(address(depositor), bytes4(keccak256("token()")), abi.encode(incorrectToken));
         vm.expectRevert(LockerPreLaunch.INVALID_TOKEN.selector);
-
-        vm.prank(governance);
-        locker.lock(depositor);
-    }
-
-    function test_RevertIfTheGaugeAssociatedWithTheDepositorIsNotTheExpectedOne(address incorrectGauge) external {
-        // it revert if the gauge associated with the depositor is not the expected one
-
-        vm.assume(incorrectGauge != address(gauge));
-
-        vm.mockCall(address(depositor), bytes4(keccak256("gauge()")), abi.encode(incorrectGauge));
-        vm.expectRevert(LockerPreLaunch.INVALID_GAUGE.selector);
 
         vm.prank(governance);
         locker.lock(depositor);

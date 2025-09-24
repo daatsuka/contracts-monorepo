@@ -9,7 +9,7 @@ import {SpectraProtocol} from "@address-book/src/SpectraBase.sol";
 import {Accumulator} from "src/integrations/spectra/Accumulator.sol";
 import {Depositor} from "src/integrations/spectra/Depositor.sol";
 import {AccumulatorBase} from "src/AccumulatorBase.sol";
-import {IDepositor} from "src/interfaces/IDepositor.sol";
+import {IDepositorBase} from "src/interfaces/IDepositorBase.sol";
 import {ILiquidityGauge} from "src/interfaces/ILiquidityGauge.sol";
 import {ISdToken} from "src/interfaces/ISdToken.sol";
 import {ISpectraRewardsDistributor} from "src/interfaces/ISpectraRewardsDistributor.sol";
@@ -40,7 +40,7 @@ abstract contract BaseSpectraTokenTest is BaseSpectraTest {
         sdToken = _deploySdSpectra();
         liquidityGauge = ILiquidityGauge(_deployLiquidityGauge(sdToken));
         locker = _deploySafeLocker();
-        depositor = IDepositor(_deployDepositor());
+        depositor = IDepositorBase(_deployDepositor());
         accumulator = AccumulatorBase(_deployAccumulator());
 
         _setupContractGovernance();
@@ -89,7 +89,7 @@ abstract contract BaseSpectraTokenTest is BaseSpectraTest {
     }
 
     function _deployDepositor() internal returns (address _depositor) {
-        _depositor = address(new Depositor(address(spectraToken), locker, sdToken, address(liquidityGauge)));
+        _depositor = address(new Depositor(address(spectraToken), locker, sdToken));
 
         // Add depositor as a module on the Safe locker.
         _enableModule(_depositor);

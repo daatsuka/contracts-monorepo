@@ -20,18 +20,12 @@ contract DepositorPreLaunch is DepositorBase {
     /// @param _token The address of the base token.
     /// @param _locker The address of the locker contract.
     /// @param _minter The address of the minter contract.
-    /// @param _gauge The address of the gauge contract.
     /// @param _maxLockDuration The maximum lock duration.
     /// @param _preLaunchLocker The address of the pre-launch locker.
     /// @custom:reverts ADDRESS_ZERO if any of the addresses are zero.
-    constructor(
-        address _token,
-        address _locker,
-        address _minter,
-        address _gauge,
-        uint256 _maxLockDuration,
-        address _preLaunchLocker
-    ) DepositorBase(_token, _locker, _minter, _gauge, _maxLockDuration) {
+    constructor(address _token, address _locker, address _minter, uint256 _maxLockDuration, address _preLaunchLocker)
+        DepositorBase(_token, _locker, _minter, _maxLockDuration)
+    {
         if (_preLaunchLocker == address(0)) revert ADDRESS_ZERO();
         preLaunchLocker = _preLaunchLocker;
     }

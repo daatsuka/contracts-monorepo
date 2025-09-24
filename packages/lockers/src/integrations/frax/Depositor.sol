@@ -30,7 +30,6 @@ contract FraxDepositor is DepositorBase, FXTLDelegation, SafeModule {
     /// @notice Constructor
     /// @param _token Address of the token
     /// @param _minter Address of the minter (on fraxtal it is the main operator)
-    /// @param _gauge Address of the sdToken gauge
     /// @param _mainOperator Address of the main operator (the minter)
     /// @param _delegationRegistry Address of the fraxtal delegation registry
     /// @param _initialDelegate Address of the delegate that receives network reward
@@ -97,17 +96,6 @@ contract FraxDepositor is DepositorBase, FXTLDelegation, SafeModule {
     ///////////////////////////////////////////////////////////////
     /// --- SETTERS
     ///////////////////////////////////////////////////////////////
-
-    /// @notice Set the gauge to deposit sdToken
-    /// @param _gauge gauge address
-    function setGauge(address _gauge) external override onlyGovernance {
-        gauge = _gauge;
-        if (_gauge != address(0)) {
-            address _token = ISdTokenOperator(minter).sdToken();
-            /// Approve sdToken to locker.
-            SafeTransferLib.safeApprove(_token, _gauge, type(uint256).max);
-        }
-    }
 
     /// @notice Set the operator for sdToken (leave it empty because on fraxtal the depositor is not the sdToken's operator)
     function setSdTokenMinterOperator(address) external override onlyGovernance {}

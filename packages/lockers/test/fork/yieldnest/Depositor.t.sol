@@ -75,7 +75,7 @@ contract YieldNestDepositorTest is BaseTest {
         IERC20(YND).approve(address(depositor), 1000e18);
 
         vm.prank(address(user));
-        depositor.depositAll({_lock: true, _stake: false, _user: address(user)});
+        depositor.depositAll({_user: address(user)});
 
         tokenIds = depositor.getTokenIds();
         assertEq(tokenIds.length, 1);
@@ -94,7 +94,7 @@ contract YieldNestDepositorTest is BaseTest {
         IERC20(YND).approve(address(depositor), 1000e18);
 
         vm.prank(address(user));
-        depositor.depositAll({_lock: true, _stake: false, _user: address(user)});
+        depositor.depositAll({_user: address(user)});
 
         assertEq(IERC20(SDYND).balanceOf(address(user)), 2000e18);
         assertEq(IERC20(YND).balanceOf(address(LOCKER)), 0);

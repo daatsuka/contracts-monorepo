@@ -148,8 +148,7 @@ contract Deploy is DeployAccumulator {
         liquidityGauge = deployCode("GaugeLiquidityV4XChain.vy", abi.encode(sdZero, msg.sender));
 
         // Deploy depositor.
-        depositor =
-            address(new Depositor(address(zeroToken), locker, sdZero, address(liquidityGauge), zeroLockerToken, veZero));
+        depositor = address(new Depositor(address(zeroToken), locker, sdZero, zeroLockerToken, veZero));
     }
 
     function _deployAccumulator() internal override returns (address payable) {

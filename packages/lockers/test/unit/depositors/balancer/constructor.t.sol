@@ -39,16 +39,6 @@ contract BalancerDepositor__constructor is DepositorTest {
         assertEq(_depositor.minter(), address(_minter));
     }
 
-    function test_SetsTheGivenGauge(address _gauge) external {
-        // it sets the given gauge
-
-        vm.assume(_gauge != address(0));
-
-        BalancerDepositor _depositor =
-            new BalancerDepositor(makeAddr("token"), makeAddr("locker"), minter, makeAddr("gateway"));
-        assertEq(_depositor.gauge(), _gauge);
-    }
-
     function test_SetsTheGivenGateway(address _gateway) external {
         // it sets the given gateway
 

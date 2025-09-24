@@ -7,7 +7,7 @@ import {Safe, Enum} from "@safe/contracts/Safe.sol";
 import {Common} from "@address-book/src/CommonLinea.sol";
 import {ZeroLocker} from "@address-book/src/ZeroLinea.sol";
 import {AccumulatorBase} from "src/AccumulatorBase.sol";
-import {IDepositor} from "src/interfaces/IDepositor.sol";
+import {IDepositorBase} from "src/interfaces/IDepositorBase.sol";
 import {ILiquidityGauge} from "src/interfaces/ILiquidityGauge.sol";
 import {ISdToken} from "src/interfaces/ISdToken.sol";
 import {ISafeLocker, ISafe} from "src/interfaces/ISafeLocker.sol";
@@ -49,7 +49,7 @@ abstract contract BaseZeroLendTokenTest is BaseZeroLendTest {
         liquidityGauge = ILiquidityGauge(_deployLiquidityGauge(sdToken));
         locker = _deploySafeLocker();
         accumulator = AccumulatorBase(payable(_deployAccumulator()));
-        depositor = IDepositor(_deployDepositor());
+        depositor = IDepositorBase(_deployDepositor());
 
         _getSomeZeroTokens(address(this));
         _setupContractGovernance();
@@ -132,11 +132,7 @@ abstract contract BaseZeroLendTokenTest is BaseZeroLendTest {
     }
 
     function _deployDepositor() internal returns (address _depositor) {
-        _depositor = address(
-            new Depositor(
-                address(zeroToken), locker, sdToken, address(liquidityGauge), zeroLockerToken, address(veZero)
-            )
-        );
+        _depositor = address(new Depositor(address(zeroToken), locker, sdToken, zeroLockerToken, address(veZero)));
 
         // Add depositor as a module on the Safe locker.
         _enableModule(_depositor);
@@ -148,7 +144,7 @@ abstract contract BaseZeroLendTokenTest is BaseZeroLendTest {
         vm.prank(GOVERNANCE);
         zeroToken.approve(address(depositor), 1);
         vm.prank(GOVERNANCE);
-        depositor.deposit(1, true, true, GOVERNANCE);
+        depositor.deposit(1, GOVERNANCE);
     }
 
     function _setupContractGovernance() internal {

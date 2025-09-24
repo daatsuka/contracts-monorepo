@@ -26,7 +26,7 @@ contract DepositorHelper {
         IERC20(token).safeTransferFrom(msg.sender, address(this), _amount);
         IERC20(token).approve(depositor, _amount);
         uint256 lockIncentive = YearnDepositor(depositor).incentiveToken();
-        YearnDepositor(depositor).deposit(_amount, true, true, msg.sender);
+        YearnDepositor(depositor).deposit(_amount, msg.sender);
 
         return _amount + lockIncentive;
     }

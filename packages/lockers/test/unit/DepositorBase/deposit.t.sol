@@ -10,6 +10,6 @@ contract BaseDepositor__deposit is BaseDepositorTest {
         vm.prank(governance);
         baseDepositor.shutdown();
         vm.expectRevert(DepositorBase.DEPOSITOR_DISABLED.selector);
-        baseDepositor.deposit(100, true, true, address(0));
+        baseDepositor.deposit(100, address(0));
     }
 }

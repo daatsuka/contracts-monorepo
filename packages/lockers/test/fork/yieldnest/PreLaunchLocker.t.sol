@@ -258,11 +258,8 @@ contract PreLaunchLockerTest is BaseTest {
         postPreLaunchLocker = address(new LockerMock());
 
         // deploy the depositor
-        depositor = address(
-            new DepositorPreLaunch(
-                address(YND), postPreLaunchLocker, address(SDYND), address(GAUGE), 1_000, address(LOCKER)
-            )
-        );
+        depositor =
+            address(new DepositorPreLaunch(address(YND), postPreLaunchLocker, address(SDYND), 1_000, address(LOCKER)));
 
         _;
     }

@@ -123,7 +123,7 @@ contract Deploy is DeployAccumulator {
         liquidityGauge = deployCode("GaugeLiquidityV4XChain.vy", abi.encode(sdSpectra, msg.sender));
 
         // Deploy depositor.
-        depositor = address(new Depositor(SpectraProtocol.SPECTRA, locker, sdSpectra, liquidityGauge));
+        depositor = address(new Depositor(SpectraProtocol.SPECTRA, locker, sdSpectra));
     }
 
     function _deployAccumulator() internal override returns (address payable) {

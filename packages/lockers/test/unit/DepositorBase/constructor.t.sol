@@ -29,13 +29,6 @@ contract BaseDepositor__constructor is BaseTest {
         new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), address(0), 100);
     }
 
-    function test_RevertIfTheGaugeIsTheZeroAddress() external {
-        // it revert if the gauge is the zero address
-
-        vm.expectRevert(DepositorBase.ADDRESS_ZERO.selector);
-        new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), makeAddr("minter"), 100);
-    }
-
     function test_SetsTheGovernanceToTheCaller(address caller) external {
         // it sets the governance to the caller
 
@@ -69,14 +62,6 @@ contract BaseDepositor__constructor is BaseTest {
         DepositorBaseContract depositor = new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, 100);
 
         assertEq(depositor.minter(), minter);
-    }
-
-    function test_SetsTheGauge() external {
-        // it sets the gauge
-
-        DepositorBaseContract depositor = new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, 100);
-
-        assertEq(depositor.gauge(), makeAddr("gauge"));
     }
 
     function test_SetsTheMaxLockDurationToTheGivenValue(uint256 maxLockDuration) external {

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.28;
 
-import {IDepositor} from "src/interfaces/IDepositor.sol";
 import "src/integrations/fx/Accumulator.sol";
 import "test/fork/BaseAccumulatorTest.sol";
 import {BaseZeroLendTokenTest} from "test/fork/zerolend/common/BaseZeroLendTokenTest.sol";
+import {IDepositorBase} from "src/interfaces/IDepositorBase.sol";
 
 contract ZLTokenAccumulator is BaseZeroLendTokenTest, BaseAccumulatorTest {
     constructor()
@@ -31,7 +31,7 @@ contract ZLTokenAccumulator is BaseZeroLendTokenTest, BaseAccumulatorTest {
         liquidityGauge = ILiquidityGauge(_deployLiquidityGauge(sdToken));
         locker = _deploySafeLocker();
         accumulator = AccumulatorBase(BaseZeroLendTokenTest._deployAccumulator());
-        depositor = IDepositor(_deployDepositor());
+        depositor = IDepositorBase(_deployDepositor());
 
         _getSomeZeroTokens(address(this));
         _setupContractGovernance();

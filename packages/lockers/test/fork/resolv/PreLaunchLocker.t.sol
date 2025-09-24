@@ -289,12 +289,7 @@ contract PreLaunchLockerTest is BaseTest, PreLaunchDeploy {
         // deploy the depositor
         depositor = address(
             new DepositorPreLaunch(
-                address(RESOLV),
-                postPreLaunchLocker,
-                address(SD_TOKEN),
-                address(GAUGE),
-                1_000,
-                address(PRELAUNCH_LOCKER)
+                address(RESOLV), postPreLaunchLocker, address(SD_TOKEN), 1_000, address(PRELAUNCH_LOCKER)
             )
         );
 
