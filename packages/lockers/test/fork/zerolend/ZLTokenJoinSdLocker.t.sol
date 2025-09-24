@@ -70,7 +70,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
 
         // ## join StakeDAO
         IZeroLocker(zeroLockerToken).setApprovalForAll(locker, true);
-        ISdZeroDepositor(address(depositor)).deposit(_tokenIds, true, userWithStakedNft);
+        ISdZeroDepositor(address(depositor)).deposit(_tokenIds, userWithStakedNft);
 
         // ## test everything
 
@@ -90,8 +90,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         (uint256[] memory _afterTokenIds,) = IZeroVp(address(veZero)).getLockedNftDetails(userWithStakedNft);
         assertEq(_afterTokenIds.length, 0);
 
-        assertEq(IERC20(sdToken).balanceOf(userWithStakedNft), 0);
-        assertEq(liquidityGauge.balanceOf(userWithStakedNft) > 0, true);
+        assertGt(IERC20(sdToken).balanceOf(userWithStakedNft), 0);
     }
 
     function test_cantJoinSdMultipleTimes() public {
@@ -108,9 +107,9 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
 
         // ## join StakeDAO
         IZeroLocker(zeroLockerToken).setApprovalForAll(locker, true);
-        ISdZeroDepositor(address(depositor)).deposit(_tokenIds, true, userWithStakedNft);
+        ISdZeroDepositor(address(depositor)).deposit(_tokenIds, userWithStakedNft);
         vm.expectRevert(abi.encodeWithSelector(IZeroVp.ERC721NonexistentToken.selector, _tokenIds[0]));
-        ISdZeroDepositor(address(depositor)).deposit(_tokenIds, true, userWithStakedNft);
+        ISdZeroDepositor(address(depositor)).deposit(_tokenIds, userWithStakedNft);
     }
 
     function test_canJoinSdWithOldZeroLendLockAndNotStake() public {
@@ -131,7 +130,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
 
         // ## join StakeDAO
         IZeroLocker(zeroLockerToken).setApprovalForAll(locker, true);
-        ISdZeroDepositor(address(depositor)).deposit(_tokenIds, false, userWithStakedNft);
+        ISdZeroDepositor(address(depositor)).deposit(_tokenIds, userWithStakedNft);
 
         // ## test everything
 
@@ -182,7 +181,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         // ## join StakeDAO
         IZeroLocker(zeroLockerToken).setApprovalForAll(locker, true);
         vm.expectRevert(abi.encodeWithSelector(IDepositor.ADDRESS_ZERO.selector));
-        ISdZeroDepositor(address(depositor)).deposit(_appendNthTokenId(_tokenIds, 1), true, address(0));
+        ISdZeroDepositor(address(depositor)).deposit(_appendNthTokenId(_tokenIds, 1), address(0));
     }
 
     function test_cantJoinSdWithDuplicateTokenIds() public {
@@ -197,7 +196,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         // ## join StakeDAO
         IZeroLocker(zeroLockerToken).setApprovalForAll(locker, true);
         vm.expectRevert(abi.encodeWithSelector(IZeroVp.ERC721NonexistentToken.selector, _tokenIds[1]));
-        ISdZeroDepositor(address(depositor)).deposit(_appendNthTokenId(_tokenIds, 1), true, userWithStakedNft);
+        ISdZeroDepositor(address(depositor)).deposit(_appendNthTokenId(_tokenIds, 1), userWithStakedNft);
     }
 
     function test_cantForceSomeoneToJoin() public {
@@ -215,7 +214,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         vm.stopPrank();
 
         vm.expectRevert(abi.encodeWithSelector(ISdZeroDepositor.NotOwnerOfToken.selector, _tokenIds[0]));
-        ISdZeroDepositor(address(depositor)).deposit(_tokenIds, true, userWithStakedNft);
+        ISdZeroDepositor(address(depositor)).deposit(_tokenIds, userWithStakedNft);
     }
 
     function test_emptyTokenIdsList() public {
@@ -232,7 +231,7 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         // ## join StakeDAO
         IZeroLocker(zeroLockerToken).setApprovalForAll(locker, true);
         vm.expectRevert(ISdZeroDepositor.EmptyTokenIdList.selector);
-        ISdZeroDepositor(address(depositor)).deposit(_emptyTokenIdsList, true, userWithStakedNft);
+        ISdZeroDepositor(address(depositor)).deposit(_emptyTokenIdsList, userWithStakedNft);
     }
 
     function test_canPartiallyDepositTokenIds() public {
@@ -252,14 +251,13 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
 
         // ## join StakeDAO
         IZeroLocker(zeroLockerToken).setApprovalForAll(locker, true);
-        ISdZeroDepositor(address(depositor)).deposit(_shorterTokenIdsList, true, userWithStakedNft);
+        ISdZeroDepositor(address(depositor)).deposit(_shorterTokenIdsList, userWithStakedNft);
 
         // user doens't own any NFT and has no locks
         assertEq(IZeroLocker(zeroLockerToken).balanceOf(userWithStakedNft), 1);
         (uint256[] memory _afterTokenIds,) = IZeroVp(address(veZero)).getLockedNftDetails(userWithStakedNft);
         assertEq(_afterTokenIds.length, 0);
 
-        assertEq(IERC20(sdToken).balanceOf(userWithStakedNft), 0);
-        assertEq(liquidityGauge.balanceOf(userWithStakedNft) > 0, true);
+        assertGt(IERC20(sdToken).balanceOf(userWithStakedNft), 0);
     }
 }

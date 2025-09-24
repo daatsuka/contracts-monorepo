@@ -11,7 +11,7 @@ import {ISafeLocker} from "src/interfaces/ISafeLocker.sol";
 import {ISdZeroDepositor} from "src/interfaces/ISdZeroDepositor.sol";
 import {ILockerToken} from "src/interfaces/ILockerToken.sol";
 import {IZeroVp} from "src/interfaces/IZeroVp.sol";
-import {BaseZeroLendTokenTest} from "test/fork/zerolend/common/BaseZeroLendTokenTest.sol";
+import {BaseZeroLendTokenTest, ILiquidityGauge} from "test/fork/zerolend/common/BaseZeroLendTokenTest.sol";
 
 // end to end tests for the ZeroLend integration
 contract ZeroLendTest is BaseZeroLendTokenTest {
@@ -27,20 +27,13 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         zeroToken.approve(address(depositor), 1 ether);
         depositor.deposit(1 ether, _user);
 
+        vm.startPrank(_user);
+        IERC20(sdToken).approve(address(liquidityGauge), 1 ether);
+        ILiquidityGauge(liquidityGauge).deposit(1 ether, _user);
+        vm.stopPrank();
+
         // Offset the creating vs the actual test
         vm.warp(block.timestamp + 30 days);
-    }
-
-    function test_canDeploySafeProxy() public {}
-
-    function test_canDepositTokensWithoutStaking() public {
-        assertEq(zeroToken.balanceOf(address(this)) > 1 ether, true);
-
-        _depositTokens(address(this));
-
-        // check that sdZero was minted
-        assertEq(ISdToken(sdToken).balanceOf(address(this)), 1 ether);
-        assertEq(liquidityGauge.balanceOf(address(this)), 0);
     }
 
     function test_canDepositTokensAndStake() public {
@@ -51,16 +44,6 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         // check that gauge sdZero was minted and not sdZero
         assertEq(ISdToken(sdToken).balanceOf(address(this)), 0);
         assertEq(liquidityGauge.balanceOf(address(this)), 1 ether);
-    }
-
-    function test_canDepositToDifferentAddressWithoutStaking() public {
-        assertEq(zeroToken.balanceOf(address(this)) > 1 ether, true);
-
-        _depositTokens(address(5));
-
-        // check that gauge sdZero was minted and not sdZero
-        assertEq(ISdToken(sdToken).balanceOf(address(5)), 1 ether);
-        assertEq(liquidityGauge.balanceOf(address(5)), 0);
     }
 
     function test_canDepositToDifferentAddressAndStake() public {

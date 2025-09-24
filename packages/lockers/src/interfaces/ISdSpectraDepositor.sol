@@ -12,7 +12,7 @@ interface ISdSpectraDepositor is IDepositor {
     error ExecFromSafeModuleFailed();
     error NotOwnerOfToken(uint256 tokenId);
 
-    function deposit(uint256[] calldata _tokenIds, bool _stake, address _user) external;
+    function deposit(uint256[] calldata _tokenIds, address _user) external;
 
     function spectraLockedTokenId() external view returns (uint256 spectraLockedTokenId);
 

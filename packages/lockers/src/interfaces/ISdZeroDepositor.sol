@@ -9,6 +9,6 @@ interface ISdZeroDepositor is IDepositor {
     error NotOwnerOfToken(uint256 tokenId);
     error ExecFromSafeModuleFailed();
 
-    function deposit(uint256[] calldata _tokenIds, bool _stake, address _user) external;
+    function deposit(uint256[] calldata _tokenIds, address _user) external;
     function zeroLockedTokenId() external view returns (uint256 zeroLockedTokenId);
 }

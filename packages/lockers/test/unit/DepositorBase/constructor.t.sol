@@ -82,14 +82,6 @@ contract BaseDepositor__constructor is BaseTest {
 
         assertEq(uint256(depositor.state()), uint256(DepositorBase.STATE.ACTIVE));
     }
-
-    function test_ApprovesTheGaugeWithMaxUint256() external {
-        // it approves the gauge with max uint256
-
-        vm.expectCall(address(minter), abi.encodeCall(MinterMocker.approve, (makeAddr("gauge"), type(uint256).max)), 1);
-
-        new DepositorBaseContract(makeAddr("token"), makeAddr("locker"), minter, 100);
-    }
 }
 
 contract MinterMocker {

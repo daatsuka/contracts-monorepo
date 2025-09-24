@@ -65,7 +65,6 @@ contract DepositorTest is Test {
 
     function test_initialization() public view {
         assertEq(depositor.minter(), address(_sdToken));
-        assertEq(depositor.gauge(), address(liquidityGauge));
         assertEq(locker.pendleDepositor(), address(depositor));
     }
 
