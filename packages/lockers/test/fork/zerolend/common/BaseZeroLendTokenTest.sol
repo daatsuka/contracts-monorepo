@@ -7,7 +7,7 @@ import {Safe, Enum} from "@safe/contracts/Safe.sol";
 import {Common} from "@address-book/src/CommonLinea.sol";
 import {ZeroLocker} from "@address-book/src/ZeroLinea.sol";
 import {AccumulatorBase} from "src/AccumulatorBase.sol";
-import {IDepositorBase} from "src/interfaces/IDepositorBase.sol";
+import {DepositorBase} from "src/DepositorBase.sol";
 import {ILiquidityGauge} from "src/interfaces/ILiquidityGauge.sol";
 import {ISdToken} from "src/interfaces/ISdToken.sol";
 import {ISafeLocker, ISafe} from "src/interfaces/ISafeLocker.sol";
@@ -49,7 +49,7 @@ abstract contract BaseZeroLendTokenTest is BaseZeroLendTest {
         liquidityGauge = ILiquidityGauge(_deployLiquidityGauge(sdToken));
         locker = _deploySafeLocker();
         accumulator = AccumulatorBase(payable(_deployAccumulator()));
-        depositor = IDepositorBase(_deployDepositor());
+        depositor = DepositorBase(_deployDepositor());
 
         _getSomeZeroTokens(address(this));
         _setupContractGovernance();

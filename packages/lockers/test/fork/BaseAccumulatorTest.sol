@@ -3,7 +3,10 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {ERC20} from "solady/src/tokens/ERC20.sol";
+
+import {DepositorBase} from "src/DepositorBase.sol";
 import {AccumulatorBase} from "src/AccumulatorBase.sol";
+
 import {ILiquidityGauge} from "src/interfaces/ILiquidityGauge.sol";
 import {CommonBase} from "test/common/CommonBase.sol";
 
@@ -189,16 +192,6 @@ abstract contract BaseAccumulatorTest is CommonBase, Test {
         vm.prank(address(2));
         vm.expectRevert(AccumulatorBase.GOVERNANCE.selector);
         accumulator.setFeeReceiver(address(2));
-    }
-}
-
-contract LockerMock {
-    function execTransactionFromModuleReturnData(address target, uint256 value, bytes memory data, uint8)
-        external
-        returns (bool success, bytes memory returnData)
-    {
-        (success, returnData) = target.call{value: value}(data);
-        return (success, returnData);
     }
 }
 

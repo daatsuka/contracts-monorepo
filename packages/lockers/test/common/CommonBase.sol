@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {ERC20} from "solady/src/tokens/ERC20.sol";
 import {AccumulatorBase} from "src/AccumulatorBase.sol";
-import {IDepositorBase} from "src/interfaces/IDepositorBase.sol";
+import {DepositorBase} from "src/DepositorBase.sol";
 import {ILiquidityGauge} from "src/interfaces/ILiquidityGauge.sol";
 
 import {SafeLibrary} from "test/common/SafeLibrary.sol";
@@ -12,8 +12,11 @@ import {IModuleManager} from "@interfaces/safe/IModuleManager.sol";
 
 abstract contract CommonBase {
     address public locker;
+    address public token;
     address public sdToken;
     address public veToken;
+
+    address public accountant;
 
     ERC20 public rewardToken;
     ERC20 public strategyRewardToken;
@@ -22,7 +25,7 @@ abstract contract CommonBase {
 
     AccumulatorBase public accumulator;
 
-    IDepositorBase public depositor;
+    DepositorBase public depositor;
 
     address public treasuryRecipient = DAO.TREASURY;
     address public liquidityFeeRecipient = DAO.LIQUIDITY_FEES_RECIPIENT;

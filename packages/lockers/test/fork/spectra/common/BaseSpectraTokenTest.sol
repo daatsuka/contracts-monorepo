@@ -9,7 +9,7 @@ import {SpectraProtocol} from "@address-book/src/SpectraBase.sol";
 import {Accumulator} from "src/integrations/spectra/Accumulator.sol";
 import {Depositor} from "src/integrations/spectra/Depositor.sol";
 import {AccumulatorBase} from "src/AccumulatorBase.sol";
-import {IDepositorBase} from "src/interfaces/IDepositorBase.sol";
+import {DepositorBase} from "src/DepositorBase.sol";
 import {ILiquidityGauge} from "src/interfaces/ILiquidityGauge.sol";
 import {ISdToken} from "src/interfaces/ISdToken.sol";
 import {ISpectraRewardsDistributor} from "src/interfaces/ISpectraRewardsDistributor.sol";
@@ -40,7 +40,7 @@ abstract contract BaseSpectraTokenTest is BaseSpectraTest {
         sdToken = _deploySdSpectra();
         liquidityGauge = ILiquidityGauge(_deployLiquidityGauge(sdToken));
         locker = _deploySafeLocker();
-        depositor = IDepositorBase(_deployDepositor());
+        depositor = DepositorBase(_deployDepositor());
         accumulator = AccumulatorBase(_deployAccumulator());
 
         _setupContractGovernance();
