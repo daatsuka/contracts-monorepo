@@ -134,8 +134,7 @@ abstract contract BaseDepositorTest is CommonBase, Test {
         
         // Governance can call setSdTokenMinterOperator
         depositor.setSdTokenMinterOperator(newOperator);
-        // Note: We can't easily verify the operator was set without additional setup
-        // This test mainly verifies the call doesn't revert
+        assertEq(ISdToken(sdToken).operator(), newOperator);
     }
 
     function test_setSdTokenMinterOperator_RevertIfNotGovernance() public {
