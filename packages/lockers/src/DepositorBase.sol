@@ -34,12 +34,6 @@ abstract contract DepositorBase is IDepositorBase {
     /// @notice Address of the sdToken minter contract.
     address public minter;
 
-    /// @notice Fee percent to users who spend gas to increase lock.
-    uint256 public lockIncentivePercent = 0.001e18; // 0.1%
-
-    /// @notice Incentive accrued in token to users who spend gas to increase lock.
-    uint256 public incentiveToken;
-
     /// @notice Gauge to deposit sdToken into.
     address public gauge;
 
@@ -202,15 +196,6 @@ abstract contract DepositorBase is IDepositorBase {
 
             /// Lock the amount sent.
             _lockToken(tokenBalance);
-        }
-
-        /// If there is incentive available give it to the user calling lockToken.
-        if (incentiveToken != 0) {
-            /// Mint incentiveToken to msg.sender.
-            ITokenMinter(minter).mint(msg.sender, incentiveToken);
-
-            /// Reset incentiveToken.
-            incentiveToken = 0;
         }
     }
 

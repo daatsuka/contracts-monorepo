@@ -25,9 +25,8 @@ contract DepositorHelper {
     function deposit(uint256 _amount) external returns (uint256) {
         IERC20(token).safeTransferFrom(msg.sender, address(this), _amount);
         IERC20(token).approve(depositor, _amount);
-        uint256 lockIncentive = YearnDepositor(depositor).incentiveToken();
         YearnDepositor(depositor).deposit(_amount, msg.sender);
 
-        return _amount + lockIncentive;
+        return _amount;
     }
 }

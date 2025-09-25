@@ -102,8 +102,7 @@ contract DepositorTest is Test {
 
     // @TODO: REWRITE ASAP
     function skip_test_depositAndStakeWithoutLock() public {
-        uint256 expectedIncentiveAmount = amount * 10 / 10_000;
-        uint256 expectedStakedBalance = amount - expectedIncentiveAmount;
+        uint256 expectedStakedBalance = amount;
 
         token.approve(address(depositor), amount);
         depositor.deposit(amount, address(this));
@@ -111,7 +110,6 @@ contract DepositorTest is Test {
         assertEq(_sdToken.balanceOf(address(this)), 0);
         assertEq(token.balanceOf(address(depositor)), amount);
 
-        assertEq(depositor.incentiveToken(), expectedIncentiveAmount);
         assertEq(liquidityGauge.balanceOf(address(this)), expectedStakedBalance);
 
         address _random = address(0x123);
@@ -127,10 +125,9 @@ contract DepositorTest is Test {
         vm.prank(_random);
         depositor.lockToken();
 
-        assertEq(depositor.incentiveToken(), 0);
         assertEq(token.balanceOf(address(depositor)), 0);
         assertEq(liquidityGauge.balanceOf(address(_random)), 0);
-        assertEq(_sdToken.balanceOf(address(_random)), expectedIncentiveAmount);
+        assertEq(_sdToken.balanceOf(address(_random)), 0);
 
         /// It should lock only the amount deposited from the depositor.
         assertEq(token.balanceOf(address(locker)), amount);
@@ -140,15 +137,13 @@ contract DepositorTest is Test {
 
     // @TODO: REWRITE ASAP
     function skip_test_depositAndStakeWithoutLockThenDepositWithLock() public {
-        uint256 expectedIncentiveAmount = amount * 10 / 10_000;
-        uint256 expectedStakedBalance = amount - expectedIncentiveAmount;
+        uint256 expectedStakedBalance = amount;
 
         token.approve(address(depositor), amount);
         depositor.deposit(amount, address(this));
 
         assertEq(_sdToken.balanceOf(address(this)), 0);
         assertEq(token.balanceOf(address(depositor)), amount);
-        assertEq(depositor.incentiveToken(), expectedIncentiveAmount);
         assertEq(liquidityGauge.balanceOf(address(this)), expectedStakedBalance);
 
         address _random = address(0x123);
@@ -166,10 +161,9 @@ contract DepositorTest is Test {
 
         vm.stopPrank();
 
-        assertEq(depositor.incentiveToken(), 0);
         assertEq(token.balanceOf(address(depositor)), 0);
 
-        assertEq(liquidityGauge.balanceOf(address(_random)), amount + expectedIncentiveAmount);
+        assertEq(liquidityGauge.balanceOf(address(_random)), amount);
         assertEq(_sdToken.balanceOf(address(_random)), 0);
 
         assertApproxEqRel(veToken.balanceOf(address(locker)), snapshotBalance + 200e18, 1e16);
@@ -182,7 +176,6 @@ contract DepositorTest is Test {
 
         assertEq(_sdToken.balanceOf(address(this)), 0);
         assertEq(token.balanceOf(address(depositor)), amount);
-        assertEq(depositor.incentiveToken(), 0);
         assertEq(liquidityGauge.balanceOf(address(this)), amount);
 
         address _random = address(0x123);
@@ -200,7 +193,6 @@ contract DepositorTest is Test {
 
         vm.stopPrank();
 
-        assertEq(depositor.incentiveToken(), 0);
         assertEq(token.balanceOf(address(depositor)), 0);
 
         assertEq(liquidityGauge.balanceOf(address(_random)), amount);

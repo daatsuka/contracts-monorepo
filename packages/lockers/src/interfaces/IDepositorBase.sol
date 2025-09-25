@@ -13,14 +13,12 @@ interface IDepositorBase {
     function setSdTokenMinterOperator(address _minter) external;
     function name() external view returns (string memory);
     function version() external pure returns (string memory);
-    function incentiveToken() external view returns (uint256);
     function gauge() external view returns (address);
     function governance() external view returns (address);
     function futureGovernance() external view returns (address);
     function locker() external view returns (address);
     function token() external view returns (address);
     function minter() external view returns (address);
-    function lockIncentivePercent() external view returns (uint256);
     function MAX_LOCK_DURATION() external view returns (uint256);
     function DENOMINATOR() external view returns (uint256);
 }
