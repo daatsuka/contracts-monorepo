@@ -44,7 +44,6 @@ abstract contract BaseAccumulatorTest is CommonBase, Test {
         uint256 forkId = vm.createFork(vm.rpcUrl(chain), blockNumber);
         vm.selectFork(forkId);
 
-
         /// Deploy AccumulatorBase Contract.
         accumulator = AccumulatorBase(_deployAccumulator());
         vm.prank(accumulator.governance());
@@ -191,8 +190,6 @@ abstract contract BaseAccumulatorTest is CommonBase, Test {
         vm.expectRevert(AccumulatorBase.GOVERNANCE.selector);
         accumulator.setFeeReceiver(address(2));
     }
-
-    
 }
 
 contract LockerMock {

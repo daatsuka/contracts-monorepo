@@ -29,8 +29,9 @@ contract CurveAccumulatorTest is BaseAccumulatorTest {
     {}
 
     function _deployAccumulator() internal override returns (address payable accumulator) {
-        accumulator = payable(new CurveAccumulator(address(liquidityGauge), locker, address(this), CurveStrategy.GATEWAY));
-        
+        accumulator =
+            payable(new CurveAccumulator(address(liquidityGauge), locker, address(this), CurveStrategy.GATEWAY));
+
         address governance = 0xB0552b6860CE5C0202976Db056b5e3Cc4f9CC765;
 
         /// Setup new Fee Distributor.

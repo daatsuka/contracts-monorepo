@@ -29,7 +29,7 @@ abstract contract CommonBase {
 
     constructor() {}
 
-   /// @notice Enables a module in the gateway Safe.
+    /// @notice Enables a module in the gateway Safe.
     /// @param moduleAddress The module to enable.
     function _enableModule(address admin, address gateway, address moduleAddress) internal {
         /// Build signatures

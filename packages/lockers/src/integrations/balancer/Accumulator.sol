@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import {BalancerLocker, BalancerProtocol} from "@address-book/src/BalancerEthereum.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
-import {IFeeReceiver} from "@common/interfaces/IFeeReceiver.sol";
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+
+import {IFeeReceiver} from "@interfaces/IFeeReceiver.sol";
+import {IFeeDistributor} from "@interfaces/balancer/IFeeDistributor.sol";
+import {BalancerLocker, BalancerProtocol} from "@address-book/src/BalancerEthereum.sol";
+
 import {SafeTransferLib} from "solady/src/utils/SafeTransferLib.sol";
-import {AccumulatorDelegable} from "src/AccumulatorDelegable.sol";
-import {BalancerFeeDistributor} from "src/interfaces/BalancerFeeDistributor.sol";
-import {ILiquidityGauge} from "src/interfaces/ILiquidityGauge.sol";
+
 import {SafeModule} from "src/utils/SafeModule.sol";
+import {ILiquidityGauge} from "src/interfaces/ILiquidityGauge.sol";
+import {AccumulatorDelegable} from "src/AccumulatorDelegable.sol";
 
 /// @title BalancerAccumulator
 /// @notice This contract is used to claim all the rewards the locker has received
@@ -101,7 +104,7 @@ contract BalancerAccumulator is AccumulatorDelegable, SafeModule {
 
     function _execute_claimRewards() internal returns (uint256 claimed) {
         bytes memory returnData = _executeTransaction(
-            FEE_DISTRIBUTOR, abi.encodeWithSelector(BalancerFeeDistributor.claimToken.selector, locker, rewardToken)
+            FEE_DISTRIBUTOR, abi.encodeWithSelector(IFeeDistributor.claimToken.selector, locker, rewardToken)
         );
         claimed = abi.decode(returnData, (uint256));
     }
