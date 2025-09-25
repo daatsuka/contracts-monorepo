@@ -34,9 +34,6 @@ abstract contract DepositorBase is IDepositorBase {
     /// @notice Address of the sdToken minter contract.
     address public minter;
 
-    /// @notice Gauge to deposit sdToken into.
-    address public gauge;
-
     /// @notice Address of the governance.
     address public governance;
 

@@ -101,8 +101,7 @@ contract Depositor is DepositorBase, SafeModule {
         _createLock(_amount);
 
         // Mint sdToken to this contract and stake in gauge
-        ITokenMinter(minter).mint(address(this), _amount);
-        ILiquidityGauge(gauge).deposit(_amount, msg.sender);
+        ITokenMinter(minter).mint(msg.sender, _amount);
     }
 
     ////////////////////////////////////////////////////////////////
@@ -118,14 +117,8 @@ contract Depositor is DepositorBase, SafeModule {
 
         uint256 _amount = _mergeLocks(_tokenIds);
 
-        if (_stake && gauge != address(0)) {
-            // Mint sdToken to this contract and stake in gauge
-            ITokenMinter(minter).mint(address(this), _amount);
-            ILiquidityGauge(gauge).deposit(_amount, _user);
-        } else {
-            // Mint sdToken directly to user
-            ITokenMinter(minter).mint(_user, _amount);
-        }
+        // Mint sdToken directly to user
+        ITokenMinter(minter).mint(_user, _amount);
     }
 
     /// @notice Merges multiple locks and stakes the resulting token
