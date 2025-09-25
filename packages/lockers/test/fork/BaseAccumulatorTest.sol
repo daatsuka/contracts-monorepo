@@ -44,14 +44,6 @@ abstract contract BaseAccumulatorTest is CommonBase, Test {
         uint256 forkId = vm.createFork(vm.rpcUrl(chain), blockNumber);
         vm.selectFork(forkId);
 
-        // Each time there is an attempt to call the missing `execTransactionFromModuleReturnData` function from the already deployed locker,
-        // the VM will keep the context (address(this) == deployed locker) but will execute the bytecode of the function
-        // from the `LockerMock` contract implementation. It's like extending the already deployed locker with the function
-        // `execTransactionFromModuleReturnData` defined in the `LockerMock` contract.
-        address lockerMock = address(new LockerMock());
-        vm.mockFunction(
-            locker, lockerMock, abi.encodeWithSelector(LockerMock.execTransactionFromModuleReturnData.selector)
-        );
 
         /// Deploy AccumulatorBase Contract.
         accumulator = AccumulatorBase(_deployAccumulator());
@@ -199,6 +191,8 @@ abstract contract BaseAccumulatorTest is CommonBase, Test {
         vm.expectRevert(AccumulatorBase.GOVERNANCE.selector);
         accumulator.setFeeReceiver(address(2));
     }
+
+    
 }
 
 contract LockerMock {

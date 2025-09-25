@@ -79,9 +79,9 @@ contract DelegableAccumulator__shareWithDelegation is DelegableAccumulatorTest {
         uint256 delegationShare = delegableAccumulator._expose_shareWithDelegation();
 
         uint256 expectedDelegationShare = amount * (boostReceived * denominator / lockerVEToken) / denominator;
-        if (delegableAccumulator.getDelegationCapBpsForEpoch(block.timestamp * 1 weeks / 1 weeks) != 0) {
+        if (delegableAccumulator.getDelegationCapBpsForEpoch(block.timestamp / 1 weeks * 1 weeks) != 0) {
             expectedDelegationShare = expectedDelegationShare
-                * delegableAccumulator.getDelegationCapBpsForEpoch(block.timestamp * 1 weeks / 1 weeks) / denominator;
+                * delegableAccumulator.getDelegationCapBpsForEpoch(block.timestamp / 1 weeks * 1 weeks) / denominator;
         }
 
         assertEq(delegationShare, expectedDelegationShare);
@@ -94,7 +94,7 @@ contract DelegableAccumulator__shareWithDelegation is DelegableAccumulatorTest {
 
         // set the multiplier to 1.5e18
         vm.prank(governance);
-        delegableAccumulator.setDelegationCapBpsForEpoch(15e17, block.timestamp * 1 weeks / 1 weeks);
+        delegableAccumulator.setDelegationCapBpsForEpoch(15e17, block.timestamp / 1 weeks * 1 weeks);
 
         _test_SendsTheDelegationSharesToTheVeBoostDelegation();
     }

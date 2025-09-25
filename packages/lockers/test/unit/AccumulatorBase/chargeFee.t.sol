@@ -80,6 +80,8 @@ contract BaseAccumulator__chargeFee is BaseAccumulatorTest {
         vm.assume(amount > 1e18 && amount < initialBalance);
         vm.assume(caller != address(0));
         vm.assume(caller != address(baseAccumulator));
+        vm.assume(caller != makeAddr("receiver1"));
+        vm.assume(caller != makeAddr("receiver2"));
 
         assertEq(ERC20(address(rewardToken)).balanceOf(caller), 0);
 

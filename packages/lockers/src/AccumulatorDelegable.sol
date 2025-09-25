@@ -47,11 +47,12 @@ abstract contract AccumulatorDelegable is AccumulatorBase {
     /// @notice Emitted when the rewards are shared with the delegation contract
     event RewardsSharedWithDelegation(address token, address to, uint256 amount);
 
+    /// @notice Throws if epoch cap is not set
+    error EpochCapNotSet();
+
     /// @notice Throws if caller is not the delegationCapSetter or the governance
     error NotDelegationCapSetterOrGovernance();
 
-    /// @notice Throws if epoch cap is not set
-    error EpochCapNotSet();
 
     modifier onlyDelegationCapSetterOrGovernance() {
         if (!isDelegationCapSetter[msg.sender] && msg.sender != governance) revert NotDelegationCapSetterOrGovernance();
@@ -145,7 +146,7 @@ abstract contract AccumulatorDelegable is AccumulatorBase {
     }
 
     function currentEpoch() public view returns (uint256) {
-        return (block.timestamp * 1 weeks) / 1 weeks;
+        return block.timestamp / 1 weeks * 1 weeks;
     }
 
     function getDelegationCapBpsForEpoch(uint256 epoch) public view returns (uint256) {

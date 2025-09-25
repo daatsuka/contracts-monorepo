@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.28;
 
-import {CurveLocker, CurveProtocol} from "@address-book/src/CurveEthereum.sol";
+import {CurveLocker, CurveProtocol, CurveStrategy} from "@address-book/src/CurveEthereum.sol";
 import {IStrategy} from "@common/interfaces/stake-dao/IStrategy.sol";
 import {ERC20} from "solady/src/tokens/ERC20.sol";
 import {IVeBoost} from "src/interfaces/IVeBoost.sol";
@@ -17,7 +17,7 @@ contract CurveAccumulatorTest is BaseAccumulatorTest {
 
     constructor()
         BaseAccumulatorTest(
-            20_661_622, // blockNumber
+            23_440_052, // blockNumber
             "mainnet", // chain
             CurveLocker.LOCKER, // locker
             CurveLocker.SDTOKEN, // sdToken
@@ -29,18 +29,13 @@ contract CurveAccumulatorTest is BaseAccumulatorTest {
     {}
 
     function _deployAccumulator() internal override returns (address payable accumulator) {
-        accumulator = payable(new CurveAccumulator(address(liquidityGauge), locker, address(this), locker));
-
-        address governance = 0xF930EBBd05eF8b25B1797b9b2109DDC9B0d43063;
+        accumulator = payable(new CurveAccumulator(address(liquidityGauge), locker, address(this), CurveStrategy.GATEWAY));
+        
+        address governance = 0xB0552b6860CE5C0202976Db056b5e3Cc4f9CC765;
 
         /// Setup new Fee Distributor.
         vm.prank(governance);
-        IStrategy(CurveLocker.STRATEGY).setAccumulator(address(accumulator));
-
-        vm.prank(governance);
-        IStrategy(CurveLocker.STRATEGY).setFeeDistributor(address(CurveProtocol.FEE_DISTRIBUTOR));
-        vm.prank(governance);
-        IStrategy(CurveLocker.STRATEGY).setFeeRewardToken(CurveProtocol.CRV_USD);
+        _enableModule(governance, CurveStrategy.GATEWAY, address(accumulator));
 
         /// For the purpose of parent tests, we reset veBoost and veBoostDelegation to the test contract.
         CurveAccumulator(accumulator).setVeBoost(address(0));
@@ -74,7 +69,7 @@ contract CurveAccumulatorTest is BaseAccumulatorTest {
 
         /// Set multiplier.
         /// Distribute only 100% of the share to the delegation contract.
-        accumulator.setDelegationCapBpsForEpoch(1e18, block.timestamp * 1 weeks / 1 weeks);
+        accumulator.setDelegationCapBpsForEpoch(1e18, epoch);
 
         // Notify the reward.
         accumulator.notifyReward(CurveLocker.TOKEN);
@@ -87,7 +82,7 @@ contract CurveAccumulatorTest is BaseAccumulatorTest {
 
         /// Set multiplier.
         /// Distribute only 90% of the share to the delegation contract.
-        accumulator.setDelegationCapBpsForEpoch(9e17, block.timestamp * 1 weeks / 1 weeks);
+        accumulator.setDelegationCapBpsForEpoch(9e17, epoch);
 
         /// Reset the current balance of the delegation contract.
         deal(CurveLocker.TOKEN, address(veBoostDelegation), 0);
