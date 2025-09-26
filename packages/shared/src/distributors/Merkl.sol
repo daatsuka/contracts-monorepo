@@ -48,6 +48,35 @@ contract Merkl is UniversalRewardsDistributor {
     /// @param amount The amount to incentivize with
     event IncentiveAdded(address gauge, address reward, uint256 duration, uint256 start, uint256 end, uint256 amount);
 
+    /// @notice Mapping of addresses authorized to call receiveMessage function
+    /// @dev This acts as a whitelist for cross-chain message providers/relayers
+    /// @dev Only addresses with value 'true' can submit cross-chain incentive messages
+    /// @dev This prevents unauthorized parties from creating fake incentives or spamming the contract
+    /// @dev Typically includes addresses of:
+    ///      - Cross-chain bridge contracts (e.g., LayerZero endpoints)
+    ///      - Trusted relayer services
+    ///      - Official message passing protocols
+    /// @dev Access control: Only contract owner can modify this mapping
+    mapping(address => bool) public authorizedProviders;
+
+    /// @notice Error thrown when an unauthorized address attempts to call receiveMessage
+    /// @dev This error is thrown in the onlyAuthorizedProvider modifier
+    /// @dev Helps identify and prevent unauthorized access attempts to the cross-chain messaging system
+    error NOT_AUTHORIZED_PROVIDER();
+
+    /// @notice Modifier that restricts access to authorized message providers only
+    /// @dev Checks if msg.sender is in the authorizedProviders whitelist
+    /// @dev Reverts with NOT_AUTHORIZED_PROVIDER error if caller is not authorized
+    /// @dev Used to secure the receiveMessage function from unauthorized calls
+    /// @dev This is critical for security as it prevents:
+    ///      - Fake incentive creation by malicious actors
+    ///      - Spam attacks on the contract
+    ///      - Manipulation of reward distribution system
+    modifier onlyAuthorizedProvider() {
+        if (!authorizedProviders[msg.sender]) revert NOT_AUTHORIZED_PROVIDER();
+        _;
+    }
+
     /// @notice Constructor to initialize the Merkl contract
     /// @param initialOwner The initial owner of the contract
     /// @param initialTimelock The initial timelock period
@@ -65,7 +94,8 @@ contract Merkl is UniversalRewardsDistributor {
     /// @dev The incentive starts immediately upon receipt (block.timestamp)
     /// @dev Stores cross-chain metadata (chainId, sender) for traceability
     /// @dev Emits an IncentiveAdded event upon successful processing
-    function receiveMessage(uint256 chainId, address sender, bytes calldata payload) external{
+    /// @dev SECURITY: Protected by onlyAuthorizedProvider modifier to ensure only trusted sources can create incentives
+    function receiveMessage(uint256 chainId, address sender, bytes calldata payload) public onlyAuthorizedProvider {
         // Decode the cross-chain message payload into a CrossChainIncentive struct
         CrossChainIncentive memory crossChainIncentive = abi.decode(payload, (CrossChainIncentive));
 
@@ -87,5 +117,33 @@ contract Merkl is UniversalRewardsDistributor {
 
         // Emit event for external tracking and indexing
         emit IncentiveAdded(incentive.gauge, incentive.reward, incentive.duration, incentive.start, incentive.end, incentive.amount);
+    }
+
+    /// @notice Adds an address to the authorized providers whitelist
+    /// @dev Only the contract owner can call this function (onlyOwner modifier from parent contract)
+    /// @param dataProvider The address to authorize for cross-chain message submission
+    /// @dev This function is used to:
+    ///      - Add new trusted cross-chain bridge contracts
+    ///      - Authorize official relayer services
+    ///      - Enable new message passing protocols
+    /// @dev Important: Adding an unauthorized or malicious address could compromise the entire incentive system
+    /// @dev Recommendation: Thoroughly verify the dataProvider address before authorization
+    /// @dev The authorized provider will be able to call receiveMessage and create new incentives
+    function setAuthorizedProvider(address dataProvider) external onlyOwner {
+        authorizedProviders[dataProvider] = true;
+    }
+
+    /// @notice Removes an address from the authorized providers whitelist
+    /// @dev Only the contract owner can call this function (onlyOwner modifier from parent contract)
+    /// @param dataProvider The address to revoke authorization from
+    /// @dev This function is used to:
+    ///      - Remove compromised or untrusted providers
+    ///      - Deactivate deprecated bridge contracts
+    ///      - Revoke access from services that are no longer needed
+    /// @dev After revocation, the dataProvider will no longer be able to call receiveMessage
+    /// @dev This provides an emergency mechanism to quickly disable problematic providers
+    /// @dev Setting to false is equivalent to removing the authorization
+    function revokeAuthorizedProvider(address dataProvider) external onlyOwner {
+        authorizedProviders[dataProvider] = false;
     }
 }
