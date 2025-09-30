@@ -172,7 +172,7 @@ abstract contract AccumulatorBase {
         _chargeFee(tokenReward, amount);
 
         // Split fees for the specified token using the fee receiver contract
-        if (feeReceiver != address(0)) IFeeReceiver(feeReceiver).split(tokenReward);
+        if (feeReceiver != address(0) && tokenReward == rewardToken) IFeeReceiver(feeReceiver).split(tokenReward);
 
         // Get the balance of the token in the accumulator and return if 0
         amount = ERC20(tokenReward).balanceOf(address(this));

@@ -182,20 +182,6 @@ abstract contract DepositorBase is IDepositorBase {
         ITokenMinter(minter).mint(_user, _amount);
     }
 
-    /// @notice Lock tokens held by the contract
-    /// @dev The contract must have Token to lock
-    function lockToken() external onlyActive {
-        uint256 tokenBalance = IERC20(token).balanceOf(address(this));
-
-        if (tokenBalance != 0) {
-            /// Transfer tokens to the locker contract and lock them.
-            SafeTransferLib.safeTransfer(token, locker, tokenBalance);
-
-            /// Lock the amount sent.
-            _lockToken(tokenBalance);
-        }
-    }
-
     /// @notice Locks the tokens held by the contract
     /// @dev The contract must have tokens to lock
     function _lockToken(uint256 _amount) internal virtual {

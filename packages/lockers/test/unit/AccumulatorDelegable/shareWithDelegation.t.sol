@@ -73,7 +73,7 @@ contract DelegableAccumulator__shareWithDelegation is DelegableAccumulatorTest {
         // mock the veToken contract to return a realistic balance of veToken
         // (value snapshotted from CRV locker on mainnet on 2025-05-08)
         vm.mockCall(
-            address(veToken), abi.encodeWithSelector(ERC20.balanceOf.selector, locker), abi.encode(lockerVEToken)
+            address(veBoost), abi.encodeWithSelector(ERC20.balanceOf.selector, locker), abi.encode(lockerVEToken)
         );
 
         uint256 delegationShare = delegableAccumulator._expose_shareWithDelegation();

@@ -101,41 +101,6 @@ contract DepositorTest is Test {
     }
 
     // @TODO: REWRITE ASAP
-    function skip_test_depositAndStakeWithoutLock() public {
-        uint256 expectedStakedBalance = amount;
-
-        token.approve(address(depositor), amount);
-        depositor.deposit(amount, address(this));
-
-        assertEq(_sdToken.balanceOf(address(this)), 0);
-        assertEq(token.balanceOf(address(depositor)), amount);
-
-        assertEq(liquidityGauge.balanceOf(address(this)), expectedStakedBalance);
-
-        address _random = address(0x123);
-
-        assertEq(_sdToken.balanceOf(address(_random)), 0);
-        assertEq(liquidityGauge.balanceOf(address(_random)), 0);
-
-        /// Skip 1 seconds to avoid depositing in the same block as locking.
-        skip(1);
-
-        deal(address(token), address(locker), amount);
-
-        vm.prank(_random);
-        depositor.lockToken();
-
-        assertEq(token.balanceOf(address(depositor)), 0);
-        assertEq(liquidityGauge.balanceOf(address(_random)), 0);
-        assertEq(_sdToken.balanceOf(address(_random)), 0);
-
-        /// It should lock only the amount deposited from the depositor.
-        assertEq(token.balanceOf(address(locker)), amount);
-
-        assertApproxEqRel(veToken.balanceOf(address(locker)), snapshotBalance + amount, 1e16);
-    }
-
-    // @TODO: REWRITE ASAP
     function skip_test_depositAndStakeWithoutLockThenDepositWithLock() public {
         uint256 expectedStakedBalance = amount;
 

@@ -5,7 +5,6 @@ interface IDepositorBase {
     function createLock(uint256 _amount) external;
     function depositAll(address _user) external;
     function deposit(uint256 _amount, address _user) external;
-    function lockToken() external;
     function transferGovernance(address _governance) external;
     function acceptGovernance() external;
     function shutdown(address receiver) external;

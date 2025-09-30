@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {CurveLocker, CurveProtocol} from "@address-book/src/CurveEthereum.sol";
-import {IFeeReceiver} from "@common/interfaces/IFeeReceiver.sol";
 import {ERC20} from "solady/src/tokens/ERC20.sol";
+import {IFeeReceiver} from "@common/interfaces/IFeeReceiver.sol";
 import {SafeTransferLib} from "solady/src/utils/SafeTransferLib.sol";
+import {CurveLocker, CurveProtocol, CurveStrategy} from "@address-book/src/CurveEthereum.sol";
+
+import {SafeModule} from "src/utils/SafeModule.sol";
 import {AccumulatorDelegable} from "src/AccumulatorDelegable.sol";
 import {IFeeDistributor} from "src/interfaces/IFeeDistributor.sol";
 import {ILiquidityGauge} from "src/interfaces/ILiquidityGauge.sol";
-import {SafeModule} from "src/utils/SafeModule.sol";
 
 /// @author CurveAccumulator
 /// @notice This contract is used to claim all the rewards the locker has received
@@ -50,7 +51,7 @@ contract CurveAccumulator is AccumulatorDelegable, SafeModule {
         // @dev: Legacy lockers (before v4) used to claim fees from the strategy contract
         //       In v4, fees are claimed by calling the unique accountant contract.
         //       Here we initially set the already deployed strategy contract to smoothen the migration
-        accountant = CurveLocker.STRATEGY;
+        accountant = CurveStrategy.ACCOUNTANT;
 
         // Give full approval to the gauge for the CRV and CRV_USD tokens
         SafeTransferLib.safeApprove(CurveProtocol.CRV, _gauge, type(uint256).max);
@@ -84,7 +85,7 @@ contract CurveAccumulator is AccumulatorDelegable, SafeModule {
         _chargeFee(_tokenReward, _amount);
 
         // Split fees for the specified token using the fee receiver contract
-        if (feeReceiver != address(0)) IFeeReceiver(feeReceiver).split(_tokenReward);
+        if (feeReceiver != address(0) && _tokenReward == token) IFeeReceiver(feeReceiver).split(_tokenReward);
 
         _amount = ERC20(_tokenReward).balanceOf(address(this));
 

@@ -38,6 +38,9 @@ abstract contract AccumulatorDelegable is AccumulatorBase {
     /// @notice Emitted when the delegationCapBps is set for an epoch
     event DelegationCapSetForEpoch(uint256 epoch, uint256 newDelegationCap);
 
+    /// @notice Emitted when the delegationCapSetter is set
+    event DelegationCapSetterSet(address delegationCapSetter, bool allowed);
+
     /// @notice Emitted when the veBoost is set
     event VeBoostSet(address oldVeBoost, address newVeBoost);
 
@@ -94,7 +97,7 @@ abstract contract AccumulatorDelegable is AccumulatorBase {
         if (boostReceived == 0) return 0;
 
         /// Get the veToken balance of the locker.
-        uint256 lockerVEToken = ERC20(veToken).balanceOf(locker);
+        uint256 lockerVEToken = ERC20(veBoost).balanceOf(locker);
 
         /// Calculate the percentage of token delegated to the VeBoost contract.
         uint256 bpsDelegated = boostReceived * DENOMINATOR / lockerVEToken;
@@ -128,6 +131,11 @@ abstract contract AccumulatorDelegable is AccumulatorBase {
     {
         emit DelegationCapSetForEpoch(epoch, delegationCapBps);
         delegationCapBpsForEpoch[epoch] = delegationCapBps;
+    }
+
+    function setDelegationCapSetter(address delegationCapSetter, bool allowed) external onlyGovernance {
+        emit DelegationCapSetterSet(delegationCapSetter, allowed);
+        isDelegationCapSetter[delegationCapSetter] = allowed;
     }
 
     /// @notice Sets the veBoost

@@ -63,7 +63,7 @@ contract CurveAccumulatorTest is BaseAccumulatorTest {
         veBoost.boost(CurveLocker.LOCKER, 1_000_000e18, epoch + 50 weeks, CONVEX_PROXY);
 
         uint256 sizeDelegation = veBoost.received_balance(CurveLocker.LOCKER);
-        uint256 sizeLocker = veBoost.balanceOf(CurveLocker.LOCKER) - sizeDelegation;
+        uint256 sizeLocker = veBoost.balanceOf(CurveLocker.LOCKER);
 
         uint256 bpsDelegated = (sizeDelegation * 1e18 / sizeLocker);
         uint256 expectedDelegation = 1_000_000e18 * bpsDelegated / 1e18;
@@ -94,7 +94,7 @@ contract CurveAccumulatorTest is BaseAccumulatorTest {
         snapshotGaugeBalance = ERC20(CurveLocker.TOKEN).balanceOf(address(liquidityGauge));
 
         sizeDelegation = veBoost.received_balance(CurveLocker.LOCKER);
-        sizeLocker = veBoost.balanceOf(CurveLocker.LOCKER) - sizeDelegation;
+        sizeLocker = veBoost.balanceOf(CurveLocker.LOCKER);
 
         bpsDelegated = (sizeDelegation * 1e18 / sizeLocker);
         expectedDelegation = 1_000_000e18 * bpsDelegated / 1e18;
