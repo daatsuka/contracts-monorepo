@@ -1,7 +1,7 @@
 {
   "name": "contracts-monorepo",
   "private": true,
-  "packageManager": "pnpm@9.4.0",
+  "packageManager": "pnpm@10.17.1",
   "workspaces": {
     "packages": [
       "packages/*"
