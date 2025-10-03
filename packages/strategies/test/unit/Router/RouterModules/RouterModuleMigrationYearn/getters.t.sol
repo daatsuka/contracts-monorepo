@@ -18,6 +18,6 @@ contract RouterModuleMigrationYearn__getters is Test {
 
     function test_ReturnsTheVersion() external view {
         // it returns the version
-        assertEq(module.version(), "1.0.0");
+        assertEq(module.version(), "1.1.0");
     }
 }
