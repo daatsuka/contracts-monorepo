@@ -10,6 +10,7 @@ import {RouterModuleMigrationCurve} from "src/router/RouterModuleMigrationCurve.
 import {ERC20Mock} from "test/mocks/ERC20Mock.sol";
 import {RewardVaultHarness} from "test/RewardVaultBaseTest.sol";
 import {RouterModulesTest} from "test/unit/Router/RouterModules/RouterModulesTest.t.sol";
+import {ISignatureTransfer} from "@interfaces/IPermit2.sol";
 
 contract RouterModuleMigrationCurve__migrate is RouterModulesTest {
     RouterModuleMigrationCurve internal module;
@@ -22,17 +23,24 @@ contract RouterModuleMigrationCurve__migrate is RouterModulesTest {
         _cheat_setModule(uint8(4), address(module));
     }
 
-    function test_RevertsIfCalledByUnauthorizedAddress(bytes32 randomNonce) external {
+    function test_RevertsIfCalledByUnauthorizedAddress(
+        bytes32 randomNonce
+    ) external {
         // it reverts if called by unauthorized address
 
-        IncorrectFakeRouter incorrectFakeRouter = new IncorrectFakeRouter{salt: randomNonce}();
+        IncorrectFakeRouter incorrectFakeRouter = new IncorrectFakeRouter{
+            salt: randomNonce
+        }();
         vm.assume(address(incorrectFakeRouter) != address(router));
 
         vm.expectRevert(abi.encodeWithSelector(Errors.FailedCall.selector));
         incorrectFakeRouter.execute(address(module));
     }
 
-    function test_RevertsIfTheFromAndToDoesntHaveTheSameToken(address fromToken, address toToken) external {
+    function test_RevertsIfTheFromAndToDoesntHaveTheSameToken(
+        address fromToken,
+        address toToken
+    ) external {
         // it reverts if the from and to doesn't have the same token
 
         vm.assume(fromToken != toToken);
@@ -41,15 +49,28 @@ contract RouterModuleMigrationCurve__migrate is RouterModulesTest {
         address to = address(new MockIERC4626());
 
         vm.mockCall(
-            address(from), abi.encodeWithSelector(MockCurveLiquidityGauge.lp_token.selector), abi.encode(fromToken)
+            address(from),
+            abi.encodeWithSelector(MockCurveLiquidityGauge.lp_token.selector),
+            abi.encode(fromToken)
         );
-        vm.mockCall(address(to), abi.encodeWithSelector(IERC4626.asset.selector), abi.encode(toToken));
+        vm.mockCall(
+            address(to),
+            abi.encodeWithSelector(IERC4626.asset.selector),
+            abi.encode(toToken)
+        );
 
-        vm.expectRevert(abi.encodeWithSelector(RouterModuleMigrationCurve.VaultNotCompatible.selector));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                RouterModuleMigrationCurve.VaultNotCompatible.selector
+            )
+        );
         module.migrate(address(from), to, 100);
     }
 
-    function test_MigratesTheTokenFromTheLiquidityGaugeToTheRewardVault(address account, uint256 amount) external {
+    function test_MigratesTheTokenFromTheLiquidityGaugeToTheRewardVault(
+        address account,
+        uint256 amount
+    ) external {
         // it migrates the token from the liquidity gauge to the reward vault
 
         // validate the fuzzed account address
@@ -84,30 +105,43 @@ contract RouterModuleMigrationCurve__migrate is RouterModulesTest {
         _test_token_migration(account, amount);
     }
 
-    function _test_token_migration(address account, uint256 amount)
-        internal
-        _cheat_replaceRewardVaultWithRewardVaultHarness
-    {
+    function _test_token_migration(
+        address account,
+        uint256 amount
+    ) internal _cheat_replaceRewardVaultWithRewardVaultHarness {
         // it migrates the token from the liquidity gauge to the reward vault
 
         // clone the harnessed reward vault with the new immutable variables
         cloneRewardVault = RewardVaultHarness(
-            Clones.cloneWithImmutableArgs(address(rewardVaultHarness), abi.encodePacked(gauge, asset))
+            Clones.cloneWithImmutableArgs(
+                address(rewardVaultHarness),
+                abi.encodePacked(gauge, asset)
+            )
         );
-        vm.label({account: address(cloneRewardVault), newLabel: "cloneRewardVault"});
+        vm.label({
+            account: address(cloneRewardVault),
+            newLabel: "cloneRewardVault"
+        });
 
         // approve the balance of shares for the router
         vm.prank(account);
         from.approve(address(router), amount);
 
         // mock the dependencies needed for the deposit function flow
-        (, IStrategy.PendingRewards memory pendingRewards) = _mock_test_dependencies(amount);
+        (
+            ,
+            IStrategy.PendingRewards memory pendingRewards
+        ) = _mock_test_dependencies(amount);
 
         // expect the checkpoint to be called with the account as the recipient
         vm.expectCall(
             address(accountant),
             abi.encodeWithSelector(
-                bytes4(keccak256("checkpoint(address,address,address,uint128,(uint128,uint128),uint8,address)")),
+                bytes4(
+                    keccak256(
+                        "checkpoint(address,address,address,uint128,(uint128,uint128),uint8,address)"
+                    )
+                ),
                 gauge,
                 address(0),
                 account,
@@ -123,7 +157,10 @@ contract RouterModuleMigrationCurve__migrate is RouterModulesTest {
         bytes memory dataModule = bytes.concat(
             bytes1(uint8(4)),
             abi.encodeWithSelector(
-                bytes4(keccak256("migrate(address,address,uint256)")), address(from), address(cloneRewardVault), amount
+                bytes4(keccak256("migrate(address,address,uint256)")),
+                address(from),
+                address(cloneRewardVault),
+                amount
             )
         );
         bytes[] memory calls = new bytes[](1);
@@ -139,13 +176,87 @@ contract RouterModuleMigrationCurve__migrate is RouterModulesTest {
         assertEq(ERC20Mock(asset).balanceOf(account), 0);
         assertEq(ERC20Mock(asset).balanceOf(address(module)), 0);
     }
+
+    function _test_token_migrationPermit2(
+        address account,
+        uint256 amount,
+        ISignatureTransfer.PermitTransferFrom memory permit,
+        bytes memory signature
+    ) internal _cheat_replaceRewardVaultWithRewardVaultHarness {
+        // it migrates the token from the liquidity gauge to the reward vault
+        // clone the harnessed reward vault with the new immutable variables
+        cloneRewardVault = RewardVaultHarness(
+            Clones.cloneWithImmutableArgs(
+                address(rewardVaultHarness),
+                abi.encodePacked(gauge, asset)
+            )
+        );
+        vm.label({
+            account: address(cloneRewardVault),
+            newLabel: "cloneRewardVault"
+        });
+        // mock the dependencies needed for the deposit function flow
+        (
+            ,
+            IStrategy.PendingRewards memory pendingRewards
+        ) = _mock_test_dependencies(amount);
+        // expect the checkpoint to be called with the account as the recipient
+        vm.expectCall(
+            address(accountant),
+            abi.encodeWithSelector(
+                bytes4(
+                    keccak256(
+                        "checkpoint(address,address,address,uint128,(uint128,uint128),uint8,address)"
+                    )
+                ),
+                gauge,
+                address(0),
+                account,
+                uint128(amount),
+                pendingRewards,
+                IStrategy.HarvestPolicy.CHECKPOINT,
+                address(0)
+            ),
+            1
+        );
+        // Construct the data to call the deposit router module
+        bytes memory dataModule = bytes.concat(
+            bytes1(uint8(4)),
+            abi.encodeWithSelector(
+                bytes4(
+                    keccak256(
+                        "migrate(address,address,uint256,uint256,uint256,bytes)"
+                    )
+                ),
+                address(from),
+                address(cloneRewardVault),
+                amount,
+                permit.nonce,
+                permit.deadline,
+                signature
+            )
+        );
+        bytes[] memory calls = new bytes[](1);
+        calls[0] = dataModule;
+        // execute the calls as the router owner
+        vm.expectEmit(true, true, true, true);
+        emit IERC4626.Deposit(address(router), account, amount, amount);
+        vm.prank(account);
+        router.execute(calls);
+        assertEq(ERC20Mock(asset).balanceOf(account), 0);
+        assertEq(ERC20Mock(asset).balanceOf(address(module)), 0);
+    }
 }
 
 contract IncorrectFakeRouter {
     function execute(address module) external returns (bytes memory) {
         // construct the valid data for calling the module
         bytes memory data = abi.encodeWithSelector(
-            bytes4(keccak256("migrate(address,address,address,uint256)")), address(399), address(499), address(599), 100
+            bytes4(keccak256("migrate(address,address,address,uint256)")),
+            address(399),
+            address(499),
+            address(599),
+            100
         );
 
         return Address.functionDelegateCall(module, data);
@@ -155,7 +266,9 @@ contract IncorrectFakeRouter {
 contract MockCurveLiquidityGauge is ERC20Mock {
     address private lpToken;
 
-    constructor(address _lpToken) ERC20Mock("MockCurveLiquidityGauge", "MLG", 18) {
+    constructor(
+        address _lpToken
+    ) ERC20Mock("MockCurveLiquidityGauge", "MLG", 18) {
         lpToken = _lpToken;
     }
 
@@ -176,5 +289,8 @@ contract MockCurveLiquidityGauge is ERC20Mock {
 
 contract MockIERC4626 {
     function asset() external view returns (address) {}
-    function deposit(address account, uint256 assets) external returns (uint256) {}
+    function deposit(
+        address account,
+        uint256 assets
+    ) external returns (uint256) {}
 }

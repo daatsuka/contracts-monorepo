@@ -10,10 +10,11 @@ import {MockGateway} from "test/mocks/MockGateway.sol";
 import {MockLocker} from "test/mocks/MockLocker.sol";
 import {MockRegistry} from "test/mocks/MockRegistry.sol";
 import {MockStrategy} from "test/mocks/MockStrategy.sol";
+import {Permit2TestLibrary} from "test/utils/Permit2TestLibrary.sol";
 
 /// @title BaseTest
 /// @notice Base test contract with common utilities and setup for all tests
-abstract contract BaseTest is Test {
+abstract contract BaseTest is Test, Permit2TestLibrary {
     using Math for uint256;
     using stdStorage for StdStorage;
 

@@ -20,4 +20,7 @@ library CommonUniversal {
 
     // LayerZero
     address internal constant LAYERZERO_ENDPOINT = 0x1a44076050125825900e736c501f859c50fE728c;
+
+    // Permit2
+    address internal constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
 }
