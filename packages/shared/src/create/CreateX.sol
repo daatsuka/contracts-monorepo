@@ -4,12 +4,38 @@ pragma solidity 0.8.28;
 import {ICreateX} from "src/create/ICreateX.sol";
 import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
 
-/// @title Create3 Library
+/// @title CreateX Library
 /// @dev This library interacts with pcaversaccio's CREATEX Factory to deploy contracts via the CREATE3 pattern.
 /// @custom:url https://github.com/pcaversaccio/createx
 /// @custom:contact contact@stakedao.org
-library Create3 {
-    ICreateX internal constant CREATEX_FACTORY = ICreateX(CommonUniversal.CREATE3_FACTORY);
+library CreateX {
+    ICreateX internal constant CREATEX_FACTORY = ICreateX(CommonUniversal.CREATEX_FACTORY);
+
+    /**
+     * @dev Deploys and initialises a new contract via calling the `CREATE2` opcode and using the
+     * salt value `salt`, the creation bytecode `initCode`, the initialisation code `data`, the struct
+     * for the `payable` amounts `values`, the refund address `refundAddress`, and `msg.value` as inputs.
+     * In order to save deployment costs, we do not sanity check the `initCode` length. Note that if
+     * `values.constructorAmount` is non-zero, `initCode` must have a `payable` constructor.
+     * @param salt The 32-byte random value used to create the contract address.
+     * @param initCode The creation bytecode.
+     * @param data The initialisation code that is passed to the deployed contract.
+     * @param values The specific `payable` amounts for the deployment and initialisation call.
+     * @param refundAddress The 20-byte address where any excess ether is returned to.
+     * @return newContract The 20-byte address where the contract was deployed.
+     * @custom:security This function allows for reentrancy, however we refrain from adding
+     * a mutex lock to keep it as use-case agnostic as possible. Please ensure at the protocol
+     * level that potentially malicious reentrant calls do not affect your smart contract system.
+     */
+    function deployCreate2AndInit(
+        bytes32 salt,
+        bytes memory initCode,
+        bytes memory data,
+        ICreateX.Values memory values,
+        address refundAddress
+    ) internal returns (address newContract) {
+        newContract = CREATEX_FACTORY.deployCreate2AndInit(salt, initCode, data, values, refundAddress);
+    }
 
     /// @dev Deploys a new contract via employing the `CREATE3` pattern (i.e. without an initcode
     /// factor) and using the salt value `salt`, the creation bytecode `initCode`, and `msg.value`

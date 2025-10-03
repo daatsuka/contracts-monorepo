@@ -14,7 +14,7 @@ import {Accountant} from "src/Accountant.sol";
 import {RewardReceiver} from "src/RewardReceiver.sol";
 import {RewardVault, IStrategy} from "src/RewardVault.sol";
 import {ProtocolController} from "src/ProtocolController.sol";
-import {Create3} from "shared/src/create/Create3.sol";
+import {CreateX} from "shared/src/create/CreateX.sol";
 
 abstract contract BaseDeploy is Script {
     address public admin;
@@ -280,7 +280,7 @@ abstract contract BaseDeploy is Script {
     /// @return deployed The deployed contract address
     function _deployWithCreate3(string memory contractType, bytes memory bytecode) internal returns (address deployed) {
         bytes32 salt = _getSalt(contractType);
-        deployed = Create3.deployCreate3(salt, bytecode);
+        deployed = CreateX.deployCreate3(salt, bytecode);
     }
 
     /// @notice Computes the address where a contract will be deployed with CREATE3
@@ -288,6 +288,6 @@ abstract contract BaseDeploy is Script {
     /// @return The computed address
     function computeCreate3Address(string memory contractType) public view returns (address) {
         bytes32 salt = _getSalt(contractType);
-        return Create3.computeCreate3Address(salt);
+        return CreateX.computeCreate3Address(salt);
     }
 }

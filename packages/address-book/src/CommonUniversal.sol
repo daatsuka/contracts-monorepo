@@ -10,7 +10,7 @@ library CommonUniversal {
 
     // FACTORY
     address internal constant CREATE2_FACTORY = 0x0000000000FFe8B47B3e2130213B802212439497;
-    address internal constant CREATE3_FACTORY = 0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed;
+    address internal constant CREATEX_FACTORY = 0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed;
 
     // SAFE
     address internal constant SAFE_PROXY_FACTORY = 0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67;

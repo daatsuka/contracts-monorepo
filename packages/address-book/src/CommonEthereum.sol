@@ -13,7 +13,7 @@ library Common {
 
     // DEPLOYER
     address internal constant CREATE2_FACTORY = CommonUniversal.CREATE2_FACTORY;
-    address internal constant CREATE3_FACTORY = CommonUniversal.CREATE3_FACTORY;
+    address internal constant CREATE3_FACTORY = CommonUniversal.CREATEX_FACTORY;
 
     // SAFE
     address internal constant SAFE_PROXY_FACTORY = CommonUniversal.SAFE_PROXY_FACTORY;

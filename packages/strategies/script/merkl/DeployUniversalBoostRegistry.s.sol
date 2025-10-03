@@ -17,7 +17,7 @@ interface ICreate3Factory {
 ///      the same contract address across all supported networks.
 contract DeployUniversalBoostRegistry is Script {
     /// @notice CREATE3 factory address from the address book
-    address public constant CREATE3_FACTORY = CommonUniversal.CREATE3_FACTORY;
+    address public constant CREATE3_FACTORY = CommonUniversal.CREATEX_FACTORY;
 
     /// @notice Array of supported chains for deployment
     string[] public deploymentChains = ["mainnet", "arbitrum", "optimism", "base", "bnb"];

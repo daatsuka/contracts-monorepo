@@ -6,7 +6,7 @@ import {YieldnestOFTAdapter} from "src/integrations/yieldnest/YieldnestOFTAdapte
 import {YieldnestOFT} from "src/integrations/yieldnest/YieldnestOFT.sol";
 import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {LayerZeroEID} from "src/libraries/LayerZeroEID.sol";
-import {Create3} from "@shared/src/create/Create3.sol";
+import {CreateX} from "@shared/src/create/CreateX.sol";
 import {YieldnestAutocompoundedVault} from "src/integrations/yieldnest/YieldnestAutocompoundedVault.sol";
 
 /**
@@ -75,8 +75,12 @@ contract DeployYieldnestOmniTokenScript is Script {
 
         // Deploy the YieldnestAutocompoundedVault contract
         yieldnestVault = YieldnestAutocompoundedVault(
-            Create3.deployCreate3(
-                salt, abi.encodePacked(type(YieldnestAutocompoundedVault).creationCode, abi.encode(DAO.GOVERNANCE))
+            CreateX.deployCreate3(
+                salt,
+                abi.encodePacked(
+                    type(YieldnestAutocompoundedVault).creationCode,
+                    abi.encode(DAO.GOVERNANCE)
+                )
             )
         );
 
@@ -97,8 +101,12 @@ contract DeployYieldnestOmniTokenScript is Script {
         // Deploy the `YieldnestOFT` contract on the destination chain, set the governance address as the first delegate and
         //    the caller as the temporary owner of the contract
         yieldnestOFT = YieldnestOFT(
-            Create3.deployCreate3(
-                salt, abi.encodePacked(type(YieldnestOFT).creationCode, abi.encode(DAO.GOVERNANCE, msg.sender))
+            CreateX.deployCreate3(
+                salt,
+                abi.encodePacked(
+                    type(YieldnestOFT).creationCode,
+                    abi.encode(DAO.GOVERNANCE, msg.sender)
+                )
             )
         );
 
