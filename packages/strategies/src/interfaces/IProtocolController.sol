@@ -26,7 +26,10 @@ interface IProtocolController {
     function removeValidAllocationTarget(address _gauge, address _target) external;
     function isValidAllocationTarget(address _gauge, address _target) external view returns (bool);
 
+    function pause(bytes4 protocolId) external;
+    function unpause(bytes4 protocolId) external;
     function shutdown(address _gauge) external;
+    function unshutdown(address _gauge) external;
 
     function setPermissionSetter(address _setter, bool _allowed) external;
     function setPermission(address _contract, address _caller, bytes4 _selector, bool _allowed) external;

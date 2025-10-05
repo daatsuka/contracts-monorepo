@@ -50,7 +50,13 @@ contract MockRegistry is IProtocolController {
         return true;
     }
 
+    function pause(bytes4) external {}
+
+    function unpause(bytes4) external {}
+
     function shutdown(address) external {}
+
+    function unshutdown(address) external {}
 
     function isPaused(bytes4) external pure returns (bool) {
         return false;
