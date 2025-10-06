@@ -25,18 +25,18 @@ contract Strategy__harvest is StrategyBaseTest {
 
         /// 1. It correctly calls the _harvest function
         /// Since flushAmount is set in the _harvest function
-        assertEq(strategy.exposed_getFlushAmount(), 100);
+        assertEq(strategy.exposed_getFlushAmount(), 100, "Invalid flushAmount");
         /// 2. It correctly updates the feeSubjectAmount
-        assertEq(pendingRewards.feeSubjectAmount, 100);
+        assertEq(pendingRewards.feeSubjectAmount, 100, "Invalid feeSubjectAmount");
         /// 3. It correctly updates the totalAmount
-        assertEq(pendingRewards.totalAmount, 300);
+        assertEq(pendingRewards.totalAmount, 300, "Invalid totalAmount");
 
-        assertEq(rewardToken.balanceOf(address(locker)), 100);
-        assertEq(rewardToken.balanceOf(address(sidecar1)), 0);
-        assertEq(rewardToken.balanceOf(address(sidecar2)), 0);
+        assertEq(rewardToken.balanceOf(address(locker)), 100, "Invalid locker balance");
+        assertEq(rewardToken.balanceOf(address(sidecar1)), 0, "Invalid sidecar1 balance");
+        assertEq(rewardToken.balanceOf(address(sidecar2)), 0, "Invalid sidecar2 balance");
 
         /// 4. Since flush has not been called, and sidecars have no rewards, the accountant has no rewards.
-        assertEq(rewardToken.balanceOf(address(accountant)), 0);
+        assertEq(rewardToken.balanceOf(address(accountant)), 0, "Invalid accountant balance");
     }
 
     function test_harvestFromSidecars() public {

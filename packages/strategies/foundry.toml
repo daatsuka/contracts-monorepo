@@ -36,7 +36,7 @@ taiko = { key = "${ETHERSCAN_KEY}", chain = 167000 }
 
 [rpc_endpoints]
 sonic = "https://sonic.gateway.tenderly.co"
-taiko = "https://rpc.mainnet.taiko.xyz"
+taiko = "https://taiko-mainnet.gateway.tenderly.co"
 bnb = "https://bnb-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}"
 frax = "https://fraxtal.gateway.tenderly.co"
 sepolia = "https://sepolia.gateway.tenderly.co"
