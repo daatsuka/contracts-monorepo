@@ -1,0 +1,7 @@
+forge-std=node_modules/forge-std/
+@shared=node_modules/@stake-dao/shared/
+@openzeppelin/contracts=node_modules/@openzeppelin/contracts
+@interfaces=node_modules/@stake-dao/interfaces/src/interfaces
+@address-book=node_modules/@stake-dao/address-book/
+@strategies=node_modules/@stake-dao/strategies/
+@lockers=node_modules/@stake-dao/lockers/

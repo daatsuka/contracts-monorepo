@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
-import {IPermit2, ISignatureTransfer} from "@interfaces/IPermit2.sol";
+import {IPermit2, ISignatureTransfer} from "@shared/src/permit2/IPermit2.sol";
 import {Vm} from "forge-std/src/Vm.sol";
 import {Test} from "forge-std/src/Test.sol";
 

@@ -110,9 +110,8 @@ contract Depositor is DepositorBase, SafeModule {
 
     /// @notice Deposits Spectra locker NFTs and mints sdSPECTRA or sdSPECTRA-gauge tokens
     /// @param _tokenIds Array of token IDs to deposit
-    /// @param _stake If true, stakes sdToken in gauge; if false, sends to user
     /// @param _user Address to receive the sdToken
-    function deposit(uint256[] calldata _tokenIds, bool _stake, address _user) external {
+    function deposit(uint256[] calldata _tokenIds, address _user) external {
         if (_user == address(0)) revert ADDRESS_ZERO();
 
         uint256 _amount = _mergeLocks(_tokenIds);

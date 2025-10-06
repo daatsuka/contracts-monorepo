@@ -19,13 +19,13 @@ importers:
         version: 3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4)
       '@layerzerolabs/oapp-evm':
         specifier: ^0.3.2
-        version: 0.3.2(knduu2sgmgce3x5b2d67eqhwwm)
+        version: 0.3.2(7d2b0890f9e549e421d2f85e2d41cffa)
       '@layerzerolabs/oft-evm':
         specifier: ^3.1.4
-        version: 3.1.4(csvqxaeqjn4j53hs5u6gzqwdde)
+        version: 3.1.4(65eb1e2e699283b7f516ff32c9bdd1c7)
       '@layerzerolabs/solidity-examples':
         specifier: github:LayerZero-Labs/endpoint-v1-solidity-examples
-        version: https://codeload.github.com/LayerZero-Labs/endpoint-v1-solidity-examples/tar.gz/cdc93994911829b1348f6ac18000000a43432ef1(@ethersproject/hardware-wallets@5.8.0)(@nomiclabs/hardhat-ethers@2.2.3(ethers@5.8.0)(hardhat@2.24.0))(@nomiclabs/hardhat-etherscan@3.1.8(hardhat@2.24.0))(ethers@5.8.0)
+        version: https://codeload.github.com/LayerZero-Labs/endpoint-v1-solidity-examples/tar.gz/cdc93994911829b1348f6ac18000000a43432ef1(@ethersproject/hardware-wallets@5.8.0)(@nomiclabs/hardhat-ethers@2.2.3(ethers@6.15.0)(hardhat@2.24.0))(@nomiclabs/hardhat-etherscan@3.1.8(hardhat@2.24.0))(ethers@6.15.0)
       '@openzeppelin/contracts':
         specifier: 5.2.0
         version: 5.2.0
@@ -69,6 +69,30 @@ importers:
         specifier: ^5.0.5
         version: 5.1.0
 
+  packages/periphery:
+    devDependencies:
+      '@openzeppelin/contracts':
+        specifier: 5.2.0
+        version: 5.2.0
+      '@stake-dao/address-book':
+        specifier: workspace:*
+        version: link:../address-book
+      '@stake-dao/interfaces':
+        specifier: workspace:*
+        version: link:../interfaces
+      '@stake-dao/lockers-contracts':
+        specifier: workspace:*
+        version: link:../lockers
+      '@stake-dao/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@stake-dao/strategies':
+        specifier: workspace:*
+        version: link:../strategies
+      forge-std:
+        specifier: github:foundry-rs/forge-std#v1.9.5
+        version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66
+
   packages/shared:
     dependencies:
       '@openzeppelin/contracts':
@@ -94,10 +118,10 @@ importers:
         version: 3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4)
       '@layerzerolabs/oapp-evm':
         specifier: ^0.3.2
-        version: 0.3.2(72tihvdcp3vcoi3twlvkuwfgtm)
+        version: 0.3.2(7d2b0890f9e549e421d2f85e2d41cffa)
       '@layerzerolabs/oft-evm':
         specifier: ^3.1.4
-        version: 3.1.4(uidq6dxbui72tyk7kf45lqxexe)
+        version: 3.1.4(65eb1e2e699283b7f516ff32c9bdd1c7)
       '@openzeppelin/contracts':
         specifier: 5.2.0
         version: 5.2.0
@@ -2433,17 +2457,6 @@ snapshots:
 
   '@bytecodealliance/preview2-shim@0.17.0': {}
 
-  '@chainlink/contracts-ccip@0.7.6(ethers@5.8.0)':
-    dependencies:
-      '@eth-optimism/contracts': 0.5.40(ethers@5.8.0)
-      '@openzeppelin/contracts': 4.3.3
-      '@openzeppelin/contracts-upgradeable-4.7.3': '@openzeppelin/contracts-upgradeable@4.7.3'
-      '@openzeppelin/contracts-v0.7': '@openzeppelin/contracts@3.4.2'
-    transitivePeerDependencies:
-      - bufferutil
-      - ethers
-      - utf-8-validate
-
   '@chainlink/contracts-ccip@0.7.6(ethers@6.15.0)':
     dependencies:
       '@eth-optimism/contracts': 0.5.40(ethers@6.15.0)
@@ -2485,16 +2498,6 @@ snapshots:
       '@ethersproject/abstract-provider': 5.8.0
       '@ethersproject/abstract-signer': 5.8.0
       ethers: 6.15.0
-    transitivePeerDependencies:
-      - bufferutil
-      - utf-8-validate
-
-  '@eth-optimism/contracts@0.6.0(ethers@5.8.0)':
-    dependencies:
-      '@eth-optimism/core-utils': 0.12.0
-      '@ethersproject/abstract-provider': 5.8.0
-      '@ethersproject/abstract-signer': 5.8.0
-      ethers: 5.8.0
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -2807,18 +2810,6 @@ snapshots:
 
   '@fastify/busboy@2.1.1': {}
 
-  '@layerzerolabs/lz-evm-messagelib-v2@3.0.99(@axelar-network/axelar-gmp-sdk-solidity@5.10.0)(@chainlink/contracts-ccip@0.7.6(ethers@5.8.0))(@eth-optimism/contracts@0.6.0(ethers@5.8.0))(@layerzerolabs/lz-evm-protocol-v2@3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4))(@layerzerolabs/lz-evm-v1-0.7@3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0)))(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4)':
-    dependencies:
-      '@axelar-network/axelar-gmp-sdk-solidity': 5.10.0
-      '@chainlink/contracts-ccip': 0.7.6(ethers@5.8.0)
-      '@eth-optimism/contracts': 0.6.0(ethers@5.8.0)
-      '@layerzerolabs/lz-evm-protocol-v2': 3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4)
-      '@layerzerolabs/lz-evm-v1-0.7': 3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))
-      '@openzeppelin/contracts': 5.2.0
-      '@openzeppelin/contracts-upgradeable': 5.3.0(@openzeppelin/contracts@5.2.0)
-      hardhat-deploy: 0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0)
-      solidity-bytes-utils: 0.8.4
-
   '@layerzerolabs/lz-evm-messagelib-v2@3.0.99(@axelar-network/axelar-gmp-sdk-solidity@5.10.0)(@chainlink/contracts-ccip@0.7.6(ethers@6.15.0))(@eth-optimism/contracts@0.6.0(ethers@6.15.0))(@layerzerolabs/lz-evm-protocol-v2@3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4))(@layerzerolabs/lz-evm-v1-0.7@3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0)))(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4)':
     dependencies:
       '@axelar-network/axelar-gmp-sdk-solidity': 5.10.0
@@ -2849,7 +2840,7 @@ snapshots:
       '@openzeppelin/contracts-upgradeable': 5.3.0(@openzeppelin/contracts@5.2.0)
       hardhat-deploy: 0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0)
 
-  '@layerzerolabs/oapp-evm@0.3.2(72tihvdcp3vcoi3twlvkuwfgtm)':
+  '@layerzerolabs/oapp-evm@0.3.2(7d2b0890f9e549e421d2f85e2d41cffa)':
     dependencies:
       '@layerzerolabs/lz-evm-messagelib-v2': 3.0.99(@axelar-network/axelar-gmp-sdk-solidity@5.10.0)(@chainlink/contracts-ccip@0.7.6(ethers@6.15.0))(@eth-optimism/contracts@0.6.0(ethers@6.15.0))(@layerzerolabs/lz-evm-protocol-v2@3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4))(@layerzerolabs/lz-evm-v1-0.7@3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0)))(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4)
       '@layerzerolabs/lz-evm-protocol-v2': 3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4)
@@ -2861,49 +2852,28 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@layerzerolabs/oapp-evm@0.3.2(knduu2sgmgce3x5b2d67eqhwwm)':
-    dependencies:
-      '@layerzerolabs/lz-evm-messagelib-v2': 3.0.99(@axelar-network/axelar-gmp-sdk-solidity@5.10.0)(@chainlink/contracts-ccip@0.7.6(ethers@5.8.0))(@eth-optimism/contracts@0.6.0(ethers@5.8.0))(@layerzerolabs/lz-evm-protocol-v2@3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4))(@layerzerolabs/lz-evm-v1-0.7@3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0)))(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4)
-      '@layerzerolabs/lz-evm-protocol-v2': 3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4)
-      '@layerzerolabs/lz-evm-v1-0.7': 3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))
-      '@openzeppelin/contracts': 5.2.0
-      '@openzeppelin/contracts-upgradeable': 5.3.0(@openzeppelin/contracts@5.2.0)
-      ethers: 5.8.0
-    transitivePeerDependencies:
-      - bufferutil
-      - utf-8-validate
-
-  '@layerzerolabs/oft-evm@3.1.4(csvqxaeqjn4j53hs5u6gzqwdde)':
-    dependencies:
-      '@layerzerolabs/lz-evm-messagelib-v2': 3.0.99(@axelar-network/axelar-gmp-sdk-solidity@5.10.0)(@chainlink/contracts-ccip@0.7.6(ethers@5.8.0))(@eth-optimism/contracts@0.6.0(ethers@5.8.0))(@layerzerolabs/lz-evm-protocol-v2@3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4))(@layerzerolabs/lz-evm-v1-0.7@3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0)))(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4)
-      '@layerzerolabs/lz-evm-protocol-v2': 3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4)
-      '@layerzerolabs/lz-evm-v1-0.7': 3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))
-      '@layerzerolabs/oapp-evm': 0.3.2(knduu2sgmgce3x5b2d67eqhwwm)
-      '@openzeppelin/contracts': 5.2.0
-      '@openzeppelin/contracts-upgradeable': 5.3.0(@openzeppelin/contracts@5.2.0)
-
-  '@layerzerolabs/oft-evm@3.1.4(uidq6dxbui72tyk7kf45lqxexe)':
+  '@layerzerolabs/oft-evm@3.1.4(65eb1e2e699283b7f516ff32c9bdd1c7)':
     dependencies:
       '@layerzerolabs/lz-evm-messagelib-v2': 3.0.99(@axelar-network/axelar-gmp-sdk-solidity@5.10.0)(@chainlink/contracts-ccip@0.7.6(ethers@6.15.0))(@eth-optimism/contracts@0.6.0(ethers@6.15.0))(@layerzerolabs/lz-evm-protocol-v2@3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4))(@layerzerolabs/lz-evm-v1-0.7@3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0)))(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4)
       '@layerzerolabs/lz-evm-protocol-v2': 3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))(solidity-bytes-utils@0.8.4)
       '@layerzerolabs/lz-evm-v1-0.7': 3.0.99(@openzeppelin/contracts-upgradeable@5.3.0(@openzeppelin/contracts@5.2.0))(@openzeppelin/contracts@5.2.0)(hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0))
-      '@layerzerolabs/oapp-evm': 0.3.2(72tihvdcp3vcoi3twlvkuwfgtm)
+      '@layerzerolabs/oapp-evm': 0.3.2(7d2b0890f9e549e421d2f85e2d41cffa)
       '@openzeppelin/contracts': 5.2.0
       '@openzeppelin/contracts-upgradeable': 5.3.0(@openzeppelin/contracts@5.2.0)
 
-  '@layerzerolabs/solidity-examples@https://codeload.github.com/LayerZero-Labs/endpoint-v1-solidity-examples/tar.gz/cdc93994911829b1348f6ac18000000a43432ef1(@ethersproject/hardware-wallets@5.8.0)(@nomiclabs/hardhat-ethers@2.2.3(ethers@5.8.0)(hardhat@2.24.0))(@nomiclabs/hardhat-etherscan@3.1.8(hardhat@2.24.0))(ethers@5.8.0)':
+  '@layerzerolabs/solidity-examples@https://codeload.github.com/LayerZero-Labs/endpoint-v1-solidity-examples/tar.gz/cdc93994911829b1348f6ac18000000a43432ef1(@ethersproject/hardware-wallets@5.8.0)(@nomiclabs/hardhat-ethers@2.2.3(ethers@6.15.0)(hardhat@2.24.0))(@nomiclabs/hardhat-etherscan@3.1.8(hardhat@2.24.0))(ethers@6.15.0)':
     dependencies:
       '@layerzerolabs/lz-evm-sdk-v1-0.7': 1.5.16
       '@openzeppelin-3/contracts': '@openzeppelin/contracts@3.4.2'
       '@openzeppelin/contracts': 4.9.0
       '@openzeppelin/contracts-upgradeable': 4.9.6
-      '@openzeppelin/hardhat-upgrades': 1.28.0(@nomiclabs/hardhat-ethers@2.2.3(ethers@5.8.0)(hardhat@2.24.0))(@nomiclabs/hardhat-etherscan@3.1.8(hardhat@2.24.0))(ethers@5.8.0)(hardhat@2.24.0)
+      '@openzeppelin/hardhat-upgrades': 1.28.0(@nomiclabs/hardhat-ethers@2.2.3(ethers@6.15.0)(hardhat@2.24.0))(@nomiclabs/hardhat-etherscan@3.1.8(hardhat@2.24.0))(ethers@6.15.0)(hardhat@2.24.0)
       dotenv: 10.0.0
       erc721a: 4.3.0
       hardhat: 2.24.0
       hardhat-contract-sizer: 2.10.0(hardhat@2.24.0)
       hardhat-deploy: 0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0)
-      hardhat-deploy-ethers: 0.3.0-beta.13(ethers@5.8.0)(hardhat@2.24.0)
+      hardhat-deploy-ethers: 0.3.0-beta.13(ethers@6.15.0)(hardhat@2.24.0)
       hardhat-gas-reporter: 1.0.10(hardhat@2.24.0)
     transitivePeerDependencies:
       - '@codechecks/client'
@@ -3064,9 +3034,9 @@ snapshots:
       '@nomicfoundation/solidity-analyzer-linux-x64-musl': 0.1.2
       '@nomicfoundation/solidity-analyzer-win32-x64-msvc': 0.1.2
 
-  '@nomiclabs/hardhat-ethers@2.2.3(ethers@5.8.0)(hardhat@2.24.0)':
+  '@nomiclabs/hardhat-ethers@2.2.3(ethers@6.15.0)(hardhat@2.24.0)':
     dependencies:
-      ethers: 5.8.0
+      ethers: 6.15.0
       hardhat: 2.24.0
 
   '@nomiclabs/hardhat-etherscan@3.1.8(hardhat@2.24.0)':
@@ -3124,16 +3094,16 @@ snapshots:
       - debug
       - encoding
 
-  '@openzeppelin/hardhat-upgrades@1.28.0(@nomiclabs/hardhat-ethers@2.2.3(ethers@5.8.0)(hardhat@2.24.0))(@nomiclabs/hardhat-etherscan@3.1.8(hardhat@2.24.0))(ethers@5.8.0)(hardhat@2.24.0)':
+  '@openzeppelin/hardhat-upgrades@1.28.0(@nomiclabs/hardhat-ethers@2.2.3(ethers@6.15.0)(hardhat@2.24.0))(@nomiclabs/hardhat-etherscan@3.1.8(hardhat@2.24.0))(ethers@6.15.0)(hardhat@2.24.0)':
     dependencies:
-      '@nomiclabs/hardhat-ethers': 2.2.3(ethers@5.8.0)(hardhat@2.24.0)
+      '@nomiclabs/hardhat-ethers': 2.2.3(ethers@6.15.0)(hardhat@2.24.0)
       '@nomiclabs/hardhat-etherscan': 3.1.8(hardhat@2.24.0)
       '@openzeppelin/defender-base-client': 1.54.6(debug@4.4.1)
       '@openzeppelin/platform-deploy-client': 0.8.0(debug@4.4.1)
       '@openzeppelin/upgrades-core': 1.44.1
       chalk: 4.1.2
       debug: 4.4.1(supports-color@8.1.1)
-      ethers: 5.8.0
+      ethers: 6.15.0
       hardhat: 2.24.0
       proper-lockfile: 4.1.2
     transitivePeerDependencies:
@@ -4148,9 +4118,9 @@ snapshots:
       hardhat: 2.24.0
       strip-ansi: 6.0.1
 
-  hardhat-deploy-ethers@0.3.0-beta.13(ethers@5.8.0)(hardhat@2.24.0):
+  hardhat-deploy-ethers@0.3.0-beta.13(ethers@6.15.0)(hardhat@2.24.0):
     dependencies:
-      ethers: 5.8.0
+      ethers: 6.15.0
       hardhat: 2.24.0
 
   hardhat-deploy@0.10.6(@ethersproject/hardware-wallets@5.8.0)(hardhat@2.24.0):

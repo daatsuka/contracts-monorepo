@@ -1,0 +1,24 @@
+# Compiler files
+cache/
+out/
+
+# Ignores development broadcast logs
+!/broadcast
+
+# Docs
+docs/
+
+# Dotenv file
+.env
+
+.vscode/
+node_modules/
+.env
+.env.local
+cache/
+out/
+broadcast/
+.DS_Store
+temp/
+.local/
+.cursor/
