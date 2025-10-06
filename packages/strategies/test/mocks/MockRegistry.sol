@@ -5,6 +5,9 @@ import {IProtocolController} from "src/interfaces/IProtocolController.sol";
 
 contract MockRegistry is IProtocolController {
     bool private _isAllowed;
+
+    address private _locker;
+    address private _gateway;
     address private _vault;
     address private _strategy;
     address private _allocator;
@@ -26,6 +29,14 @@ contract MockRegistry is IProtocolController {
 
     function isFullyWithdrawn(address) external view returns (bool) {
         return _isFullyWithdrawn;
+    }
+
+    function locker(bytes4) external view returns (address) {
+        return _locker;
+    }
+
+    function gateway(bytes4) external view returns (address) {
+        return _gateway;
     }
 
     function setPermissionSetter(address, bool) external {}
@@ -128,5 +139,13 @@ contract MockRegistry is IProtocolController {
 
     function setAccountant(address accountant_) external {
         _accountant = accountant_;
+    }
+
+    function setLocker(address locker_) external {
+        _locker = locker_;
+    }
+
+    function setGateway(address gateway_) external {
+        _gateway = gateway_;
     }
 }

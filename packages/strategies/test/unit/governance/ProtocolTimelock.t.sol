@@ -45,7 +45,7 @@ contract ProtocolTimelockTest is Test {
 
     function setUp() public {
         vm.startPrank(admin);
-        
+
         protocolController = new ProtocolController(admin);
 
         address[] memory proposers = new address[](1);
@@ -54,14 +54,15 @@ contract ProtocolTimelockTest is Test {
         address[] memory executors = new address[](1);
         executors[0] = executor;
 
+        // Transfer ownership to the future timelock address before deploying the timelock
+        // Calculate the timelock address that will be deployed next
+        address predictedTimelockAddress = vm.computeCreateAddress(admin, vm.getNonce(admin));
+        protocolController.transferOwnership(predictedTimelockAddress);
+
+        // Deploy timelock - it will accept ownership in the constructor
         timelock = new ProtocolTimelock(MIN_DELAY, proposers, executors, admin, address(protocolController));
 
-        protocolController.transferOwnership(address(timelock));
-        
         vm.stopPrank();
-        
-        vm.prank(address(timelock));
-        protocolController.acceptOwnership();
     }
 
     function test_Deployment() public view {
@@ -123,6 +124,11 @@ contract ProtocolTimelockTest is Test {
         timelock.addGuardian(guardian2);
         vm.stopPrank();
 
+        // Set locker for the protocol
+        address mockLocker = makeAddr("mockLocker");
+        vm.prank(address(timelock));
+        protocolController.setLocker(PROTOCOL_ID, mockLocker);
+
         assertTrue(timelock.isGuardian(guardian1));
         assertTrue(timelock.isGuardian(guardian2));
 
@@ -159,12 +165,28 @@ contract ProtocolTimelockTest is Test {
         vm.prank(admin);
         timelock.addGuardian(guardian1);
 
+        // Set locker for the protocol
+        address mockLocker = makeAddr("mockLocker");
+        vm.prank(address(timelock));
+        protocolController.setLocker(PROTOCOL_ID, mockLocker);
+
         assertFalse(protocolController.isPaused(PROTOCOL_ID));
 
         vm.prank(guardian1);
         timelock.pause(PROTOCOL_ID);
 
         assertTrue(protocolController.isPaused(PROTOCOL_ID));
+    }
+
+    function test_Pause_RevertWhen_WrongProtocolId() public {
+        vm.prank(admin);
+        timelock.addGuardian(guardian1);
+
+        bytes4 nonExistentProtocol = bytes4(keccak256("NON_EXISTENT"));
+
+        vm.expectRevert(abi.encodeWithSelector(ProtocolTimelock.WrongProtocolId.selector));
+        vm.prank(guardian1);
+        timelock.pause(nonExistentProtocol);
     }
 
     function test_Pause_RevertWhen_NotGuardian() public {
@@ -181,6 +203,11 @@ contract ProtocolTimelockTest is Test {
     function test_Unpause() public {
         vm.prank(admin);
         timelock.addGuardian(guardian1);
+
+        // Set locker for the protocol
+        address mockLocker = makeAddr("mockLocker");
+        vm.prank(address(timelock));
+        protocolController.setLocker(PROTOCOL_ID, mockLocker);
 
         vm.prank(guardian1);
         timelock.pause(PROTOCOL_ID);
@@ -307,6 +334,11 @@ contract ProtocolTimelockTest is Test {
     function test_GuardianCanCallAllEmergencyFunctions() public {
         vm.prank(admin);
         timelock.addGuardian(guardian1);
+
+        // Set locker for the protocol
+        address mockLocker = makeAddr("mockLocker");
+        vm.prank(address(timelock));
+        protocolController.setLocker(PROTOCOL_ID, mockLocker);
 
         vm.prank(guardian1);
         timelock.pause(PROTOCOL_ID);
@@ -511,6 +543,11 @@ contract ProtocolTimelockTest is Test {
     function test_GuardianCanPauseImmediatelyWhileGovernanceWaits() public {
         vm.prank(admin);
         timelock.addGuardian(guardian1);
+
+        // Set locker for the protocol
+        address mockLocker = makeAddr("mockLocker");
+        vm.prank(address(timelock));
+        protocolController.setLocker(PROTOCOL_ID, mockLocker);
 
         address newFeeReceiver = makeAddr("newFeeReceiver");
 

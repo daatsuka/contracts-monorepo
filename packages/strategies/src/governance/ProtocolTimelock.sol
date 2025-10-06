@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
+import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {TimelockController} from "@openzeppelin/contracts/governance/TimelockController.sol";
 import {IProtocolController} from "src/interfaces/IProtocolController.sol";
 
@@ -53,21 +54,15 @@ contract ProtocolTimelock is TimelockController {
     /// @param  guardian The address revoked from guardian role.
     event GuardianRemoved(address indexed guardian);
 
-    /// @notice Emitted when a guardian executes an emergency pause or unpause action.
-    /// @param  protocolId The protocol identifier that was paused or unpaused.
-    /// @param  action The action performed ("pause" or "unpause").
-    event EmergencyActionExecuted(bytes4 indexed protocolId, string action);
-
-    /// @notice Emitted when a guardian executes an emergency shutdown or unshutdown action.
-    /// @param  gauge The gauge address that was shutdown or unshutdown.
-    event EmergencyShutdownExecuted(address indexed gauge);
-
     //////////////////////////////////////////////////////
     // --- ERRORS
     //////////////////////////////////////////////////////
 
     /// @notice Thrown when a zero address is provided where a valid address is required.
     error ZeroAddress();
+
+    /// @notice Thrown when a wrong protocol ID is provided.
+    error WrongProtocolId();
 
     //////////////////////////////////////////////////////
     // --- CONSTRUCTOR
@@ -87,8 +82,14 @@ contract ProtocolTimelock is TimelockController {
         address admin,
         address _protocolController
     ) TimelockController(minDelay, proposers, executors, admin) {
+        require(admin != address(0), ZeroAddress());
         require(_protocolController != address(0), ZeroAddress());
+
         protocolController = IProtocolController(_protocolController);
+
+        /// Accept ownership of the protocol controller.
+        /// Require to transfer ownership of the protocol controller to the timelock before deploying the timelock.
+        Ownable2Step(address(protocolController)).acceptOwnership();
     }
 
     //////////////////////////////////////////////////////
@@ -125,8 +126,9 @@ contract ProtocolTimelock is TimelockController {
     ///         Withdrawals remain functional during pause to protect user funds.
     ///         Directly calls ProtocolController.pause(protocolId).
     function pause(bytes4 protocolId) external onlyRole(GUARDIAN_ROLE) {
+        require(protocolController.locker(protocolId) != address(0), WrongProtocolId());
+
         protocolController.pause(protocolId);
-        emit EmergencyActionExecuted(protocolId, "pause");
     }
 
     /// @notice Immediately unpauses deposits for a specific protocol.
@@ -135,8 +137,9 @@ contract ProtocolTimelock is TimelockController {
     ///         This function bypasses the timelock delay for emergency response.
     ///         Directly calls ProtocolController.unpause(protocolId).
     function unpause(bytes4 protocolId) external onlyRole(GUARDIAN_ROLE) {
+        require(protocolController.locker(protocolId) != address(0), WrongProtocolId());
+
         protocolController.unpause(protocolId);
-        emit EmergencyActionExecuted(protocolId, "unpause");
     }
 
     /// @notice Immediately shuts down a specific gauge, preventing new deposits and withdrawing all funds.
@@ -149,7 +152,6 @@ contract ProtocolTimelock is TimelockController {
     function shutdown(address gauge) external onlyRole(GUARDIAN_ROLE) {
         require(gauge != address(0), ZeroAddress());
         protocolController.shutdown(gauge);
-        emit EmergencyShutdownExecuted(gauge);
     }
 
     /// @notice Immediately resumes a previously shutdown gauge.
@@ -162,7 +164,6 @@ contract ProtocolTimelock is TimelockController {
     function unshutdown(address gauge) external onlyRole(GUARDIAN_ROLE) {
         require(gauge != address(0), ZeroAddress());
         protocolController.unshutdown(gauge);
-        emit EmergencyShutdownExecuted(gauge);
     }
 
     //////////////////////////////////////////////////////

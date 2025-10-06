@@ -10,6 +10,8 @@ interface IProtocolController {
     function permissionSetters(address) external view returns (bool);
     function isRegistrar(address) external view returns (bool);
 
+    function locker(bytes4 protocolId) external view returns (address);
+    function gateway(bytes4 protocolId) external view returns (address);
     function strategy(bytes4 protocolId) external view returns (address);
     function allocator(bytes4 protocolId) external view returns (address);
     function accountant(bytes4 protocolId) external view returns (address);
