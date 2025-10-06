@@ -157,17 +157,12 @@ abstract contract DepositorBase is IDepositorBase {
         deposit(tokenBalance, _user);
     }
 
-    /// @notice Deposit tokens, and receive sdToken or sdTokenGauge in return.
+    /// @notice Deposit tokens, and receive sdToken in return.
     /// @param _amount Amount of tokens to deposit.
     /// @param _user Address of the user to receive the sdToken.
     /// @custom:reverts DEPOSITOR_DISABLED if the contract is not active.
     /// @custom:reverts AMOUNT_ZERO if the amount is zero.
     /// @custom:reverts ADDRESS_ZERO if the user address is zero.
-    /// @dev If the lock is true, the tokens are directly sent to the locker and increase the lock amount as veToken.
-    /// If the lock is false, the tokens are sent to this contract until someone locks them. A small percent of the deposit
-    /// is used to incentivize users to lock the tokens.
-    /// If the stake is true, the sdToken is staked in the gauge that distributes rewards. If the stake is false, the sdToken
-    /// is sent to the user.
     function deposit(uint256 _amount, address _user) public onlyActive {
         if (_amount == 0) revert AMOUNT_ZERO();
         if (_user == address(0)) revert ADDRESS_ZERO();

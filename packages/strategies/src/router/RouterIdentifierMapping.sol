@@ -8,4 +8,5 @@ library RouterIdentifierMapping {
     uint8 internal constant MIGRATION_STAKE_DAO_V1 = 0x03;
     uint8 internal constant MIGRATION_CURVE = 0x04;
     uint8 internal constant MIGRATION_YEARN = 0x05;
+    uint8 internal constant SD_TOKEN = 0x06;
 }
