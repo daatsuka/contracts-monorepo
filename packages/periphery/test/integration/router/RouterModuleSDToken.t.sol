@@ -46,11 +46,7 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter {
         // Construct the data to call the deposit router module
         bytes memory dataModule = bytes.concat(
             bytes1(RouterIdentifierMapping.SD_TOKEN),
-            abi.encodeWithSelector(
-                bytes4(keccak256("deposit(address,uint256)")),
-                CurveLocker.DEPOSITOR,
-                amount
-            )
+            abi.encodeWithSelector(bytes4(keccak256("deposit(address,uint256)")), CurveLocker.DEPOSITOR, amount)
         );
         bytes[] memory calls = new bytes[](1);
         calls[0] = dataModule;
@@ -80,11 +76,7 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter {
         // Construct the data to call the deposit router module
         bytes memory dataModule = bytes.concat(
             bytes1(RouterIdentifierMapping.SD_TOKEN),
-            abi.encodeWithSelector(
-                bytes4(keccak256("deposit(address,uint256)")),
-                CurveLocker.DEPOSITOR,
-                amount
-            )
+            abi.encodeWithSelector(bytes4(keccak256("deposit(address,uint256)")), CurveLocker.DEPOSITOR, amount)
         );
         bytes[] memory calls = new bytes[](1);
         calls[0] = dataModule;

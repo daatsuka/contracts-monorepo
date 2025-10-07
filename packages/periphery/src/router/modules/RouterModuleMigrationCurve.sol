@@ -23,17 +23,10 @@ contract RouterModuleMigrationCurve is IRouterModule {
     /// @param shares The number of shares to migrate
     function migrate(address from, address to, uint256 shares) external {
         address asset = IERC4626(to).asset();
-        require(
-            ILiquidityGauge(from).lp_token() == asset,
-            VaultNotCompatible()
-        );
+        require(ILiquidityGauge(from).lp_token() == asset, VaultNotCompatible());
 
         // Transfer the token of the user to the router contract
-        ILiquidityGauge(from).safeTransferFrom(
-            msg.sender,
-            address(this),
-            shares
-        );
+        ILiquidityGauge(from).safeTransferFrom(msg.sender, address(this), shares);
 
         _migrate(from, to, asset, shares);
     }
@@ -54,29 +47,14 @@ contract RouterModuleMigrationCurve is IRouterModule {
         bytes calldata signature
     ) external {
         address asset = IERC4626(to).asset();
-        require(
-            ILiquidityGauge(from).lp_token() == asset,
-            VaultNotCompatible()
-        );
+        require(ILiquidityGauge(from).lp_token() == asset, VaultNotCompatible());
 
-        IERC20(from).permitTransferFrom(
-            msg.sender,
-            address(this),
-            shares,
-            nonce,
-            deadline,
-            signature
-        );
+        IERC20(from).permitTransferFrom(msg.sender, address(this), shares, nonce, deadline, signature);
 
         _migrate(from, to, asset, shares);
     }
 
-    function _migrate(
-        address from,
-        address to,
-        address asset,
-        uint256 shares
-    ) internal {
+    function _migrate(address from, address to, address asset, uint256 shares) internal {
         // Withdraw the tokens in the old vault
         ILiquidityGauge(from).withdraw(shares);
 

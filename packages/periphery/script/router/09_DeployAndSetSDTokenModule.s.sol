@@ -8,10 +8,7 @@ import {RouterModuleSDToken} from "src/router/modules/RouterModuleSDToken.sol";
 
 contract DeployAndSetSDTokenModule is Script {
     function _run(address router) internal {
-        Router(router).setModule(
-            RouterIdentifierMapping.SD_TOKEN,
-            address(new RouterModuleSDToken())
-        );
+        Router(router).setModule(RouterIdentifierMapping.SD_TOKEN, address(new RouterModuleSDToken()));
     }
 
     /// @notice Deploy the RouterModuleSDToken contract and set it in the Router

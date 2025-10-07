@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {Script} from "forge-std/src/Script.sol";
 import {console} from "forge-std/src/console.sol";
 import {IRewardVault} from "src/interfaces/IRewardVault.sol";
-import {MarketParams, Id, IMorphoBase} from "shared/src/morpho/IMorpho.sol";
+import {MarketParams, Id, IMorphoBase} from "@shared/src/interfaces/IMorpho.sol";
 import {IOracle} from "src/interfaces/IOracle.sol";
 import {IStrategyWrapper} from "src/interfaces/IStrategyWrapper.sol";
 import {IChainlinkFeed} from "src/interfaces/IChainlinkFeed.sol";

@@ -8,10 +8,7 @@ import {RouterModuleMigrationCurve} from "src/router/modules/RouterModuleMigrati
 
 contract DeployAndSetMigrationCurveModule is Script {
     function _run(address router) internal {
-        Router(router).setModule(
-            RouterIdentifierMapping.MIGRATION_CURVE,
-            address(new RouterModuleMigrationCurve())
-        );
+        Router(router).setModule(RouterIdentifierMapping.MIGRATION_CURVE, address(new RouterModuleMigrationCurve()));
     }
 
     /// @notice Deploy the RouterModuleMigrationCurve contract and set it in the Router

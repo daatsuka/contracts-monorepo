@@ -8,10 +8,7 @@ import {RouterModuleWithdraw} from "src/router/modules/RouterModuleWithdraw.sol"
 
 contract DeployAndSetWithdrawModule is Script {
     function _run(address router) internal {
-        Router(router).setModule(
-            RouterIdentifierMapping.WITHDRAW,
-            address(new RouterModuleWithdraw())
-        );
+        Router(router).setModule(RouterIdentifierMapping.WITHDRAW, address(new RouterModuleWithdraw()));
     }
 
     /// @notice Deploy the RouterModuleWithdraw contract and set it in the Router

@@ -15,6 +15,9 @@ install:
 	rm -rf node_modules
 	pnpm i
 
+compile:
+	@forge compile
+
 test:
 	@forge test --show-progress
 
@@ -48,7 +51,6 @@ test-%:
 		echo "Test file not found: $$script_path"; \
 		exit 1; \
 	fi
-
 
 lint:
 	@forge fmt --check && npx solhint "src/**/*.sol"

@@ -31,11 +31,7 @@ contract RouterModuleMigrationStakeDAOV1 is IRouterModule {
         require(IVault(from).token() == asset, VaultNotCompatible());
 
         // Transfer user's gauge token to the router contract
-        IERC20(IVault(from).liquidityGauge()).safeTransferFrom(
-            msg.sender,
-            address(this),
-            shares
-        );
+        IERC20(IVault(from).liquidityGauge()).safeTransferFrom(msg.sender, address(this), shares);
 
         _migrate(from, to, asset, shares);
     }
@@ -58,24 +54,13 @@ contract RouterModuleMigrationStakeDAOV1 is IRouterModule {
         address asset = IERC4626(to).asset();
         require(IVault(from).token() == asset, VaultNotCompatible());
 
-        IERC20(IVault(from).liquidityGauge()).permitTransferFrom(
-            msg.sender,
-            address(this),
-            shares,
-            nonce,
-            deadline,
-            signature
-        );
+        IERC20(IVault(from).liquidityGauge())
+            .permitTransferFrom(msg.sender, address(this), shares, nonce, deadline, signature);
 
         _migrate(from, to, asset, shares);
     }
 
-    function _migrate(
-        address from,
-        address to,
-        address asset,
-        uint256 shares
-    ) internal {
+    function _migrate(address from, address to, address asset, uint256 shares) internal {
         // Withdraw the shares from the old vault
         IVault(from).withdraw(shares);
 

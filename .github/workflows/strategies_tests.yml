@@ -17,7 +17,7 @@ on:
   pull_request:
     paths:
       - "packages/strategies/**"
-      - ".github/workflows/strategies_unit-tests.yml" # this file
+      - ".github/workflows/strategies_tests.yml" # this file
       - "packages/address-book/**" # dependency
       - "packages/interfaces/**" # dependency
     branches:

@@ -18,12 +18,7 @@ contract Router__setModule is RouterBaseTest {
         vm.label(caller, "caller");
 
         // expect the OwnableUnauthorizedAccount error to be reverted
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                Ownable.OwnableUnauthorizedAccount.selector,
-                caller
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, caller));
 
         // prank the caller and set the module
         vm.prank(caller);
@@ -35,9 +30,7 @@ contract Router__setModule is RouterBaseTest {
 
         // calculate the expected location of the module
         bytes32 buffer = router.getStorageBuffer();
-        bytes32 expectedLocation = bytes32(
-            uint256(buffer) + uint256(identifier)
-        );
+        bytes32 expectedLocation = bytes32(uint256(buffer) + uint256(identifier));
 
         // set the module
         _prankOwner();
@@ -48,19 +41,12 @@ contract Router__setModule is RouterBaseTest {
         assertEq(storageSlotValue, bytes32(uint256(uint160(address(module)))));
     }
 
-    function test_EmitsAModuleSetEvent(
-        uint8 identifier,
-        string memory moduleName
-    ) external {
+    function test_EmitsAModuleSetEvent(uint8 identifier, string memory moduleName) external {
         // it emits a ModuleSet event
         vm.assume(bytes(moduleName).length != 0);
 
         // mock the module name to the fuzzed value
-        vm.mockCall(
-            address(module),
-            abi.encodeWithSelector(IRouterModule.name.selector),
-            abi.encode(moduleName)
-        );
+        vm.mockCall(address(module), abi.encodeWithSelector(IRouterModule.name.selector), abi.encode(moduleName));
 
         // expect the ModuleSet event to be emitted
         vm.expectEmit(true, true, true, true);

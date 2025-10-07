@@ -30,8 +30,7 @@ contract Router is IRouter, Ownable {
     ///      string "STAKEDAO.STAKING.V2.ROUTER.V1", meaning the modules will be
     ///      stored starting at slot `0x5fb198ff3ff065a7e746cc70c28b38b1f3eeaf1a559ede71c28b60a0759b061b`.
     ///      This is a gas cost optimization made possible due to the simplicity of the storage layout.
-    bytes32 internal constant $buffer =
-        keccak256("STAKEDAO.STAKING.V2.ROUTER.V1");
+    bytes32 internal constant $buffer = keccak256("STAKEDAO.STAKING.V2.ROUTER.V1");
     string public constant version = "1.0.0";
 
     ///////////////////////////////////////////////////////////////
@@ -100,10 +99,7 @@ contract Router is IRouter, Ownable {
     /// @custom:throws OwnableUnauthorizedAccount if the caller is not the owner
     /// @custom:throws IdentifierAlreadyUsed if the identifier is already set
     function safeSetModule(uint8 identifier, address module) external {
-        require(
-            getModule(identifier) == address(0),
-            IdentifierAlreadyUsed(identifier)
-        );
+        require(getModule(identifier) == address(0), IdentifierAlreadyUsed(identifier));
 
         setModule(identifier, module);
     }
@@ -121,9 +117,7 @@ contract Router is IRouter, Ownable {
     /// @notice Gets the name of the module at the given identifier
     /// @param identifier The unique identifier of the module
     /// @return name The name of the module. Returns an empty string if the module is not set
-    function getModuleName(
-        uint8 identifier
-    ) public view returns (string memory name) {
+    function getModuleName(uint8 identifier) public view returns (string memory name) {
         address module = getModule(identifier);
         if (module != address(0)) name = IRouterModule(module).name();
     }
@@ -167,9 +161,7 @@ contract Router is IRouter, Ownable {
     /// @custom:throws OwnableUnauthorizedAccount if the caller is not the owner
     /// @custom:throws ModuleNotSet if the module for a given identifier is not set
     /// @custom:throws _ if a `calls[i]` element is empty
-    function execute(
-        bytes[] calldata calls
-    ) external payable returns (bytes[] memory) {
+    function execute(bytes[] calldata calls) external payable returns (bytes[] memory) {
         bytes[] memory returnData = new bytes[](calls.length);
 
         for (uint256 i; i < calls.length; i++) {

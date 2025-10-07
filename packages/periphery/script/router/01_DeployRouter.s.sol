@@ -13,10 +13,7 @@ contract DeployRouter is Script {
             CreateX.deployCreate2AndInit(
                 keccak256("STAKEDAO.STAKING.V2.ROUTER.V1_SALT"),
                 abi.encodePacked(type(Router).creationCode),
-                abi.encodeWithSelector(
-                    Ownable.transferOwnership.selector,
-                    DAO.GOVERNANCE
-                ),
+                abi.encodeWithSelector(Ownable.transferOwnership.selector, DAO.GOVERNANCE),
                 ICreateX.Values({constructorAmount: 0, initCallAmount: 0}),
                 address(0)
             )

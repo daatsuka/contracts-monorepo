@@ -1,0 +1,60 @@
+name: Address Book - Compile
+
+env:
+  FOUNDRY_PROFILE: "ci"
+  NODE_VERSION: "22.18.0"
+  PNPM_VERSION: "9.4.0"
+
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "packages/address-book/**"
+      - ".github/workflows/address-book_check.yml" # this file
+    branches:
+      - main
+      - develop
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Enable Corepack & pin versions
+        run: |
+          corepack enable
+          corepack prepare pnpm@${{ env.PNPM_VERSION }} --activate
+
+      - name: Install dependencies
+        run: pnpm install --filter ./packages/address-book
+
+      # the seed changes weekly to avoid burning through RPC allowance
+      - name: Generate the weekly fuzz seed
+        run: >
+          echo "FOUNDRY_FUZZ_SEED=$(
+            echo $(($EPOCHSECONDS - $EPOCHSECONDS % 604800))
+          )" >> $GITHUB_ENV
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          cache: true # cache RPC calls
+          cache-key: foundry-rpc-cache-address-book-${{ env.FOUNDRY_FUZZ_SEED }}
+          cache-restore-keys: |
+            foundry-rpc-cache-address-book-${{ env.FOUNDRY_FUZZ_SEED }}
+            foundry-rpc-cache-address-book-
+
+      - name: Compile the project
+        working-directory: packages/address-book
+        run: forge compile

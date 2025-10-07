@@ -6,10 +6,7 @@ import {Router} from "src/router/Router.sol";
 import {RouterBaseTest, ModuleMock} from "test/unit/router/RouterBaseTest.t.sol";
 
 contract Router__execute is RouterBaseTest {
-    function test_RevertsIfOneOfTheModulesIsNotSet(
-        uint8 correctIdentifier,
-        uint8 incorrectIdentifier
-    ) external {
+    function test_RevertsIfOneOfTheModulesIsNotSet(uint8 correctIdentifier, uint8 incorrectIdentifier) external {
         // it reverts if one of the modules is not set
 
         vm.assume(correctIdentifier != incorrectIdentifier);
@@ -46,21 +43,14 @@ contract Router__execute is RouterBaseTest {
         calls[1] = dataModule2;
 
         // expect the ModuleNotSet error to be reverted
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                Router.ModuleNotSet.selector,
-                incorrectIdentifier
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(Router.ModuleNotSet.selector, incorrectIdentifier));
 
         // execute the calls
         vm.prank(owner);
         router.execute(calls);
     }
 
-    function test_RevertsIfOneOfTheCallsIsInvalid(
-        uint8 correctIdentifier
-    ) external {
+    function test_RevertsIfOneOfTheCallsIsInvalid(uint8 correctIdentifier) external {
         // it reverts if one of the calls is invalid
 
         // set the module at the first slot
@@ -124,11 +114,7 @@ contract Router__execute is RouterBaseTest {
         calls[0] = dataModule1;
 
         // make the module revert
-        vm.mockCallRevert(
-            address(module),
-            abi.encodeWithSelector(ModuleMock.action.selector),
-            "REVERT_MESSAGE"
-        );
+        vm.mockCallRevert(address(module), abi.encodeWithSelector(ModuleMock.action.selector), "REVERT_MESSAGE");
         vm.expectRevert("REVERT_MESSAGE");
 
         // execute the calls
@@ -209,26 +195,10 @@ contract Router__execute is RouterBaseTest {
         uint256 expectedResult2 = 1e9;
         uint256 expectedResult3 = 312_924;
         uint256 expectedResult4 = type(uint16).max;
-        vm.mockCall(
-            address(module1),
-            abi.encodeWithSelector(ModuleMock.action.selector),
-            abi.encode(expectedResult1)
-        );
-        vm.mockCall(
-            address(module2),
-            abi.encodeWithSelector(ModuleMock.action.selector),
-            abi.encode(expectedResult2)
-        );
-        vm.mockCall(
-            address(module3),
-            abi.encodeWithSelector(ModuleMock.action.selector),
-            abi.encode(expectedResult3)
-        );
-        vm.mockCall(
-            address(module4),
-            abi.encodeWithSelector(ModuleMock.action.selector),
-            abi.encode(expectedResult4)
-        );
+        vm.mockCall(address(module1), abi.encodeWithSelector(ModuleMock.action.selector), abi.encode(expectedResult1));
+        vm.mockCall(address(module2), abi.encodeWithSelector(ModuleMock.action.selector), abi.encode(expectedResult2));
+        vm.mockCall(address(module3), abi.encodeWithSelector(ModuleMock.action.selector), abi.encode(expectedResult3));
+        vm.mockCall(address(module4), abi.encodeWithSelector(ModuleMock.action.selector), abi.encode(expectedResult4));
 
         // execute the calls
         vm.prank(owner);
@@ -251,11 +221,7 @@ contract Router__execute is RouterBaseTest {
 
         // construct the data to call the `delegateCallOnly` function in the module
         bytes memory dataModule1 = bytes.concat(
-            bytes1(uint8(99)),
-            abi.encodeWithSelector(
-                bytes4(keccak256("delegateCallOnly(address)")),
-                address(router)
-            )
+            bytes1(uint8(99)), abi.encodeWithSelector(bytes4(keccak256("delegateCallOnly(address)")), address(router))
         );
 
         bytes[] memory calls = new bytes[](1);

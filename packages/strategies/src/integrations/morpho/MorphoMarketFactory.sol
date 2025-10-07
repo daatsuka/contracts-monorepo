@@ -4,12 +4,11 @@ pragma solidity 0.8.28;
 import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import {IMorpho, MarketParams, Id} from "shared/src/morpho/IMorpho.sol";
+import {IMorpho, MarketParamsLib, MarketParams, Id} from "@shared/src/interfaces/IMorpho.sol";
 import {IOracle} from "src/interfaces/IOracle.sol";
 import {IStrategyWrapper} from "src/interfaces/IStrategyWrapper.sol";
 import {IRewardVault} from "src/interfaces/IRewardVault.sol";
 import {ILendingFactory} from "src/interfaces/ILendingFactory.sol";
-import {MarketParamsLib} from "shared/src/morpho/MarketParamsLib.sol";
 
 /// @title Morpho Market Factory
 /// @notice Factory that creates Stake DAO markets on Morpho Blue

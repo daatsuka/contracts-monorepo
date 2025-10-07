@@ -14,7 +14,7 @@ import {Accountant} from "src/Accountant.sol";
 import {RewardReceiver} from "src/RewardReceiver.sol";
 import {RewardVault, IStrategy} from "src/RewardVault.sol";
 import {ProtocolController} from "src/ProtocolController.sol";
-import {CreateX} from "shared/src/create/CreateX.sol";
+import {CreateX} from "@shared/src/create/CreateX.sol";
 
 abstract contract BaseDeploy is Script {
     address public admin;

@@ -48,24 +48,12 @@ contract RouterModuleMigrationYearn is IRouterModule {
         address asset = IERC4626(to).asset();
         require(IYearnVault(from).token() == asset, VaultNotCompatible());
 
-        IYearnVault(from).permitTransferFrom(
-            msg.sender,
-            address(this),
-            shares,
-            nonce,
-            deadline,
-            signature
-        );
+        IYearnVault(from).permitTransferFrom(msg.sender, address(this), shares, nonce, deadline, signature);
 
         _migrate(from, to, asset, shares);
     }
 
-    function _migrate(
-        address from,
-        address to,
-        address asset,
-        uint256 shares
-    ) internal {
+    function _migrate(address from, address to, address asset, uint256 shares) internal {
         // Withdraw the tokens in the old vault
         IYearnVault(from).withdraw(shares);
 
@@ -78,9 +66,5 @@ contract RouterModuleMigrationYearn is IRouterModule {
 interface IYearnVault is IERC20 {
     function withdraw(uint256 maxShares) external returns (uint256);
     function token() external view returns (address);
-    function transferFrom(
-        address from,
-        address to,
-        uint256 amount
-    ) external returns (bool);
+    function transferFrom(address from, address to, uint256 amount) external returns (bool);
 }

@@ -4,9 +4,7 @@ pragma solidity 0.8.28;
 import {RouterBaseTest} from "test/unit/router/RouterBaseTest.t.sol";
 
 contract Router__enumerateModules is RouterBaseTest {
-    function test_ReturnsTheFullContiguousSequenceOfModules(
-        uint8 length
-    ) external {
+    function test_ReturnsTheFullContiguousSequenceOfModules(uint8 length) external {
         // it returns the full contiguous sequence of modules
 
         // set the modules
@@ -21,9 +19,7 @@ contract Router__enumerateModules is RouterBaseTest {
         assertEq(modules.length, 20 * uint256(length));
     }
 
-    function test_ReturnsAnEmptyArrayIfTheFirstSlotIsNotSet(
-        uint8 length
-    ) external {
+    function test_ReturnsAnEmptyArrayIfTheFirstSlotIsNotSet(uint8 length) external {
         // it returns an empty array if the first slot is not set
 
         // set the modules except the first slot
@@ -38,9 +34,7 @@ contract Router__enumerateModules is RouterBaseTest {
         assertEq(modules.length, 0);
     }
 
-    function test_ReturnsAnSubsetOfTheModulesIfThereIsAGapInTheSequence()
-        external
-    {
+    function test_ReturnsAnSubsetOfTheModulesIfThereIsAGapInTheSequence() external {
         // it returns an subset of the modules if there is a gap in the sequence
 
         // set the modules at the first 3 slots

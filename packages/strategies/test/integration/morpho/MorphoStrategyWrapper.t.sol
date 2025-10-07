@@ -9,14 +9,13 @@ import {Common} from "@address-book/src/CommonEthereum.sol";
 import {CurveProtocol} from "@address-book/src/CurveEthereum.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IProtocolController} from "src/interfaces/IProtocolController.sol";
-import {IMorpho, MarketParams, Market, Position, Id} from "shared/src/morpho/IMorpho.sol";
+import {IMorpho, Market, Position, MarketParamsLib, MarketParams, Id} from "@shared/src/interfaces/IMorpho.sol";
 import {CurveLendingMarketFactory} from "src/integrations/curve/lending/CurveLendingMarketFactory.sol";
 import {MorphoMarketFactory} from "src/integrations/morpho/MorphoMarketFactory.sol";
 import {IOracle} from "src/interfaces/IOracle.sol";
 import {IRewardVault} from "src/interfaces/IRewardVault.sol";
-import {MorphoMath} from "shared/src/morpho/MorphoMath.sol";
+import {MorphoMath} from "@shared/src/morpho/MorphoMath.sol";
 import {Test} from "forge-std/src/Test.sol";
-import {MarketParamsLib} from "shared/src/morpho/MarketParamsLib.sol";
 
 contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
     using MorphoMath for uint256;

@@ -2,9 +2,12 @@
 pragma solidity 0.8.28;
 
 import {Vm} from "forge-std/src/Vm.sol";
-import {RouterModuleMigrationYearn__migrate, MockYearnVault as YearnVault} from "test/unit/router/RouterModules/RouterModuleMigrationYearn/migrate.t.sol";
+import {
+    RouterModuleMigrationYearn__migrate,
+    MockYearnVault as YearnVault
+} from "test/unit/router/RouterModules/RouterModuleMigrationYearn/migrate.t.sol";
 import {IERC20, IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
-import {ISignatureTransfer} from "@shared/src/permit2/IPermit2.sol";
+import {ISignatureTransfer} from "@shared/test/permit2/Permit2TestLibrary.sol";
 
 /// @notice Extends the unit test with integration tests for the forked mainnet parameters
 contract RouterModuleMigrationYearnFork is RouterModuleMigrationYearn__migrate {
@@ -67,16 +70,8 @@ contract RouterModuleMigrationYearnFork is RouterModuleMigrationYearn__migrate {
 
         // set the infinite allowance for permit2
         _utils_setInitialPermit2Allowance(address(from), account.addr);
-        (
-            ISignatureTransfer.PermitTransferFrom memory permit,
-            bytes memory sig,
-
-        ) = _utils_generatePermit2Payload(
-                address(from),
-                address(router),
-                balance,
-                account.privateKey
-            );
+        (ISignatureTransfer.PermitTransferFrom memory permit, bytes memory sig,) =
+            _utils_generatePermit2Payload(address(from), address(router), balance, account.privateKey);
 
         _test_token_migrationPermit2(account.addr, balance, permit, sig);
     }

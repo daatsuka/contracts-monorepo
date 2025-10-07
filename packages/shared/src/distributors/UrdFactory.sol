@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 pragma solidity ^0.8.19;
 
-import {IUrdFactory} from "src/distributors/IUrdFactory.sol";
-import {IUniversalRewardsDistributor} from "src/distributors/IUniversalRewardsDistributor.sol";
-
-import {EventsLib} from "src/distributors/EventsLib.sol";
-
 import {UniversalRewardsDistributor} from "src/distributors/UniversalRewardDistributor.sol";
+import {EventsLib} from "src/distributors/EventsLib.sol";
+import {IUrdFactory} from "src/interfaces/IUrdFactory.sol";
+import {IUniversalRewardsDistributor} from "src/interfaces/IUniversalRewardsDistributor.sol";
 
 /// @title Universal Rewards Distributor Factory
 /// @author Morpho Labs

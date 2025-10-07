@@ -3,8 +3,11 @@ pragma solidity 0.8.28;
 
 import {Vm} from "forge-std/src/Vm.sol";
 import {IERC20, IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
-import {RouterModuleMigrationCurve__migrate, MockCurveLiquidityGauge as CurveLiquidityGauge} from "test/unit/router/RouterModules/RouterModuleMigrationCurve/migrate.t.sol";
-import {ISignatureTransfer} from "@shared/src/permit2/IPermit2.sol";
+import {
+    RouterModuleMigrationCurve__migrate,
+    MockCurveLiquidityGauge as CurveLiquidityGauge
+} from "test/unit/router/RouterModules/RouterModuleMigrationCurve/migrate.t.sol";
+import {ISignatureTransfer} from "@shared/test/permit2/Permit2TestLibrary.sol";
 
 /// @notice Extends the unit test with integration tests for the forked mainnet parameters
 contract RouterModuleMigrationCurveFork is RouterModuleMigrationCurve__migrate {
@@ -14,9 +17,7 @@ contract RouterModuleMigrationCurveFork is RouterModuleMigrationCurve__migrate {
         super.setUp();
     }
 
-    function test_fork_migratesTheTokenFromTheLiquidityGaugeToTheRewardVault()
-        external
-    {
+    function test_fork_migratesTheTokenFromTheLiquidityGaugeToTheRewardVault() external {
         // it migrates the token from the liquidity gauge to the reward vault
 
         // random holder
@@ -67,16 +68,8 @@ contract RouterModuleMigrationCurveFork is RouterModuleMigrationCurve__migrate {
 
         // set the infinite allowance for permit2
         _utils_setInitialPermit2Allowance(address(from), account.addr);
-        (
-            ISignatureTransfer.PermitTransferFrom memory permit,
-            bytes memory sig,
-
-        ) = _utils_generatePermit2Payload(
-                address(from),
-                address(router),
-                balance,
-                account.privateKey
-            );
+        (ISignatureTransfer.PermitTransferFrom memory permit, bytes memory sig,) =
+            _utils_generatePermit2Payload(address(from), address(router), balance, account.privateKey);
 
         _test_token_migrationPermit2(account.addr, balance, permit, sig);
     }

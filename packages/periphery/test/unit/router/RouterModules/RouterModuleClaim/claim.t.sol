@@ -34,16 +34,8 @@ contract RouterModuleClaim__claim is RouterModulesTest {
 
         // clone the harnessed reward vault with the immutable variables
         bytes memory encodedData = abi.encodePacked(gauge, asset);
-        cloneRewardVault = RewardVaultHarness(
-            Clones.cloneWithImmutableArgs(
-                address(rewardVaultHarness),
-                encodedData
-            )
-        );
-        vm.label({
-            account: address(cloneRewardVault),
-            newLabel: "cloneRewardVault"
-        });
+        cloneRewardVault = RewardVaultHarness(Clones.cloneWithImmutableArgs(address(rewardVaultHarness), encodedData));
+        vm.label({account: address(cloneRewardVault), newLabel: "cloneRewardVault"});
 
         // register the claim module
         module = new RouterModuleClaim();
@@ -53,44 +45,33 @@ contract RouterModuleClaim__claim is RouterModulesTest {
     function test_RevertsIfUsedDirectly() external {
         // it reverts if used directly
 
-        vm.expectRevert(
-            abi.encodeWithSelector(RewardVault.OnlyAllowed.selector)
-        );
+        vm.expectRevert(abi.encodeWithSelector(RewardVault.OnlyAllowed.selector));
         module.claim(address(rewardVault), tokens, makeAddr("receiver"));
     }
 
-    function test_RevertsIfNotDelegatecallByAuthorizedContract(
-        bytes32 randomNonce
-    ) external {
+    function test_RevertsIfNotDelegatecallByAuthorizedContract(bytes32 randomNonce) external {
         // it reverts if not delegatecall by authorized contract
 
-        IncorrectFakeRouter incorrectFakeRouter = new IncorrectFakeRouter{
-            salt: randomNonce
-        }();
+        IncorrectFakeRouter incorrectFakeRouter = new IncorrectFakeRouter{salt: randomNonce}();
         vm.assume(address(incorrectFakeRouter) != address(router));
 
         vm.expectRevert(abi.encodeWithSelector(Errors.FailedCall.selector));
         incorrectFakeRouter.execute(address(module));
     }
 
-    function test_ClaimsRewardsFromTheRewardVault(
-        address account,
-        address receiver
-    ) external setup_claim(account, receiver) {
+    function test_ClaimsRewardsFromTheRewardVault(address account, address receiver)
+        external
+        setup_claim(account, receiver)
+    {
         // it claims rewards from the reward vault
 
-        uint256 balanceBefore = IERC20(address(rewardToken)).balanceOf(
-            receiver
-        );
+        uint256 balanceBefore = IERC20(address(rewardToken)).balanceOf(receiver);
 
         // Construct the data to call the deposit router module
         bytes memory dataModule = bytes.concat(
             bytes1(RouterIdentifierMapping.CLAIM),
             abi.encodeWithSelector(
-                bytes4(keccak256("claim(address,address[],address)")),
-                address(cloneRewardVault),
-                tokens,
-                receiver
+                bytes4(keccak256("claim(address,address[],address)")), address(cloneRewardVault), tokens, receiver
             )
         );
         bytes[] memory calls = new bytes[](1);
@@ -102,10 +83,7 @@ contract RouterModuleClaim__claim is RouterModulesTest {
 
         // assert the rewards are transferred to the receiver
         uint256[] memory amounts = abi.decode(moduleReturn[0], (uint256[]));
-        assertEq(
-            IERC20(address(rewardToken)).balanceOf(receiver),
-            balanceBefore + amounts[0]
-        );
+        assertEq(IERC20(address(rewardToken)).balanceOf(receiver), balanceBefore + amounts[0]);
     }
 
     modifier setup_claim(address account, address receiver) {
@@ -132,26 +110,15 @@ contract RouterModuleClaim__claim is RouterModulesTest {
 
         // give reward token to the rewardvault
         uint256 rewardTokenBalance = type(uint128).max;
-        StdCheats.deal(
-            address(rewardToken),
-            address(cloneRewardVault),
-            rewardTokenBalance
-        );
+        StdCheats.deal(address(rewardToken), address(cloneRewardVault), rewardTokenBalance);
         vm.mockCall(
             address(accountant),
-            abi.encodeWithSelector(
-                IAccountant.totalSupply.selector,
-                address(cloneRewardVault)
-            ),
+            abi.encodeWithSelector(IAccountant.totalSupply.selector, address(cloneRewardVault)),
             abi.encode(rewardTokenBalance)
         );
         vm.mockCall(
             address(accountant),
-            abi.encodeWithSelector(
-                IAccountant.balanceOf.selector,
-                address(cloneRewardVault),
-                account
-            ),
+            abi.encodeWithSelector(IAccountant.balanceOf.selector, address(cloneRewardVault), account),
             abi.encode(1e20)
         );
 
@@ -162,15 +129,10 @@ contract RouterModuleClaim__claim is RouterModulesTest {
             abi.encode(true)
         );
 
-        (uint128 rewardPerTokenPaid, ) = cloneRewardVault.accountData(
-            account,
-            address(rewardToken)
-        );
+        (uint128 rewardPerTokenPaid,) = cloneRewardVault.accountData(account, address(rewardToken));
         assertEq(rewardPerTokenPaid, 0);
 
-        (, uint32 lastUpdateTime, , , ) = cloneRewardVault.rewardData(
-            address(rewardToken)
-        );
+        (, uint32 lastUpdateTime,,,) = cloneRewardVault.rewardData(address(rewardToken));
         assertEq(lastUpdateTime, block.timestamp);
 
         // move time forward for a few days

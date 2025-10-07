@@ -9,13 +9,12 @@ import {RewardVault} from "src/RewardVault.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
 import {IERC20Metadata, IERC20} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {IStrategyWrapper} from "src/interfaces/IStrategyWrapper.sol";
-import {MorphoStrategyWrapper} from "src/wrappers/MorphoStrategyWrapper.sol";
 import {
     IMorpho,
     Market as MorphoMarketState,
     Id as MorphoId,
     Position as MorphoPosition
-} from "shared/src/morpho/IMorpho.sol";
+} from "@shared/src/interfaces/IMorpho.sol";
 
 contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
     MorphoMarketFactory internal morphoMarketFactory;

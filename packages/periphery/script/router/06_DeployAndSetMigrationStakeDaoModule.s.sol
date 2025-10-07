@@ -8,10 +8,8 @@ import {RouterModuleMigrationStakeDAOV1} from "src/router/modules/RouterModuleMi
 
 contract DeployAndSetMigrationStakeDaoModule is Script {
     function _run(address router) internal {
-        Router(router).setModule(
-            RouterIdentifierMapping.MIGRATION_STAKE_DAO_V1,
-            address(new RouterModuleMigrationStakeDAOV1())
-        );
+        Router(router)
+            .setModule(RouterIdentifierMapping.MIGRATION_STAKE_DAO_V1, address(new RouterModuleMigrationStakeDAOV1()));
     }
 
     /// @notice Deploy the RouterModuleMigrationStakeDAOV1 contract and set it in the Router

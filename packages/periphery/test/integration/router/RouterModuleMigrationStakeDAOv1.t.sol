@@ -3,13 +3,14 @@ pragma solidity 0.8.28;
 
 import {Vm} from "forge-std/src/Vm.sol";
 import {IERC20, IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
-import {RouterModuleMigrationStakeDAOV1__migrate, MockVault as StakeDAOVault} from "test/unit/router/RouterModules/RouterModuleMigrationStakeDAOV1/migrate.t.sol";
-import {ISignatureTransfer} from "@shared/src/permit2/IPermit2.sol";
+import {
+    RouterModuleMigrationStakeDAOV1__migrate,
+    MockVault as StakeDAOVault
+} from "test/unit/router/RouterModules/RouterModuleMigrationStakeDAOV1/migrate.t.sol";
+import {ISignatureTransfer} from "@shared/test/permit2/Permit2TestLibrary.sol";
 
 /// @notice Extends the unit test with integration tests for the forked mainnet parameters
-contract RouterModuleMigrationStakeDAOV1Fork is
-    RouterModuleMigrationStakeDAOV1__migrate
-{
+contract RouterModuleMigrationStakeDAOV1Fork is RouterModuleMigrationStakeDAOV1__migrate {
     function setUp() public override {
         vm.createSelectFork("mainnet", 22_275_265);
 
@@ -68,29 +69,14 @@ contract RouterModuleMigrationStakeDAOV1Fork is
         // ------------------------------------------------------------
 
         // set the infinite allowance for permit2
-        _utils_setInitialPermit2Allowance(
-            address(from.liquidityGauge()),
-            account.addr
-        );
-        (
-            ISignatureTransfer.PermitTransferFrom memory permit,
-            bytes memory sig,
-
-        ) = _utils_generatePermit2Payload(
-                address(from.liquidityGauge()),
-                address(router),
-                balance,
-                account.privateKey
-            );
+        _utils_setInitialPermit2Allowance(address(from.liquidityGauge()), account.addr);
+        (ISignatureTransfer.PermitTransferFrom memory permit, bytes memory sig,) =
+            _utils_generatePermit2Payload(address(from.liquidityGauge()), address(router), balance, account.privateKey);
 
         _test_token_migrationPermit2(account.addr, balance, permit, sig);
     }
 }
 
 interface IVault {
-    function deposit(
-        address account,
-        uint256 asset,
-        bool claimRewards
-    ) external;
+    function deposit(address account, uint256 asset, bool claimRewards) external;
 }

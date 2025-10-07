@@ -31,19 +31,10 @@ contract ModuleMock is IRouterModule {
     string public name = "ModuleMock";
     string public version = "1.0.0";
 
-    function action(
-        address a,
-        address b,
-        uint256 c
-    ) external payable returns (uint256) {}
+    function action(address a, address b, uint256 c) external payable returns (uint256) {}
 
-    function delegateCallOnly(
-        address expectedDelegateCallCaller
-    ) external view returns (bool) {
-        require(
-            address(this) == expectedDelegateCallCaller,
-            "ModuleMock: wrong caller"
-        );
+    function delegateCallOnly(address expectedDelegateCallCaller) external view returns (bool) {
+        require(address(this) == expectedDelegateCallCaller, "ModuleMock: wrong caller");
         return true;
     }
 }

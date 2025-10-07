@@ -35,32 +35,17 @@ contract RouterModuleSDToken is IRouterModule {
     /// @param nonce The nonce of the permit message
     /// @param deadline The deadline of the permit message
     /// @param signature The signature to verify
-    function deposit(
-        address depositor,
-        uint256 amount,
-        uint256 nonce,
-        uint256 deadline,
-        bytes calldata signature
-    ) public {
+    function deposit(address depositor, uint256 amount, uint256 nonce, uint256 deadline, bytes calldata signature)
+        public
+    {
         IERC20 token = IERC20(IDepositor(depositor).token());
 
-        token.permitTransferFrom(
-            msg.sender,
-            address(this),
-            amount,
-            nonce,
-            deadline,
-            signature
-        );
+        token.permitTransferFrom(msg.sender, address(this), amount, nonce, deadline, signature);
 
         _deposit(token, depositor, amount);
     }
 
-    function _deposit(
-        IERC20 token,
-        address depositor,
-        uint256 amount
-    ) internal {
+    function _deposit(IERC20 token, address depositor, uint256 amount) internal {
         token.approve(depositor, amount);
         IDepositor(depositor).deposit(amount, msg.sender);
     }
@@ -86,23 +71,10 @@ contract RouterModuleSDToken is IRouterModule {
     /// @param nonce The nonce of the permit message
     /// @param deadline The deadline of the permit message
     /// @param signature The signature to verify
-    function stake(
-        address gauge,
-        uint256 amount,
-        uint256 nonce,
-        uint256 deadline,
-        bytes calldata signature
-    ) external {
+    function stake(address gauge, uint256 amount, uint256 nonce, uint256 deadline, bytes calldata signature) external {
         IERC20 sdToken = IERC20(ILiquidityGauge(gauge).staking_token());
 
-        sdToken.permitTransferFrom(
-            msg.sender,
-            address(this),
-            amount,
-            nonce,
-            deadline,
-            signature
-        );
+        sdToken.permitTransferFrom(msg.sender, address(this), amount, nonce, deadline, signature);
 
         _stake(sdToken, gauge, amount);
     }
@@ -120,11 +92,7 @@ contract RouterModuleSDToken is IRouterModule {
     /// @param depositor Address of the depositor
     /// @param gauge Address of the liquidity gauge
     /// @param amount Amount of tokens to deposit
-    function depositAndStake(
-        address depositor,
-        address gauge,
-        uint256 amount
-    ) public {
+    function depositAndStake(address depositor, address gauge, uint256 amount) public {
         IERC20 token = IERC20(IDepositor(depositor).token());
         token.safeTransferFrom(msg.sender, address(this), amount);
 
@@ -149,24 +117,12 @@ contract RouterModuleSDToken is IRouterModule {
     ) public {
         IERC20 token = IERC20(IDepositor(depositor).token());
 
-        token.permitTransferFrom(
-            msg.sender,
-            address(this),
-            amount,
-            nonce,
-            deadline,
-            signature
-        );
+        token.permitTransferFrom(msg.sender, address(this), amount, nonce, deadline, signature);
 
         _depositAndStake(token, depositor, gauge, amount);
     }
 
-    function _depositAndStake(
-        IERC20 token,
-        address depositor,
-        address gauge,
-        uint256 amount
-    ) internal {
+    function _depositAndStake(IERC20 token, address depositor, address gauge, uint256 amount) internal {
         // 1. Mint sdToken using Token
         token.approve(depositor, amount);
         IDepositor(depositor).deposit(amount, address(this));
@@ -206,21 +162,8 @@ contract RouterModuleSDToken is IRouterModule {
     /// @param nonce The nonce of the permit message
     /// @param deadline The deadline of the permit message
     /// @param signature The signature to verify
-    function withdraw(
-        address gauge,
-        uint256 amount,
-        uint256 nonce,
-        uint256 deadline,
-        bytes calldata signature
-    ) public {
-        IERC20(gauge).permitTransferFrom(
-            msg.sender,
-            address(this),
-            amount,
-            nonce,
-            deadline,
-            signature
-        );
+    function withdraw(address gauge, uint256 amount, uint256 nonce, uint256 deadline, bytes calldata signature) public {
+        IERC20(gauge).permitTransferFrom(msg.sender, address(this), amount, nonce, deadline, signature);
 
         _withdraw(gauge, amount);
     }
@@ -231,10 +174,7 @@ contract RouterModuleSDToken is IRouterModule {
 
         ILiquidityGauge(gauge).withdraw(amount);
 
-        sdToken.transfer(
-            msg.sender,
-            sdToken.balanceOf(address(this)) - sdTokenBalance
-        );
+        sdToken.transfer(msg.sender, sdToken.balanceOf(address(this)) - sdTokenBalance);
     }
 
     ////////////////////////////////////////////////////////////////
@@ -256,13 +196,9 @@ contract RouterModuleSDToken is IRouterModule {
     /// @param nonce The nonce of the permit message
     /// @param deadline The deadline of the permit message
     /// @param signature The signature to verify
-    function claimAndWithdraw(
-        address gauge,
-        uint256 amount,
-        uint256 nonce,
-        uint256 deadline,
-        bytes calldata signature
-    ) external {
+    function claimAndWithdraw(address gauge, uint256 amount, uint256 nonce, uint256 deadline, bytes calldata signature)
+        external
+    {
         claim(gauge);
         withdraw(gauge, amount, nonce, deadline, signature);
     }

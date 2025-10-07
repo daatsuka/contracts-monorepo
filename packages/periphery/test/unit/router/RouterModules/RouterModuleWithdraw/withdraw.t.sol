@@ -25,18 +25,17 @@ contract RouterModuleWithdraw__withdraw is RouterModulesTest {
     function test_RevertsIfUsedDirectly(bytes32 randomNonce) external {
         // it reverts if used directly
 
-        IncorrectFakeRouter incorrectFakeRouter = new IncorrectFakeRouter{
-            salt: randomNonce
-        }();
+        IncorrectFakeRouter incorrectFakeRouter = new IncorrectFakeRouter{salt: randomNonce}();
         vm.assume(address(incorrectFakeRouter) != address(router));
 
         vm.expectRevert(abi.encodeWithSelector(Errors.FailedCall.selector));
         incorrectFakeRouter.execute(address(module));
     }
 
-    function test_WithdrawsAssetsFromTheRewardVaultToTheAccount(
-        address account
-    ) external _cheat_replaceRewardVaultWithRewardVaultHarness {
+    function test_WithdrawsAssetsFromTheRewardVaultToTheAccount(address account)
+        external
+        _cheat_replaceRewardVaultWithRewardVaultHarness
+    {
         // it withdraws assets from the reward vault to the account
 
         // validate the fuzzed account address
@@ -58,16 +57,8 @@ contract RouterModuleWithdraw__withdraw is RouterModulesTest {
         bytes memory encodedData = abi.encodePacked(gauge, asset);
 
         // clone the harnessed reward vault with the immutable variables
-        cloneRewardVault = RewardVaultHarness(
-            Clones.cloneWithImmutableArgs(
-                address(rewardVaultHarness),
-                encodedData
-            )
-        );
-        vm.label({
-            account: address(cloneRewardVault),
-            newLabel: "cloneRewardVault"
-        });
+        cloneRewardVault = RewardVaultHarness(Clones.cloneWithImmutableArgs(address(rewardVaultHarness), encodedData));
+        vm.label({account: address(cloneRewardVault), newLabel: "cloneRewardVault"});
 
         uint256 OWNER_BALANCE = 1e18;
         uint256 OWNER_ALLOWED_BALANCE = OWNER_BALANCE / 2;
@@ -98,13 +89,7 @@ contract RouterModuleWithdraw__withdraw is RouterModulesTest {
 
         // expect the withdraw event to be emitted
         vm.expectEmit(true, true, true, true);
-        emit IERC4626.Withdraw(
-            address(router),
-            account,
-            account,
-            OWNER_ALLOWED_BALANCE - 1,
-            OWNER_ALLOWED_BALANCE - 1
-        );
+        emit IERC4626.Withdraw(address(router), account, account, OWNER_ALLOWED_BALANCE - 1, OWNER_ALLOWED_BALANCE - 1);
 
         // make the caller withdraw the rewards. It should succeed because the allowance is enough
         vm.prank(account);
@@ -122,30 +107,17 @@ contract RouterModuleWithdraw__withdraw is RouterModulesTest {
 
     function __mock_test_dependencies()
         internal
-        returns (
-            IAllocator.Allocation memory allocation,
-            IStrategy.PendingRewards memory pendingRewards
-        )
+        returns (IAllocator.Allocation memory allocation, IStrategy.PendingRewards memory pendingRewards)
     {
         // set the allocation and pending rewards to mock values
-        allocation = IAllocator.Allocation({
-            asset: asset,
-            gauge: gauge,
-            targets: new address[](0),
-            amounts: new uint256[](0)
-        });
-        pendingRewards = IStrategy.PendingRewards({
-            feeSubjectAmount: 0,
-            totalAmount: 0
-        });
+        allocation =
+            IAllocator.Allocation({asset: asset, gauge: gauge, targets: new address[](0), amounts: new uint256[](0)});
+        pendingRewards = IStrategy.PendingRewards({feeSubjectAmount: 0, totalAmount: 0});
 
         // mock the allocator returned by the protocol controller
         vm.mockCall(
             address(cloneRewardVault.PROTOCOL_CONTROLLER()),
-            abi.encodeWithSelector(
-                IProtocolController.allocator.selector,
-                protocolId
-            ),
+            abi.encodeWithSelector(IProtocolController.allocator.selector, protocolId),
             abi.encode(address(allocator))
         );
 
@@ -158,27 +130,19 @@ contract RouterModuleWithdraw__withdraw is RouterModulesTest {
 
         // mock the strategy returned by the protocol controller
         vm.mockCall(
-            address(registry),
-            abi.encodeWithSelector(IProtocolController.strategy.selector),
-            abi.encode(strategyAsset)
+            address(registry), abi.encodeWithSelector(IProtocolController.strategy.selector), abi.encode(strategyAsset)
         );
 
         // mock the withdraw function of the strategy
         vm.mockCall(
-            address(strategyAsset),
-            abi.encodeWithSelector(IStrategy.withdraw.selector),
-            abi.encode(pendingRewards)
+            address(strategyAsset), abi.encodeWithSelector(IStrategy.withdraw.selector), abi.encode(pendingRewards)
         );
 
         // mock the checkpoint function of the accountant
         vm.mockCall(
             accountant,
             abi.encodeWithSelector(
-                bytes4(
-                    keccak256(
-                        "checkpoint(address,address,address,uint128,(uint128,uint128),bool)"
-                    )
-                )
+                bytes4(keccak256("checkpoint(address,address,address,uint128,(uint128,uint128),bool)"))
             ),
             abi.encode(true)
         );
@@ -189,11 +153,7 @@ contract IncorrectFakeRouter {
     function execute(address module) external returns (bytes memory) {
         // construct the valid data for calling the module
         bytes memory data = abi.encodeWithSelector(
-            bytes4(keccak256("withdraw(address,uint256,address,address)")),
-            address(399),
-            9,
-            address(499),
-            address(599)
+            bytes4(keccak256("withdraw(address,uint256,address,address)")), address(399), 9, address(499), address(599)
         );
 
         return Address.functionDelegateCall(module, data);

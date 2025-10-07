@@ -8,10 +8,7 @@ import {RouterModuleDeposit} from "src/router/modules/RouterModuleDeposit.sol";
 
 contract DeployAndSetDepositModule is Script {
     function _run(address router) internal {
-        Router(router).setModule(
-            RouterIdentifierMapping.DEPOSIT,
-            address(new RouterModuleDeposit())
-        );
+        Router(router).setModule(RouterIdentifierMapping.DEPOSIT, address(new RouterModuleDeposit()));
     }
 
     /// @notice Deploy the RouterModuleDeposit contract and set it in the Router

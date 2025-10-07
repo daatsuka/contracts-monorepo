@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {IStrategyWrapper} from "src/interfaces/IStrategyWrapper.sol";
 import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {IOracle} from "src/interfaces/IOracle.sol";
-import {Id} from "shared/src/morpho/IMorpho.sol";
+import {Id} from "@shared/src/interfaces/IMorpho.sol";
 
 interface ILendingFactory {
     function protocol() external view returns (address);

@@ -18,10 +18,7 @@ contract RouterModuleClaim is IRouterModule {
     /// @notice Harvest rewards from the accountant contract
     /// @param _gauges The array of gauges to harvest from
     /// @param _harvestData The array of harvest data to harvest
-    function harvest(
-        address[] calldata _gauges,
-        bytes[] calldata _harvestData
-    ) external {
+    function harvest(address[] calldata _gauges, bytes[] calldata _harvestData) external {
         IAccountant(ACCOUNTANT).harvest(_gauges, _harvestData, msg.sender);
     }
 
@@ -29,11 +26,10 @@ contract RouterModuleClaim is IRouterModule {
     /// @param rewardVault The address of the reward vault to call
     /// @param tokens The array of tokens to claim
     /// @param receiver The address to receive the rewards
-    function claim(
-        address rewardVault,
-        address[] calldata tokens,
-        address receiver
-    ) external returns (uint256[] memory amounts) {
+    function claim(address rewardVault, address[] calldata tokens, address receiver)
+        external
+        returns (uint256[] memory amounts)
+    {
         amounts = IRewardVault(rewardVault).claim(msg.sender, tokens, receiver);
     }
 
@@ -41,16 +37,7 @@ contract RouterModuleClaim is IRouterModule {
     /// @param _gauges The array of gauges to claim from
     /// @param harvestData The array of harvest data to claim
     /// @param receiver The address to receive the rewards
-    function claim(
-        address[] calldata _gauges,
-        bytes[] calldata harvestData,
-        address receiver
-    ) external {
-        IAccountant(ACCOUNTANT).claim(
-            _gauges,
-            msg.sender,
-            harvestData,
-            receiver
-        );
+    function claim(address[] calldata _gauges, bytes[] calldata harvestData, address receiver) external {
+        IAccountant(ACCOUNTANT).claim(_gauges, msg.sender, harvestData, receiver);
     }
 }

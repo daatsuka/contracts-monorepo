@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 pragma solidity ^0.8.19;
 
-import {PendingRoot, IUniversalRewardsDistributor} from "src/distributors/IUniversalRewardsDistributor.sol";
+import {PendingRoot, IUniversalRewardsDistributor} from "src/interfaces/IUniversalRewardsDistributor.sol";
 import {ErrorsLib} from "src/distributors/ErrorsLib.sol";
 import {ERC20Mock} from "test/Mocks.sol";
 import {Multicallable} from "solady/src/utils/Multicallable.sol";

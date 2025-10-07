@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {IERC20, IERC20Metadata, IERC4626} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
-import {IPermit2, ISignatureTransfer} from "src/permit2/IPermit2.sol";
+import {IPermit2, ISignatureTransfer} from "src/interfaces/IPermit2.sol";
 import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
 
 /// @title Permit2 Library
@@ -17,22 +17,17 @@ library Permit2 {
         uint256 deadline,
         bytes calldata signature
     ) internal {
-        IPermit2(CommonUniversal.PERMIT2).permitTransferFrom(
-            ISignatureTransfer.PermitTransferFrom({
-                permitted: ISignatureTransfer.TokenPermissions({
-                    token: token,
-                    amount: amount
+        IPermit2(CommonUniversal.PERMIT2)
+            .permitTransferFrom(
+                ISignatureTransfer.PermitTransferFrom({
+                    permitted: ISignatureTransfer.TokenPermissions({token: token, amount: amount}),
+                    nonce: nonce,
+                    deadline: deadline
                 }),
-                nonce: nonce,
-                deadline: deadline
-            }),
-            ISignatureTransfer.SignatureTransferDetails({
-                to: to,
-                requestedAmount: amount
-            }),
-            owner,
-            signature
-        );
+                ISignatureTransfer.SignatureTransferDetails({to: to, requestedAmount: amount}),
+                owner,
+                signature
+            );
     }
 
     function permitTransferFrom(
@@ -44,15 +39,7 @@ library Permit2 {
         uint256 deadline,
         bytes calldata signature
     ) internal {
-        permitTransferFrom(
-            address(token),
-            owner,
-            to,
-            amount,
-            nonce,
-            deadline,
-            signature
-        );
+        permitTransferFrom(address(token), owner, to, amount, nonce, deadline, signature);
     }
 
     function permitTransferFrom(
@@ -64,15 +51,7 @@ library Permit2 {
         uint256 deadline,
         bytes calldata signature
     ) internal {
-        permitTransferFrom(
-            address(token),
-            owner,
-            to,
-            amount,
-            nonce,
-            deadline,
-            signature
-        );
+        permitTransferFrom(address(token), owner, to, amount, nonce, deadline, signature);
     }
 
     function permitTransferFrom(
@@ -84,14 +63,6 @@ library Permit2 {
         uint256 deadline,
         bytes calldata signature
     ) internal {
-        permitTransferFrom(
-            address(token),
-            owner,
-            to,
-            amount,
-            nonce,
-            deadline,
-            signature
-        );
+        permitTransferFrom(address(token), owner, to, amount, nonce, deadline, signature);
     }
 }

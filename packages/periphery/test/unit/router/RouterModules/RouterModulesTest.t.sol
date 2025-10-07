@@ -6,6 +6,7 @@ import {IProtocolController} from "@strategies/src/interfaces/IProtocolControlle
 import {IStrategy} from "@strategies/src/interfaces/IStrategy.sol";
 import {RewardVaultHarness, RewardVaultBaseTest} from "@strategies/test/RewardVaultBaseTest.sol";
 import {Router} from "src/router/Router.sol";
+import {Permit2TestLibrary} from "@shared/test/permit2/Permit2TestLibrary.sol";
 
 enum Allocation {
     MIXED,
@@ -13,7 +14,7 @@ enum Allocation {
     CONVEX
 }
 
-contract RouterModulesTest is RewardVaultBaseTest {
+contract RouterModulesTest is RewardVaultBaseTest, Permit2TestLibrary {
     Router internal router;
     address internal routerOwner;
 
@@ -38,14 +39,9 @@ contract RouterModulesTest is RewardVaultBaseTest {
         router.setModule(identifier, module);
     }
 
-    function _mock_test_dependencies(
-        uint256 accountBalance
-    )
+    function _mock_test_dependencies(uint256 accountBalance)
         internal
-        returns (
-            IAllocator.Allocation memory allocation,
-            IStrategy.PendingRewards memory pendingRewards
-        )
+        returns (IAllocator.Allocation memory allocation, IStrategy.PendingRewards memory pendingRewards)
     {
         uint256[] memory amounts;
         amounts = new uint256[](1);
@@ -56,57 +52,36 @@ contract RouterModulesTest is RewardVaultBaseTest {
         targets[0] = makeAddr("TARGET_INHOUSE_STRATEGY");
 
         // set the allocation and pending rewards to mock values
-        allocation = IAllocator.Allocation({
-            asset: asset,
-            gauge: gauge,
-            targets: targets,
-            amounts: amounts
-        });
-        pendingRewards = IStrategy.PendingRewards({
-            feeSubjectAmount: 0,
-            totalAmount: 0
-        });
+        allocation = IAllocator.Allocation({asset: asset, gauge: gauge, targets: targets, amounts: amounts});
+        pendingRewards = IStrategy.PendingRewards({feeSubjectAmount: 0, totalAmount: 0});
 
         // mock the allocator returned by the protocol controller
         vm.mockCall(
             address(cloneRewardVault.PROTOCOL_CONTROLLER()),
-            abi.encodeWithSelector(
-                IProtocolController.allocator.selector,
-                protocolId
-            ),
+            abi.encodeWithSelector(IProtocolController.allocator.selector, protocolId),
             abi.encode(address(allocator))
         );
 
         // mock the withdrawal allocation returned by the allocator
         vm.mockCall(
-            address(allocator),
-            abi.encodeWithSelector(IAllocator.getDepositAllocation.selector),
-            abi.encode(allocation)
+            address(allocator), abi.encodeWithSelector(IAllocator.getDepositAllocation.selector), abi.encode(allocation)
         );
 
         // mock the strategy returned by the protocol controller
         vm.mockCall(
-            address(registry),
-            abi.encodeWithSelector(IProtocolController.strategy.selector),
-            abi.encode(strategyAsset)
+            address(registry), abi.encodeWithSelector(IProtocolController.strategy.selector), abi.encode(strategyAsset)
         );
 
         // mock the deposit function of the strategy
         vm.mockCall(
-            address(strategyAsset),
-            abi.encodeWithSelector(IStrategy.deposit.selector),
-            abi.encode(pendingRewards)
+            address(strategyAsset), abi.encodeWithSelector(IStrategy.deposit.selector), abi.encode(pendingRewards)
         );
 
         // mock the checkpoint function of the accountant
         vm.mockCall(
             accountant,
             abi.encodeWithSelector(
-                bytes4(
-                    keccak256(
-                        "checkpoint(address,address,address,uint128,(uint128,uint128),uint8,address)"
-                    )
-                )
+                bytes4(keccak256("checkpoint(address,address,address,uint128,(uint128,uint128),uint8,address)"))
             ),
             abi.encode(true)
         );

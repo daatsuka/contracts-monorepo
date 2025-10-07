@@ -1,7 +1,7 @@
 /// SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.28;
 
-import {ICreateX} from "src/create/ICreateX.sol";
+import {ICreateX} from "src/interfaces/ICreateX.sol";
 import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
 
 /// @title CreateX Library

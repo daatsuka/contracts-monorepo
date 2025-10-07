@@ -11,10 +11,7 @@ contract Router__getters is RouterBaseTest {
 
     function test_ReturnsTheBuffer() external view {
         // it returns the buffer
-        assertEq(
-            router.getStorageBuffer(),
-            keccak256("STAKEDAO.STAKING.V2.ROUTER.V1")
-        );
+        assertEq(router.getStorageBuffer(), keccak256("STAKEDAO.STAKING.V2.ROUTER.V1"));
     }
 
     function test_ReturnsTheOwner() external view {

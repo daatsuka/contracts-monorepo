@@ -23,12 +23,7 @@ contract Router__safeSetModule is Router__setModule {
 
         // try to set the module again
         vm.prank(owner);
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                Router.IdentifierAlreadyUsed.selector,
-                identifier
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(Router.IdentifierAlreadyUsed.selector, identifier));
         setModule(identifier, address(module));
     }
 }

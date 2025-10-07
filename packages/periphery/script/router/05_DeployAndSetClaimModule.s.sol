@@ -8,10 +8,7 @@ import {RouterModuleClaim} from "src/router/modules/RouterModuleClaim.sol";
 
 contract DeployAndSetClaimModule is Script {
     function _run(address router) internal {
-        Router(router).setModule(
-            RouterIdentifierMapping.CLAIM,
-            address(new RouterModuleClaim())
-        );
+        Router(router).setModule(RouterIdentifierMapping.CLAIM, address(new RouterModuleClaim()));
     }
 
     /// @notice Deploy the RouterModuleClaim contract and set it in the Router

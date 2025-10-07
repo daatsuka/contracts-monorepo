@@ -10,7 +10,7 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {IRewardVault} from "src/interfaces/IRewardVault.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {IStrategyWrapper} from "src/interfaces/IStrategyWrapper.sol";
-import {IMorpho, Id} from "shared/src/morpho/IMorpho.sol";
+import {IMorpho, Id} from "@shared/src/interfaces/IMorpho.sol";
 
 interface IAccountant {
     /// @notice Tracks reward and supply data for each vault.

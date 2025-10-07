@@ -17,11 +17,7 @@ contract RouterModuleWithdraw is IRouterModule {
     /// @param receiver The address to receive the assets. If the receiver is the zero address, the assets will be sent to the owner.
     /// @return _ The amount of assets withdrawn.
     /// @custom:throws NotApproved if the Router is not allowed to withdraw the assets
-    function withdraw(
-        address rewardVault,
-        uint256 assets,
-        address receiver
-    ) external returns (uint256) {
+    function withdraw(address rewardVault, uint256 assets, address receiver) external returns (uint256) {
         return IERC4626(rewardVault).withdraw(assets, receiver, msg.sender);
     }
 }

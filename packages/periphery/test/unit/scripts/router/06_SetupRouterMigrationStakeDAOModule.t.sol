@@ -2,10 +2,10 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
-import {DeployAndSetMigrationStakeDaoModule} from "script/Router/06_DeployAndSetMigrationStakeDaoModule.s.sol";
-import {Router} from "src/Router.sol";
-import {RouterIdentifierMapping} from "src/router/RouterIdentifierMapping.sol";
-import {RouterModuleMigrationStakeDAOV1} from "src/router/RouterModuleMigrationStakeDAOV1.sol";
+import {DeployAndSetMigrationStakeDaoModule} from "script/router/06_DeployAndSetMigrationStakeDaoModule.s.sol";
+import {Router} from "src/router/Router.sol";
+import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";
+import {RouterModuleMigrationStakeDAOV1} from "src/router/modules/RouterModuleMigrationStakeDAOV1.sol";
 
 contract Router__SetupRouterMigrationStakeDaoModuleScript is Test, DeployAndSetMigrationStakeDaoModule {
     function test_RouterMigrationStakeDaoModuleIsCorrectlyDeployed(bytes32 salt) external {

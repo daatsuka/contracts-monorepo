@@ -8,8 +8,7 @@ import {DeployRouter} from "script/router/01_DeployRouter.s.sol";
 
 contract RouterDeployFork is Test, DeployRouter {
     address internal constant EXPECTED_OWNER = DAO.GOVERNANCE;
-    address internal constant EXPECTED_ADDRESS =
-        0xCB45BBa14ED2914629131A1aaB783E6590A2d177;
+    address internal constant EXPECTED_ADDRESS = 0xCB45BBa14ED2914629131A1aaB783E6590A2d177;
 
     uint256[] internal forks;
 

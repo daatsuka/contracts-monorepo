@@ -8,10 +8,7 @@ import {RouterModuleMigrationYearn} from "src/router/modules/RouterModuleMigrati
 
 contract DeployAndSetMigrationYearnModule is Script {
     function _run(address router) internal {
-        Router(router).setModule(
-            RouterIdentifierMapping.MIGRATION_YEARN,
-            address(new RouterModuleMigrationYearn())
-        );
+        Router(router).setModule(RouterIdentifierMapping.MIGRATION_YEARN, address(new RouterModuleMigrationYearn()));
     }
 
     /// @notice Deploy the RouterModuleMigrationYearn contract and set it in the Router
