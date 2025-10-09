@@ -64,6 +64,9 @@ contract ProtocolTimelock is TimelockController {
     /// @notice Thrown when a wrong protocol ID is provided.
     error WrongProtocolId();
 
+    /// @notice Thrown when the protocol controller is not owned by the timelock.
+    error OwnershipAlreadyTransferred();
+
     //////////////////////////////////////////////////////
     // --- CONSTRUCTOR
     //////////////////////////////////////////////////////
@@ -86,9 +89,16 @@ contract ProtocolTimelock is TimelockController {
         require(_protocolController != address(0), ZeroAddress());
 
         protocolController = IProtocolController(_protocolController);
+    }
 
-        /// Accept ownership of the protocol controller.
-        /// Require to transfer ownership of the protocol controller to the timelock before deploying the timelock.
+
+    /// @notice Initializes the timelock by accepting ownership of the protocol controller.
+    /// @dev    Only callable by addresses with DEFAULT_ADMIN_ROLE.
+    ///         Requires the protocol controller to be owned by the timelock.
+    /// @custom:reverts OwnershipNotTransferred if the protocol controller is not owned by the timelock.
+    function initialize() external onlyRole(DEFAULT_ADMIN_ROLE) {
+        require(Ownable2Step(address(protocolController)).owner() != address(this), OwnershipAlreadyTransferred());
+
         Ownable2Step(address(protocolController)).acceptOwnership();
     }
 

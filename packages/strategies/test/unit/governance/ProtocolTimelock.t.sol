@@ -62,6 +62,8 @@ contract ProtocolTimelockTest is Test {
         // Deploy timelock - it will accept ownership in the constructor
         timelock = new ProtocolTimelock(MIN_DELAY, proposers, executors, admin, address(protocolController));
 
+        timelock.initialize();
+
         vm.stopPrank();
     }
 

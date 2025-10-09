@@ -51,6 +51,7 @@ library CurveVotemarket {
 
 library CurveStrategy {
     address internal constant ACCOUNTANT = 0x93b4B9bd266fFA8AF68e39EDFa8cFe2A62011Ce0;
+    address internal constant PROTOCOL_TIMELOCK = 0xb27afc7844988948FBd6210AeF4E1362bC2d8E6a;
     address internal constant PROTOCOL_CONTROLLER = 0x2d8BcE1FaE00a959354aCD9eBf9174337A64d4fb;
     address internal constant GATEWAY = 0xe5d6D047DF95c6627326465cB27B64A8b77A8b91;
 
