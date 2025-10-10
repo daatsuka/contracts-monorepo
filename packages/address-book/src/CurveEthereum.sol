@@ -32,7 +32,7 @@ library CurveLocker {
     address internal constant ASDTOKEN_ADAPTER = 0x4e8DA27Fa7F109565De6FdB813D5AA1A6F73c75f;
     address internal constant SYASDTOKEN = 0x18C11b1DC74cAB82AD18d5034FDe93FE90a41D99;
     address internal constant LOCKER = 0x52f541764E6e90eeBc5c21Ff570De0e2D63766B6;
-    address internal constant DEPOSITOR = 0x88C88Aa6a9cedc2aff9b4cA6820292F39cc64026;
+    address internal constant DEPOSITOR = 0xa50CB9dFFcc740EE6b6f2D4B3CBc3a876b28c335;
     address internal constant GAUGE = 0x7f50786A0b15723D741727882ee99a0BF34e3466;
     address internal constant ACCUMULATOR = 0x11F78501e6b0cbc5DE4c7e6BBabaACdb973eb4Cd;
     address internal constant VOTER = 0xb118fbE8B01dB24EdE7E87DFD19693cfca13e992;

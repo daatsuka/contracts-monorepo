@@ -56,6 +56,11 @@ contract CurveDepositor is DepositorBase, SafeModule {
         if (_canIncrease) _execute_increaseUnlockTime(_unlockTime);
     }
 
+    /// @notice Increase the lock duration of the locker for the CRV token.
+    function lockToken() external onlyActive {
+        _lockToken(0);
+    }
+
     /// @notice Increases the unlock time of the locker for the CRV token
     /// @param unlockTime The new unlock time
     function _execute_increaseUnlockTime(uint256 unlockTime) internal virtual {
