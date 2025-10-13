@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {CurveLocker} from "@address-book/src/CurveEthereum.sol";
-import {IDepositor} from "src/interfaces/IDepositor.sol";
+import {IDepositorV2} from "src/interfaces/IDepositorV2.sol";
 import {SafeTransferLib} from "solady/src/utils/SafeTransferLib.sol";
 import {IStandardizedYieldAdapter} from "@pendle/v2-sy/../interfaces/IStandardizedYieldAdapter.sol";
 
@@ -43,11 +43,11 @@ contract SYASDCRVAdapter is IStandardizedYieldAdapter {
         returns (uint256 amountOut)
     {
         amountOut = _calculatePivotTokensMinted(amountTokenIn);
-        IDepositor(CurveLocker.DEPOSITOR).deposit(amountTokenIn, true, false, msg.sender);
+        IDepositorV2(CurveLocker.DEPOSITOR).deposit(amountTokenIn, msg.sender);
     }
 
     function _calculatePivotTokensMinted(uint256 amountTokenIn) internal view returns (uint256) {
-        return amountTokenIn + IDepositor(CurveLocker.DEPOSITOR).incentiveToken();
+        return amountTokenIn;
     }
 
     ///////////////////////////////////////////////////////////////

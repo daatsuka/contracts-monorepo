@@ -9,10 +9,7 @@ import {SYASDPENDLE} from "src/integrations/pendle/SYASDPENDLE.sol";
 import {PMath} from "@pendle/v2-sy/libraries/math/PMath.sol";
 import {IERC20, IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {BaseTest} from "test/BaseTest.t.sol";
-import {
-    TransparentUpgradeableProxy,
-    ITransparentUpgradeableProxy
-} from "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
+import {TransparentUpgradeableProxy, ITransparentUpgradeableProxy} from "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
 
 abstract contract SYTestFoundation is BaseTest {
     address public deployer;
@@ -53,23 +50,38 @@ abstract contract SYTestFoundation is BaseTest {
             "", // symbol - unused
             address(0)
         );
-        _sy = IStandardizedYield(address(new TransparentUpgradeableProxy(syImplementation, makeAddr("admin"), data)));
+        _sy = IStandardizedYield(
+            address(
+                new TransparentUpgradeableProxy(
+                    syImplementation,
+                    makeAddr("admin"),
+                    data
+                )
+            )
+        );
         vm.stopPrank();
     }
 
-    function refAmountFor(address token) internal view virtual returns (uint256) {
+    function refAmountFor(
+        address token
+    ) internal view virtual returns (uint256) {
         if (token == NATIVE) return 1 ether;
         else return 10 ** IERC20Metadata(token).decimals();
     }
 
-    function deposit(address wallet, address tokenIn, uint256 amountTokenIn)
-        internal
-        virtual
-        returns (uint256 amountSharesOut)
-    {
+    function deposit(
+        address wallet,
+        address tokenIn,
+        uint256 amountTokenIn
+    ) internal virtual returns (uint256 amountSharesOut) {
         if (tokenIn == NATIVE) {
             vm.prank(wallet);
-            amountSharesOut = sy.deposit{value: amountTokenIn}(wallet, tokenIn, amountTokenIn, 0);
+            amountSharesOut = sy.deposit{value: amountTokenIn}(
+                wallet,
+                tokenIn,
+                amountTokenIn,
+                0
+            );
         } else {
             vm.prank(wallet);
             IERC20(tokenIn).approve(address(sy), amountTokenIn);
@@ -79,11 +91,11 @@ abstract contract SYTestFoundation is BaseTest {
         }
     }
 
-    function redeem(address wallet, address tokenOut, uint256 amountSharesIn)
-        internal
-        virtual
-        returns (uint256 amountTokenOut)
-    {
+    function redeem(
+        address wallet,
+        address tokenOut,
+        uint256 amountSharesIn
+    ) internal virtual returns (uint256 amountTokenOut) {
         vm.prank(wallet);
         amountTokenOut = sy.redeem(wallet, amountSharesIn, tokenOut, 0, false);
     }
@@ -111,12 +123,22 @@ abstract contract DepositRedeemTest is SYTestFoundation {
 
             uint256 n = wallets.length;
             uint256 refAmount = refAmountFor(tokenIn);
+            console.log("tokenIn", tokenIn);
+            console.log("refAmount", refAmount);
+            console.log("n", n);
             for (uint256 i = 0; i < n; ++i) {
-                uint256 expectedSyBalance = _getExpectedSyReceived(tokenIn, refAmount);
+                uint256 expectedSyBalance = _getExpectedSyReceived(
+                    tokenIn,
+                    refAmount
+                );
 
                 fundToken(wallets[i], tokenIn, refAmount);
                 deposit(wallets[i], tokenIn, refAmount);
-                assertApproxEqRel(sy.balanceOf(wallets[i]), expectedSyBalance, 1e8);
+                assertApproxEqRel(
+                    sy.balanceOf(wallets[i]),
+                    expectedSyBalance,
+                    1e8
+                );
             }
         }
     }
@@ -124,8 +146,15 @@ abstract contract DepositRedeemTest is SYTestFoundation {
     //////////////////////////////////////////////////////
     // --- VIRTUALS
     //////////////////////////////////////////////////////
-    function getTokensInForDepositRedeemTest() internal view virtual returns (address[] memory);
-    function _getExpectedSyReceived(address tokenIn, uint256 amountIn) internal view virtual returns (uint256);
+    function getTokensInForDepositRedeemTest()
+        internal
+        view
+        virtual
+        returns (address[] memory);
+    function _getExpectedSyReceived(
+        address tokenIn,
+        uint256 amountIn
+    ) internal view virtual returns (uint256);
 }
 
 abstract contract MetadataTest is SYTestFoundation {
@@ -172,12 +201,23 @@ abstract contract PreviewTest is SYTestFoundation {
             address tokenOut = allTokensOut[(it + 1) % allTokensOut.length];
             uint256 amountIn = refAmountFor(tokenIn) / divBy;
 
-            console.log("Testing ", getSymbol(tokenIn), "=>", getSymbol(tokenOut));
+            console.log(
+                "Testing ",
+                getSymbol(tokenIn),
+                "=>",
+                getSymbol(tokenOut)
+            );
             console.log("Amount in :", amountIn);
 
             fundToken(alice, tokenIn, amountIn);
 
-            uint256 amountOut = _executePreviewTest(alice, tokenIn, amountIn, tokenOut, true);
+            uint256 amountOut = _executePreviewTest(
+                alice,
+                tokenIn,
+                amountIn,
+                tokenOut,
+                true
+            );
             console.log("Amount out:", amountOut);
             console.log("");
 
@@ -219,22 +259,48 @@ abstract contract PreviewTest is SYTestFoundation {
             totalAmountOut += actual;
         }
 
-        if (inFirstExecution && sy.isValidTokenIn(tokenOut) && sy.isValidTokenOut(tokenIn)) {
-            uint256 amountRoundTrip = _executePreviewTest(wallet, tokenOut, totalAmountOut, tokenIn, false);
+        if (
+            inFirstExecution &&
+            sy.isValidTokenIn(tokenOut) &&
+            sy.isValidTokenOut(tokenIn)
+        ) {
+            uint256 amountRoundTrip = _executePreviewTest(
+                wallet,
+                tokenOut,
+                totalAmountOut,
+                tokenIn,
+                false
+            );
 
-            uint256 delta = (amountRoundTrip > netTokenIn) ? amountRoundTrip - netTokenIn : netTokenIn - amountRoundTrip;
+            uint256 delta = (amountRoundTrip > netTokenIn)
+                ? amountRoundTrip - netTokenIn
+                : netTokenIn - amountRoundTrip;
 
-            assertLt(delta, 10, "Amount round trip should be close to netTokenIn");
+            assertLt(
+                delta,
+                10,
+                "Amount round trip should be close to netTokenIn"
+            );
         }
 
         return totalAmountOut;
     }
 
-    function getTokensInForPreviewTest() internal view virtual returns (address[] memory) {
+    function getTokensInForPreviewTest()
+        internal
+        view
+        virtual
+        returns (address[] memory)
+    {
         return sy.getTokensIn();
     }
 
-    function getTokensOutForPreviewTest() internal view virtual returns (address[] memory) {
+    function getTokensOutForPreviewTest()
+        internal
+        view
+        virtual
+        returns (address[] memory)
+    {
         return sy.getTokensOut();
     }
 }
@@ -271,9 +337,16 @@ contract SYASDPENDLETest is DepositRedeemTest, MetadataTest, PreviewTest {
     }
 
     function test_metadata_assetInfo() public view override {
-        (IStandardizedYield.AssetType assetType, address assetAddress, uint8 assetDecimals) = sy.assetInfo();
+        (
+            IStandardizedYield.AssetType assetType,
+            address assetAddress,
+            uint8 assetDecimals
+        ) = sy.assetInfo();
 
-        assertEq(uint256(assetType), uint256(IStandardizedYield.AssetType.TOKEN));
+        assertEq(
+            uint256(assetType),
+            uint256(IStandardizedYield.AssetType.TOKEN)
+        );
         assertEq(assetAddress, sdToken());
         assertEq(assetDecimals, 18);
     }
@@ -282,19 +355,22 @@ contract SYASDPENDLETest is DepositRedeemTest, MetadataTest, PreviewTest {
     // --- UTILS
     //////////////////////////////////////////////////////
 
-    function getTokensInForDepositRedeemTest() internal view override returns (address[] memory) {
+    function getTokensInForDepositRedeemTest()
+        internal
+        view
+        override
+        returns (address[] memory)
+    {
         return sy.getTokensIn();
     }
 
-    function _getExpectedSyReceived(address tokenIn, uint256 amountIn)
-        internal
-        view
-        virtual
-        override
-        returns (uint256 expectedSYOut)
-    {
+    function _getExpectedSyReceived(
+        address tokenIn,
+        uint256 amountIn
+    ) internal view virtual override returns (uint256 expectedSYOut) {
         if (tokenIn == asdToken()) expectedSYOut = amountIn;
-        else if (tokenIn == sdToken()) expectedSYOut = sy.previewDeposit(tokenIn, amountIn);
+        else if (tokenIn == sdToken())
+            expectedSYOut = sy.previewDeposit(tokenIn, amountIn);
         else revert("UNEXPECTED_TOKEN_IN");
     }
 }
