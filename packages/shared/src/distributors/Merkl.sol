@@ -18,6 +18,7 @@ contract Merkl is UniversalRewardsDistributor {
         address reward;   // The ERC20 token address used as reward
         uint256 duration; // Duration of the incentive in seconds
         uint256 amount;   // Amount to incentivize
+        address manager;  // Address which will receive unused funds
     }
 
     /// @notice Complete incentive structure stored locally
@@ -31,6 +32,7 @@ contract Merkl is UniversalRewardsDistributor {
         uint256 fromChainId; // Chain ID where the incentive was originally created
         address sender;      // Original sender address on the source chain
         uint256 amount;      // Amount to incentivize
+        address manager;     // Address which will receive unused funds
     }
 
     /// @notice Mapping from incentive ID to incentive details
@@ -53,6 +55,7 @@ contract Merkl is UniversalRewardsDistributor {
         uint256 indexed id,
         address indexed gauge,
         address indexed reward,
+        address manager,
         uint256 duration,
         uint256 start,
         uint256 end,
@@ -162,6 +165,7 @@ contract Merkl is UniversalRewardsDistributor {
     /// @param reward The ERC20 token address to use as reward
     /// @param duration Duration of the incentive in seconds
     /// @param amount Amount of reward tokens to incentivize with
+    /// @param manager Address which will receive unused funds
     /// @dev The caller must have approved this contract to spend `amount` of `reward` tokens
     /// @dev Tokens are transferred from msg.sender to this contract
     /// @dev The incentive starts immediately (block.timestamp)
@@ -171,7 +175,8 @@ contract Merkl is UniversalRewardsDistributor {
         address gauge,
         address reward,
         uint256 duration,
-        uint256 amount
+        uint256 amount,
+        address manager
     ) external returns (uint256 incentiveId) {
         // Transfer reward tokens from caller to this contract
         SafeTransferLib.safeTransferFrom(reward, msg.sender, address(this), amount);
@@ -182,7 +187,8 @@ contract Merkl is UniversalRewardsDistributor {
             gauge: gauge,
             reward: reward,
             duration: duration,
-            amount: amount
+            amount: amount,
+            manager: manager
         });
 
         _addIncentiveBatch(crossChainIncentives, block.chainid, msg.sender);
@@ -195,6 +201,7 @@ contract Merkl is UniversalRewardsDistributor {
     /// @param rewards Array of ERC20 token addresses to use as rewards
     /// @param durations Array of durations in seconds for each incentive
     /// @param amounts Array of reward token amounts for each incentive
+    /// @param managers Array of address which will be used to send unused funds
     /// @dev All arrays must have the same length
     /// @dev The caller must have approved this contract to spend the total sum of all `amounts` for each unique token
     /// @dev All incentives start immediately (block.timestamp)
@@ -203,12 +210,13 @@ contract Merkl is UniversalRewardsDistributor {
         address[] calldata gauges,
         address[] calldata rewards,
         uint256[] calldata durations,
-        uint256[] calldata amounts
+        uint256[] calldata amounts,
+        address[] calldata managers
     ) external {
         // Validate array lengths
         uint256 count = gauges.length;
         if (count == 0) revert INVALID_PAYLOAD();
-        if (rewards.length != count || durations.length != count || amounts.length != count) {
+        if (rewards.length != count || durations.length != count || amounts.length != count || managers.length != count) {
             revert INVALID_PAYLOAD();
         }
 
@@ -223,7 +231,8 @@ contract Merkl is UniversalRewardsDistributor {
                 gauge: gauges[i],
                 reward: rewards[i],
                 duration: durations[i],
-                amount: amounts[i]
+                amount: amounts[i],
+                manager: managers[i]
             });
         }
 
@@ -257,7 +266,8 @@ contract Merkl is UniversalRewardsDistributor {
                 end: currentTimestamp + crossChainIncentive.duration,
                 fromChainId: chainId,
                 sender: sender,
-                amount: crossChainIncentive.amount
+                amount: crossChainIncentive.amount,
+                manager: crossChainIncentive.manager
             });
             
             // Store the received incentive in mapping with auto-incremented ID
@@ -268,6 +278,7 @@ contract Merkl is UniversalRewardsDistributor {
                 nbIncentives,
                 incentive.gauge,
                 incentive.reward,
+                incentive.manager,
                 incentive.duration,
                 incentive.start,
                 incentive.end,
