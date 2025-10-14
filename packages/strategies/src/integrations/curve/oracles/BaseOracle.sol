@@ -113,16 +113,6 @@ abstract contract BaseOracle is IOracle {
             LOAN_ASSET_FEED_HEARTBEAT = _loanAssetFeedHeartbeat;
         }
 
-        // Fetch it either by requesting the pool or his associated LP token when different
-        uint256 collateralDecimals;
-        try IERC20Metadata(_curvePool).decimals() returns (uint8 decimals) {
-            collateralDecimals = decimals;
-        } catch {
-            collateralDecimals = IERC20Metadata(ICurvePool(_curvePool).token())
-                .decimals();
-        }
-        require(collateralDecimals > 0, InvalidDecimals());
-
         uint256 loanDecimals = IERC20Metadata(_loanAsset).decimals();
         require(loanDecimals > 0, InvalidDecimals());
 
@@ -133,10 +123,11 @@ abstract contract BaseOracle is IOracle {
         // - dQ1 = loan asset decimals
         // - fpQ1 = loan asset feed decimals (only one quote feed)
         // - fpQ2 = 0 (no second quote feed)
-        // - dB1 = collateral token decimals
+        // - dB1 = collateral token decimals (always 18 for Curve LP tokens)
         // - fpB1, fpB2, etc. = token0ToUsdFeeds decimals (base feeds)
         //
         // SCALE_FACTOR = 1e(36 + loanDecimals + loanFeedDecimals - collateralDecimals)
+        uint256 collateralDecimals = 18;
         SCALE_FACTOR =
             10 **
                 (ORACLE_BASE_EXPONENT +
