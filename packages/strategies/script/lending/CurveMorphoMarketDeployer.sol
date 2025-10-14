@@ -12,7 +12,7 @@ import {IERC20Metadata} from "@openzeppelin/contracts/interfaces/IERC20Metadata.
 import {ICurvePool} from "src/interfaces/ICurvePool.sol";
 import {ILendingFactory} from "src/interfaces/ILendingFactory.sol";
 import {CurveLendingMarketFactory} from "src/integrations/curve/lending/CurveLendingMarketFactory.sol";
-import {StrategyWrapper} from "src/wrappers/StrategyWrapper.sol";
+import {MorphoStrategyWrapper} from "src/wrappers/MorphoStrategyWrapper.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 
@@ -70,7 +70,7 @@ abstract contract CurveMorphoMarketDeployer is Script {
 
         vm.startBroadcast();
         // 4. Deploy the collateral token and set the owner to the the lending market factory (needed to initialize it)
-        IStrategyWrapper collateral = new StrategyWrapper(
+        IStrategyWrapper collateral = new MorphoStrategyWrapper(
             IRewardVault(inputs.rewardVault),
             ILendingFactory(inputs.lendingFactory).protocol(),
             inputs.factory // the factory takes care of changing the owner afterwards

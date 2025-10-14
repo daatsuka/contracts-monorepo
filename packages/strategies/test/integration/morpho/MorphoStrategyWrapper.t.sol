@@ -3,7 +3,8 @@ pragma solidity >=0.8.28;
 
 import {CurveMainnetIntegrationTest} from "test/integration/curve/mainnet/CurveMainnetIntegration.t.sol";
 import {RewardVault} from "src/RewardVault.sol";
-import {StrategyWrapper, IStrategyWrapper} from "src/wrappers/StrategyWrapper.sol";
+import {MorphoStrategyWrapper} from "src/wrappers/MorphoStrategyWrapper.sol";
+import {IStrategyWrapper} from "src/interfaces/IStrategyWrapper.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
 import {CurveProtocol} from "@address-book/src/CurveEthereum.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
@@ -17,10 +18,10 @@ import {MorphoMath} from "shared/src/morpho/MorphoMath.sol";
 import {Test} from "forge-std/src/Test.sol";
 import {MarketParamsLib} from "shared/src/morpho/MarketParamsLib.sol";
 
-contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
+contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
     using MorphoMath for uint256;
 
-    StrategyWrapper internal wrapper;
+    MorphoStrategyWrapper internal wrapper;
     IMorpho internal constant morpho = IMorpho(Common.MORPHO_BLUE);
     CurveLendingMarketFactory internal curveLendingMarketFactory;
     MorphoMarketFactory internal morphoMarketFactory;
@@ -70,7 +71,7 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         vm.label(address(morphoMarketFactory), "MorphoMarketFactory");
 
         // 5. Deploy the collateral token and set the owner to the lending market factory (needed to initialize it)
-        IStrategyWrapper _wrapper = new StrategyWrapper(
+        IStrategyWrapper _wrapper = new MorphoStrategyWrapper(
             IRewardVault(rewardVault),
             address(morpho),
             address(curveLendingMarketFactory)
@@ -100,8 +101,8 @@ contract StrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
                 morphoMarketFactory
             );
 
-        wrapper = StrategyWrapper(address(_wrapper));
-        vm.label(address(_wrapper), "StrategyWrapper");
+        wrapper = MorphoStrategyWrapper(address(_wrapper));
+        vm.label(address(_wrapper), "MorphoStrategyWrapper");
         vm.label(address(_oracle), "Oracle");
         vm.label(address(morpho), "Morpho");
         lendingMarketId = abi.decode(data, (bytes32));
@@ -970,7 +971,7 @@ contract MockLiquidator is Test {
             address user,
             uint256 liquidatedAmount
         ) = abi.decode(data, (address, address, address, uint256));
-        StrategyWrapper(asset).claimLiquidation(
+        MorphoStrategyWrapper(asset).claimLiquidation(
             liquidator,
             user,
             liquidatedAmount

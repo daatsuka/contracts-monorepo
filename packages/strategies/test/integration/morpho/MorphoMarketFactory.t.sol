@@ -9,7 +9,7 @@ import {RewardVault} from "src/RewardVault.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
 import {IERC20Metadata, IERC20} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {IStrategyWrapper} from "src/interfaces/IStrategyWrapper.sol";
-import {StrategyWrapper} from "src/wrappers/StrategyWrapper.sol";
+import {MorphoStrategyWrapper} from "src/wrappers/MorphoStrategyWrapper.sol";
 import {IMorpho, Market as MorphoMarketState, Id as MorphoId, Position as MorphoPosition} from "shared/src/morpho/IMorpho.sol";
 
 contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
@@ -258,7 +258,7 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
         }
 
         // Deploy the collateral token and set the owner to the lending market factory (needed to initialize it)
-        IStrategyWrapper collateral = new StrategyWrapper(
+        IStrategyWrapper collateral = new MorphoStrategyWrapper(
             rewardVault,
             address(MORPHO),
             address(curveLendingMarketFactory)

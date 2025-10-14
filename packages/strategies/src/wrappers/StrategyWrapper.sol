@@ -174,15 +174,9 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
     /// @param marketId The ID of the market to set
     /// @custom:reverts MarketAlreadySet if the market ID is already set
     /// @custom:reverts InvalidMarket if the market ID is the invalid
-    function initialize(bytes32 marketId) external onlyOwner {
+    function initialize(bytes32 marketId) public virtual onlyOwner {
         require(lendingMarketId == bytes32(0), MarketAlreadySet());
         require(marketId != bytes32(0), InvalidMarket());
-
-        // Check that this contract is the collateral of the given market
-        require(
-            IMorpho(LENDING_PROTOCOL).idToMarketParams(Id.wrap(marketId)).collateralToken == address(this),
-            InvalidMarket()
-        );
 
         lendingMarketId = marketId;
         emit MarketAdded(marketId);
@@ -258,9 +252,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
 
         // 3. Supply the minted tokens as collateral to the expected lending market
         depositUnlocked = true;
-        IMorpho(LENDING_PROTOCOL).supplyCollateral(
-            IMorpho(LENDING_PROTOCOL).idToMarketParams(Id.wrap(lendingMarketId)), amount, account, ""
-        );
+        _supplyLendingProtocol(account, amount);
         depositUnlocked = false;
 
         emit Deposited(account, amount, lendingMarketId);
@@ -276,14 +268,9 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
     ///                 from the lending protocol on behalf of the caller
     ///                 The caller must call `setAuthorization` on the lending protocol to authorize this 
     ///                 contract to withdraw on behalf of the caller
-    function withdrawCollateral(uint256 amount) external {
-        require(IMorpho(LENDING_PROTOCOL).isAuthorized(msg.sender, address(this)), NotAuthorizedToWithdrawCollateral());
- 
+    function withdrawCollateral(uint256 amount) external virtual {
         // Withdraw the collateral from the lending protocol for the caller
-        IMorpho(LENDING_PROTOCOL).withdrawCollateral(
-            IMorpho(LENDING_PROTOCOL).idToMarketParams(Id.wrap(lendingMarketId)), amount, msg.sender, msg.sender
-        );
-
+        _withdrawLendingProtocol(msg.sender, amount);
         withdraw(amount);
     }
 
@@ -560,8 +547,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
         //    This is done by summing up the collateral supplied by the victim with his balance.
         //    Because token is untransferable (except by the lending protocol), the only way
         //    to have an off-track balance is to get liquidated.
-        uint256 victimBalance =
-            balanceOf(victim) + IMorpho(LENDING_PROTOCOL).position(Id.wrap(lendingMarketId), victim).collateral;
+        uint256 victimBalance = balanceOf(victim) + _getWorkingBalance(victim);
         require(internalVictimBalance - victimBalance >= liquidatedAmount, InvalidLiquidation());
 
         // 4. Claim the accrued rewards for the victim and reduce his internal balance
@@ -620,18 +606,14 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
     function decimals() public view override(IERC20Metadata, ERC20) returns (uint8) {
         return REWARD_VAULT.decimals();
     }
+    
+    ///////////////////////////////////////////////////////////////
+    // --- VIRTUAL FUNCTIONS
+    ///////////////////////////////////////////////////////////////
 
-    /// @dev Get the name of the token
-    function name() public view override(IERC20Metadata, ERC20) onlyInitialized returns (string memory) {
-        IERC20Metadata loanToken =
-            IERC20Metadata(IMorpho(LENDING_PROTOCOL).idToMarketParams(Id.wrap(lendingMarketId)).loanToken);
-        return string.concat(REWARD_VAULT.name(), " wrapped for", loanToken.name());
-    }
-
-    /// @dev Get the symbol of the token
-    function symbol() public view override(IERC20Metadata, ERC20) onlyInitialized returns (string memory) {
-        IERC20Metadata loanToken =
-            IERC20Metadata(IMorpho(LENDING_PROTOCOL).idToMarketParams(Id.wrap(lendingMarketId)).loanToken);
-        return string.concat(REWARD_VAULT.symbol(), "-wrapped-", loanToken.symbol());
-    }
+    function _supplyLendingProtocol(address account, uint256 amount) virtual internal {}
+    function _withdrawLendingProtocol(address account, uint256 amount) virtual internal {}
+    function _getWorkingBalance(address account) virtual internal view returns (uint256) {}
+    function name() public view virtual override(IERC20Metadata, ERC20) onlyInitialized returns (string memory) {}
+    function symbol() public view virtual override(IERC20Metadata, ERC20) onlyInitialized returns (string memory) {}
 }
