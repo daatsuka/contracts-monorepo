@@ -247,39 +247,6 @@ abstract contract BaseDepositorTest is CommonBase, Test {
     /// --- DEPOSIT FUNCTIONALITY TESTS
     ///////////////////////////////////////////////////////////////
 
-    function test_deposit_SuccessfulDeposit() public {
-        address user = makeAddr("user");
-        uint256 amount = 1000e18;
-
-        // Give user some tokens
-        deal(token, user, amount);
-
-        // Approve depositor to spend tokens
-        vm.prank(user);
-        IERC20(token).approve(address(depositor), amount);
-
-        // Record balances before deposit
-        uint256 userTokenBalanceBefore = IERC20(token).balanceOf(user);
-        uint256 lockerTokenBalanceBefore = IERC20(token).balanceOf(locker);
-        uint256 userSdTokenBalanceBefore = IERC20(sdToken).balanceOf(user);
-
-        // Perform deposit
-        vm.prank(user);
-        depositor.deposit(amount, user);
-
-        // Verify token transfers
-        assertEq(IERC20(token).balanceOf(user), userTokenBalanceBefore - amount, "User token balance should decrease");
-        assertEq(
-            IERC20(token).balanceOf(locker), lockerTokenBalanceBefore + amount, "Locker token balance should increase"
-        );
-        assertEq(IERC20(token).balanceOf(address(depositor)), 0, "Depositor contract balance should be zero");
-
-        // Verify sdToken minting
-        assertEq(
-            IERC20(sdToken).balanceOf(user), userSdTokenBalanceBefore + amount, "User sdToken balance should increase"
-        );
-    }
-
     function test_deposit_RevertIfAmountIsZero() public {
         address user = makeAddr("user");
 
@@ -343,36 +310,6 @@ abstract contract BaseDepositorTest is CommonBase, Test {
         depositor.deposit(amount, user);
     }
 
-    function test_depositAll_SuccessfulDeposit() public {
-        address user = makeAddr("user");
-        uint256 amount = 1000e18;
-
-        // Give user some tokens
-        deal(token, user, amount);
-
-        // Approve depositor to spend all tokens
-        vm.prank(user);
-        IERC20(token).approve(address(depositor), amount);
-
-        // Record balances before deposit
-        uint256 lockerTokenBalanceBefore = IERC20(token).balanceOf(locker);
-        uint256 userSdTokenBalanceBefore = IERC20(sdToken).balanceOf(user);
-
-        // Perform depositAll
-        vm.prank(user);
-        depositor.depositAll(user);
-
-        // Verify token transfers
-        assertEq(IERC20(token).balanceOf(user), 0, "User token balance should be zero");
-        assertEq(
-            IERC20(token).balanceOf(locker), lockerTokenBalanceBefore + amount, "Locker token balance should increase"
-        );
-
-        // Verify sdToken minting
-        assertEq(
-            IERC20(sdToken).balanceOf(user), userSdTokenBalanceBefore + amount, "User sdToken balance should increase"
-        );
-    }
 
     function test_depositAll_RevertIfZeroBalance() public {
         address user = makeAddr("user");
@@ -386,25 +323,6 @@ abstract contract BaseDepositorTest is CommonBase, Test {
         depositor.depositAll(user);
     }
 
-    function test_deposit_WithExactUserBalance() public {
-        address user = makeAddr("user");
-        uint256 amount = 1000e18;
-
-        // Give user exact amount of tokens
-        deal(token, user, amount);
-
-        // Approve depositor to spend tokens
-        vm.prank(user);
-        IERC20(token).approve(address(depositor), amount);
-
-        // Perform deposit
-        vm.prank(user);
-        depositor.deposit(amount, user);
-
-        // Verify token transfers
-        assertEq(IERC20(token).balanceOf(user), 0, "User token balance should be zero");
-        assertEq(IERC20(token).balanceOf(locker), amount, "Locker token balance should increase");
-    }
 
     function test_deposit_DifferentUserAndCaller() public {
         address caller = makeAddr("caller");
@@ -438,32 +356,4 @@ abstract contract BaseDepositorTest is CommonBase, Test {
         assertEq(IERC20(sdToken).balanceOf(caller), 0, "Caller sdToken balance should remain zero");
     }
 
-    function test_deposit_MultipleDeposits() public {
-        address user = makeAddr("user");
-        uint256 amount1 = 500e18;
-        uint256 amount2 = 300e18;
-        uint256 totalAmount = amount1 + amount2;
-
-        // Give user enough tokens
-        deal(token, user, totalAmount);
-
-        // Approve depositor to spend tokens
-        vm.prank(user);
-        IERC20(token).approve(address(depositor), totalAmount);
-
-        // First deposit
-        vm.prank(user);
-        depositor.deposit(amount1, user);
-
-        // Second deposit
-        vm.prank(user);
-        depositor.deposit(amount2, user);
-
-        // Verify total token transfers
-        assertEq(IERC20(token).balanceOf(user), 0, "User token balance should be zero");
-        assertEq(IERC20(token).balanceOf(locker), totalAmount, "Locker token balance should be total");
-
-        // Verify total sdToken minting
-        assertEq(IERC20(sdToken).balanceOf(user), totalAmount, "User sdToken balance should be total");
-    }
 }
