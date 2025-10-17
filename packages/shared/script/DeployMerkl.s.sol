@@ -63,21 +63,5 @@ contract DeployMerkl is Script, Test {
         Merkl merkl = Merkl(address(expectedAddress));
 
         if (address(merkl.owner()) != OWNER) revert("NOPE");
-
-        uint256 _amount = 1000000000;
-
-        Merkl.CrossChainIncentive memory incentive = Merkl.CrossChainIncentive({
-            gauge: SDCRV_CURVE_GAUGE,
-            reward: USDC_MAINNET,
-            amount: _amount,
-            duration: 3600, // 1h
-            manager: OWNER
-        });
-
-        // Send USDC to the merkle
-        IERC20(USDC_MAINNET).approve(expectedAddress, _amount);
-        IERC20(USDC_MAINNET).transfer(expectedAddress, _amount);
-
-        merkl.receiveMessage(1, OWNER, abi.encode(incentive));
     }
 }
