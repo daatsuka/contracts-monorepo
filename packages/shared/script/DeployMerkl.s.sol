@@ -70,7 +70,8 @@ contract DeployMerkl is Script, Test {
             gauge: SDCRV_CURVE_GAUGE,
             reward: USDC_MAINNET,
             amount: _amount,
-            duration: 3600 // 1h
+            duration: 3600, // 1h
+            manager: OWNER
         });
 
         // Send USDC to the merkle
