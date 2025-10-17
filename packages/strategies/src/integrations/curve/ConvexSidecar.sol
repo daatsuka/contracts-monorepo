@@ -6,9 +6,6 @@ import {IBooster} from "@interfaces/convex/IBooster.sol";
 import {IBaseRewardPool} from "@interfaces/convex/IBaseRewardPool.sol";
 import {IStashTokenWrapper} from "@interfaces/convex/IStashTokenWrapper.sol";
 
-/// Address Book
-import {CurveProtocol} from "@address-book/src/CurveEthereum.sol";
-
 /// OpenZeppelin
 import {IERC20, SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 
@@ -40,6 +37,9 @@ contract ConvexSidecar is Sidecar {
     /// @notice Convex Booster address.
     address public immutable BOOSTER;
 
+    /// @notice Thrown when the reward receiver is not set in the protocol controller.
+    error RewardReceiverNotSet();
+
     //////////////////////////////////////////////////////
     // --- ISIDECAR CLONE IMMUTABLES
     //////////////////////////////////////////////////////
@@ -49,8 +49,14 @@ contract ConvexSidecar is Sidecar {
         return IERC20(address(this).readAddress(0));
     }
 
-    function rewardReceiver() public view override returns (address _rewardReceiver) {
+    /// @notice Curve gauge associated with the sidecar.
+    function gauge() public view returns (address _gauge) {
         return address(this).readAddress(20);
+    }
+
+    function rewardReceiver() public view override returns (address _rewardReceiver) {
+        _rewardReceiver = PROTOCOL_CONTROLLER.rewardReceiver(gauge());
+        if (_rewardReceiver == address(0)) revert RewardReceiverNotSet();
     }
 
     //////////////////////////////////////////////////////
@@ -178,14 +184,18 @@ contract ConvexSidecar is Sidecar {
         baseRewardPool().getReward(address(this), true);
 
         /// Send the reward token to the reward receiver.
-        CVX.safeTransfer(rewardReceiver(), CVX.balanceOf(address(this)));
+        address receiver = rewardReceiver();
+        uint256 balance = CVX.balanceOf(address(this));
+        if (balance > 0) {
+            CVX.safeTransfer(receiver, balance);
+        }
 
         /// Handle the extra reward tokens.
         for (uint256 i = 0; i < extraRewardTokens.length;) {
             uint256 _balance = IERC20(extraRewardTokens[i]).balanceOf(address(this));
             if (_balance > 0) {
-                /// Send the whole balance to the strategy.
-                IERC20(extraRewardTokens[i]).safeTransfer(rewardReceiver(), _balance);
+                /// Send the whole balance to the reward receiver.
+                IERC20(extraRewardTokens[i]).safeTransfer(receiver, _balance);
             }
 
             unchecked {
