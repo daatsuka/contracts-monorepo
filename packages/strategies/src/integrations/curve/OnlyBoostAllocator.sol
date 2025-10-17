@@ -2,7 +2,6 @@
 pragma solidity 0.8.28;
 
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
-import {CurveProtocol} from "@address-book/src/CurveEthereum.sol";
 import {Allocator} from "src/Allocator.sol";
 import {IBalanceProvider} from "src/interfaces/IBalanceProvider.sol";
 import {ISidecar} from "src/interfaces/ISidecar.sol";
@@ -26,6 +25,12 @@ contract OnlyBoostAllocator is Allocator {
     /// @notice Address of the Convex Sidecar Factory contract
     ISidecarFactory public immutable CONVEX_SIDECAR_FACTORY;
 
+    /// @notice Gauges forced to allocate 100% to the locker (used during migrations).
+    mapping(address => bool) public lockerOnly;
+
+    /// @notice Emitted when the locker-only override is toggled for a gauge.
+    event SidecarOverrideUpdated(address indexed gauge, bool useSidecar);
+
     /// @notice Initializes the OnlyBoostAllocator contract
     /// @param _locker Address of the Stake DAO Liquidity Locker
     /// @param _gateway Address of the gateway contract
@@ -40,6 +45,14 @@ contract OnlyBoostAllocator is Allocator {
         BOOST_PROVIDER = _boostProvider;
         CONVEX_BOOST_HOLDER = _convexBoostHolder;
         CONVEX_SIDECAR_FACTORY = ISidecarFactory(_convexSidecarFactory);
+    }
+
+    /// @notice Enables or disables sidecar allocations for a gauge.
+    /// @dev    Callable by the gateway (same as locker on L2s) to coordinate migrations.
+    function setLockerOnly(address gauge, bool value) external {
+        require(msg.sender == GATEWAY, "OnlyGateway");
+        lockerOnly[gauge] = value;
+        emit SidecarOverrideUpdated(gauge, !value);
     }
 
     //////////////////////////////////////////////////////
@@ -57,7 +70,7 @@ contract OnlyBoostAllocator is Allocator {
         address sidecar = CONVEX_SIDECAR_FACTORY.sidecar(gauge);
 
         // 2. If no sidecar exists, delegate to the base allocator.
-        if (sidecar == address(0)) {
+        if (sidecar == address(0) || lockerOnly[gauge]) {
             return super.getDepositAllocation(asset, gauge, amount);
         }
 
@@ -96,7 +109,7 @@ contract OnlyBoostAllocator is Allocator {
         address sidecar = CONVEX_SIDECAR_FACTORY.sidecar(gauge);
 
         // 2. Fallback to base allocator if none.
-        if (sidecar == address(0)) {
+        if (sidecar == address(0) || lockerOnly[gauge]) {
             return super.getWithdrawalAllocation(asset, gauge, amount);
         }
 
@@ -151,7 +164,7 @@ contract OnlyBoostAllocator is Allocator {
     {
         // 1. Resolve sidecar.
         address sidecar = CONVEX_SIDECAR_FACTORY.sidecar(gauge);
-        if (sidecar == address(0)) {
+        if (sidecar == address(0) || lockerOnly[gauge]) {
             return super.getRebalancedAllocation(asset, gauge, totalBalance);
         }
 
@@ -177,7 +190,11 @@ contract OnlyBoostAllocator is Allocator {
     /// @inheritdoc Allocator
     function getAllocationTargets(address gauge) public view override returns (address[] memory) {
         address sidecar = CONVEX_SIDECAR_FACTORY.sidecar(gauge);
-        return sidecar == address(0) ? super.getAllocationTargets(gauge) : _targets(sidecar);
+        if (sidecar == address(0) || lockerOnly[gauge]) {
+            return super.getAllocationTargets(gauge);
+        }
+
+        return _targets(sidecar);
     }
 
     /// @notice Returns the optimal amount of LP token that must be held by Stake DAO Locker
