@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
 import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
@@ -89,6 +89,9 @@ import {ICurveStableSwapPool} from "src/interfaces/ICurvePool.sol";
  *         consider wrapping this oracle to include Sequencer Uptime Data Feed checks.
  *         https://docs.chain.link/data-feeds/l2-sequencer-feeds
  *
+ * @author Stake DAO
+ * @custom:github @stake-dao
+ * @custom:contact contact@stakedao.org
  */
 contract CurveStableswapOracle is BaseOracle {
     /// @dev Define if the price_oracle() method takes no arguments

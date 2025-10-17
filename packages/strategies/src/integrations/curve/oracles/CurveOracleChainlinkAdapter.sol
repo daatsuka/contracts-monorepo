@@ -1,10 +1,13 @@
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
 import {IChainlinkFeed} from "src/interfaces/IChainlinkFeed.sol";
 
 /// @title CurveOracleChainlinkAdapter
 /// @notice Wraps a Curve oracle so it can be consumed through the Chainlink price feed interface.
+/// @author Stake DAO
+/// @custom:github @stake-dao
+/// @custom:contact contact@stakedao.org
 contract CurveOracleChainlinkAdapter is IChainlinkFeed {
     /// @notice Immutable reference to the underlying Curve oracle.
     ICurveOracle internal immutable CURVE_ORACLE;

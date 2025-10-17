@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
 import {BaseOracle} from "src/integrations/curve/oracles/BaseOracle.sol";
@@ -53,6 +53,10 @@ import {ICurveCryptoSwapPool} from "src/interfaces/ICurvePool.sol";
  *         feeds on L2s can become stale if the sequencer goes down. For L2 deployments,
  *         consider wrapping this oracle to include Sequencer Uptime Data Feed checks.
  *         https://docs.chain.link/data-feeds/l2-sequencer-feeds
+ *
+ * @author Stake DAO
+ * @custom:github @stake-dao
+ * @custom:contact contact@stakedao.org
  */
 contract CurveCryptoswapOracle is BaseOracle {
     constructor(

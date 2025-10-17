@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
 import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
@@ -8,6 +8,9 @@ import {ICurvePool} from "src/interfaces/ICurvePool.sol";
 import {IOracle} from "src/interfaces/IOracle.sol";
 
 /// @title BaseOracle
+/// @author Stake DAO
+/// @custom:github @stake-dao
+/// @custom:contact contact@stakedao.org
 abstract contract BaseOracle is IOracle {
     ///////////////////////////////////////////////////////////////
     // --- IMMUTABLES & STORAGE
