@@ -34,10 +34,11 @@ import {ICurveStableSwapPool} from "src/interfaces/ICurvePool.sol";
  *
  *         Appreciating Token Adjustment
  *         -------------------------------------------
- *         For StableSwap-NG pools with appreciating tokens (wstETH, sDAI, etc.) as coin0,
- *         `get_virtual_price()` already applies `stored_rates` to convert balances to underlying
- *         value. To prevent double-counting appreciation when converting coin0 to USD, we normalize
- *         the virtual price back to coin0 nominal terms by dividing by the stored_rate ratio.
+ *         In StableSwap‑NG pools where coin0 is an appreciating wrapper (wstETH, sDAI, etc.),
+ *         `get_virtual_price()` already pulls the rate-adjusted balance from `_stored_rates`,
+ *         so the LP price it returns is quoted in the underlying principal token (stETH, DAI…),
+ *         not in the wrapper’s nominal units. When configuring the hop chain, make the first
+ *         feed price that principal token; otherwise the wrapper appreciation would be applied twice.
  *
  *         Flash-manipulation caveat
  *         -------------------------------------------
@@ -88,9 +89,6 @@ import {ICurveStableSwapPool} from "src/interfaces/ICurvePool.sol";
  *         consider wrapping this oracle to include Sequencer Uptime Data Feed checks.
  *         https://docs.chain.link/data-feeds/l2-sequencer-feeds
  *
- *
- *         When coin0 = loan asset, no external feeds are required and the oracle
- *         provides direct pricing with optimal gas efficiency.
  */
 contract CurveStableswapOracle is BaseOracle {
     /// @dev Define if the price_oracle() method takes no arguments
@@ -107,7 +105,6 @@ contract CurveStableswapOracle is BaseOracle {
     error PoolMustHaveAtLeast2Coins();
     error PoolDoesNotSupportPriceOracle();
     error PoolIncompatiblePriceOracleImplementation();
-    error PoolIncorrectStoredRatesImplementation();
 
     constructor(
         address _curvePool,
@@ -160,20 +157,6 @@ contract CurveStableswapOracle is BaseOracle {
         uint256 virtualPrice = ICurveStableSwapPool(CURVE_POOL)
             .get_virtual_price();
 
-        // Normalize virtual price to coin0 nominal terms to prevent double-counting appreciation
-        // get_virtual_price() applies stored_rates, so we divide by stored_rates[0] to get back
-        // to coin0 nominal terms before applying external price feeds
-        uint256 coin0StoredRate = _getStoredRate0();
-        if (coin0StoredRate > 0) {
-            // Normalize the virtual price by multiplying by rate_multiplier[0] and dividing by stored_rates[0]
-            virtualPrice = Math.mulDiv(
-                virtualPrice,
-                COINS0_RATE_MULTIPLIER,
-                coin0StoredRate
-            );
-            // (18 dec)    └─ virtualPrice(18-dec) × rateMultiplier / storedRates[0] → normalized(18-dec)
-        }
-
         // Multiply by virtual price to get LP price in coin0 terms
         return Math.mulDiv(minPrice, virtualPrice, 1e18);
         // (18 dec)            └─ minPrice(18-dec) × virtualPrice(18-dec) / 1e18
@@ -182,48 +165,6 @@ contract CurveStableswapOracle is BaseOracle {
     ///////////////////////////////////////////////////////////////
     // --- INTERNAL FUNCTIONS
     ///////////////////////////////////////////////////////////////
-
-    /// @notice Gets the stored_rates[0] value from the Curve pool
-    /// @dev Handles ABI incompatibility between different Curve pool implementations
-    ///
-    /// PROBLEM: Curve pools have inconsistent `stored_rates()` return types:
-    ///
-    /// 1. MOST POOLS (e.g., cbBTC/wBTC): Return dynamic arrays
-    ///    - Vyper signature: `def stored_rates() -> DynArray[uint256, MAX_COINS]`
-    ///    - ABI encoding: `uint256[]` with length prefix
-    ///    - Solidity decoding: `abi.decode(data, (uint256[]))` works
-    ///
-    /// 2. SOME POOLS (e.g., ETH/stETH): Return fixed-size arrays
-    ///    - Vyper signature: `def stored_rates() -> uint256[N_COINS]`
-    ///    - ABI encoding: `uint256[N]` without length prefix
-    ///    - Solidity decoding: Cannot decode to `uint256[N_COINS]` (size unknown at runtime)
-    ///
-    /// SOLUTION: Detect encoding type and extract first element appropriately:
-    /// - Fixed arrays: Use assembly to read the second 32-bytes word directly (first one is the length)
-    /// - Dynamic arrays: Use the high-level safe abi.decode function to access the first element
-    ///
-    /// @return coin0StoredRate The stored rate for coin0, or 0 if not available/applicable
-    function _getStoredRate0() internal view returns (uint256 coin0StoredRate) {
-        (bool success, bytes memory data) = CURVE_POOL.staticcall(
-            abi.encodeWithSelector(ICurveStableSwapPool.stored_rates.selector)
-        );
-
-        // Pool doesn't implement stored_rates (hypothetical legacy pools)
-        if (!success) return 0;
-
-        // Pool implements stored_rates but returns empty data - this is pathological and should revert
-        require(data.length > 0, PoolIncorrectStoredRatesImplementation());
-
-        // DETECTION LOGIC: Distinguish between fixed-size and dynamic arrays
-        if (data.length == 32 * N_COINS) {
-            assembly ("memory-safe") {
-                coin0StoredRate := mload(add(data, 0x20))
-            }
-        } else {
-            uint256[] memory storedRates = abi.decode(data, (uint256[]));
-            coin0StoredRate = storedRates[0];
-        }
-    }
 
     /// @notice Detects the pool configuration by testing price_oracle() calls
     /// @param pool The Curve pool address
@@ -272,20 +213,25 @@ contract CurveStableswapOracle is BaseOracle {
     }
 }
 
-/*───────────────────────────────────────────────────────────────────────────
-EXAMPLES – configuring coin0 to USD conversion feeds
-─────────────────────────────────────────────────────────────────────────────
+/*
+──────────────────────────────────────────────────────────────────────────────
+EXAMPLES – how to build the **token0 → USD** feed chain
+──────────────────────────────────────────────────────────────────────────────
 Constructor signature
 
     CurveStableswapOracle(
         curvePool,
-        collateralToken,           // LP token or wrapper
         loanAsset,                 // USDC in the examples below
-        loanAssetFeed,             // USDC/USD Chainlink feed (optional)
-        loanAssetHeartbeat,        // Heartbeat for loan asset feed (optional)
-        token0ToUsdFeeds,          // Array of feeds to convert coin0 to USD (optional)
-        token0ToUsdHeartbeats      // Array of heartbeats for each feed (optional)
+        loanAssetFeed,             // USDC/USD Chainlink feed (not required if coin0 = loan asset)
+        loanAssetHeartbeat,        // Heartbeat for loan asset feed (not required if loanAssetFeed is not set)
+        token0ToUsdFeeds,          // Array of feeds to convert coin0 to USD (not required if coin0 = loan asset)
+        token0ToUsdHeartbeats      // Array of heartbeats for each feed (not required if token0ToUsdFeeds is not set)
     )
+
+Each element `token0ToUsdFeeds[i]` converts the *output* of the previous hop into the
+*input* of the next hop, until the value is finally expressed in **USD**. For
+lending markets that borrow **USDC**, you then pass the USDC/USD feed via the
+dedicated `loanAssetFeed` parameter.
 
 IMPORTANT: The oracle uses Curve's EMA price oracle for conservative pricing.
 The minimum price across all pool assets (excluding coin0) is used to prevent
@@ -294,8 +240,9 @@ overvaluation during asset depegs.
 ---------------------------------------------------------------------
 1.  USDC / USDT  **StableSwap** pool → coin0 = USDC
 ---------------------------------------------------------------------
+• Address: 0x4f493B7dE8aAC7d55F71853688b1F7C8F0243C85
 • Pool assets: USDC, USDT
-• coin0 = USDC (loan asset)
+• coin0 = USDC (= loan asset)
 • No conversion needed: direct pricing
 
       token0ToUsdFeeds       = []                    // Empty array
@@ -306,9 +253,10 @@ overvaluation during asset depegs.
 The oracle fetches the LP price directly from Curve's price oracle and scales it.
 
 ---------------------------------------------------------------------
-2.  USDT / DAI  **StableSwap** pool → coin0 = USDT
+2.  USDT / crvUSD  **StableSwap** pool → coin0 = USDT
 ---------------------------------------------------------------------
-• Pool assets: USDT, DAI
+• Address: 0x390f3595bCa2Df7d23783dFd126427CCeb997BF4
+• Pool assets: USDT, crvUSD
 • coin0 = USDT (≠ loan asset USDC)
 • Need to convert USDT → USD → USDC
 
@@ -317,48 +265,52 @@ The oracle fetches the LP price directly from Curve's price oracle and scales it
       loanAssetFeed          = USDC/USD feed
       loanAssetHeartbeat     = 1 days
 
-The oracle uses Curve's minimum price (USDT vs DAI) and converts USDT to USDC.
+The oracle uses Curve's minimum price (USDT vs crvUSD) and converts USDT to USDC.
 
 ---------------------------------------------------------------------
-3.  wstETH / wETH  **StableSwap-NG** pool → coin0 = wstETH
+3.  wETH / frxETH  **StableSwap-NG** pool → coin0 = wETH
 ---------------------------------------------------------------------
-• Pool assets: wstETH, wETH
-• coin0 = wstETH (≠ loan asset USDC)
-• Need to convert wstETH → USD → USDC
+• Address: 0x9c3B46C0Ceb5B9e304FCd6D88Fc50f7DD24B31Bc
+• Pool assets: wETH, frxETH
+• coin0 = wETH (≠ loan asset USDC)
+• Need to convert ETH → USD → USDC (1 wETH = 1 ETH)
 
-      token0ToUsdFeeds       = [wstETH/USD feed]
+      token0ToUsdFeeds       = [ETH/USD feed]
       token0ToUsdHeartbeats  = [1 days]
       loanAssetFeed          = USDC/USD feed
       loanAssetHeartbeat     = 1 days
 
-The oracle uses Curve's minimum price (wstETH vs wETH) and converts wstETH to USDC.
+The oracle uses Curve's minimum price (wETH vs frxETH) and converts wETH to USDC.
 
 ---------------------------------------------------------------------
-4.  mBTC / wBTC  **StableSwap** pool → coin0 = mBTC
+4.  wBTC / tBTC  **StableSwap** pool → coin0 = wBTC
 ---------------------------------------------------------------------
-• Pool assets: mBTC, wBTC
-• coin0 = mBTC (≠ loan asset USDC)
-• Need to convert mBTC → BTC → USD → USDC (because there is no mBTC/USD feed)
+• Address: 0xB7ECB2AA52AA64a717180E030241bC75Cd946726
+• Pool assets: wBTC, tBTC
+• coin0 = wBTC (≠ loan asset USDC)
+• Need to convert wBTC → BTC → USD → USDC (because there is no wBTC/USD feed)
 
-      token0ToUsdFeeds       = [mBTC/BTC feed, BTC/USD feed]
+      token0ToUsdFeeds       = [wBTC/BTC feed, BTC/USD feed]
       token0ToUsdHeartbeats  = [1 days, 1 days]
       loanAssetFeed          = USDC/USD feed
       loanAssetHeartbeat     = 1 days
 
-The oracle uses Curve's minimum price (mBTC vs wBTC) and converts mBTC to USDC
-via the hop chain: mBTC → BTC → USD → USDC.
+The oracle uses Curve's minimum price (wBTC vs tBTC) and converts wBTC to USDC
+via the hop chain: wBTC → BTC → USD → USDC.
 
 ---------------------------------------------------------------------
-5.  FRAX / USDC  **StableSwap** pool → coin0 = FRAX
+5.  sUSDS / USDT  **StableSwap** pool → coin0 = sUSDS
 ---------------------------------------------------------------------
-• Pool assets: FRAX, USDC
-• coin0 = FRAX (≠ loan asset USDC)
-• Need to convert FRAX → USD → USDC
+• Address: 0x00836Fe54625BE242BcFA286207795405ca4fD10
+• Pool assets: sUSDS, USDT
+• coin0 = sUSDS (≠ loan asset USDC)
+• Need to convert USDS → USDC (because coins0 is an appreciating token, the first feed must price the principal token, not the wrapper token!)
 
-      token0ToUsdFeeds       = [FRAX/USD feed]
-      token0ToUsdHeartbeats  = [1 days]
+      token0ToUsdFeeds       = [USDS/USD feed] // Principal token feed
+      token0ToUsdHeartbeats  = [23 hours]
       loanAssetFeed          = USDC/USD feed
-      loanAssetHeartbeat     = 1 days
+      loanAssetHeartbeat     = 1 days   
 
-The oracle uses Curve's minimum price (FRAX vs USDC) and converts FRAX to USDC.
+The coins0 is an appreciating token, so the first feed must price the principal token, not the wrapper token!
+The oracle uses Curve's minimum price (sUSDS vs USDT) and converts USDS to USDC via the hop chain: USDS → USDC.
 */
