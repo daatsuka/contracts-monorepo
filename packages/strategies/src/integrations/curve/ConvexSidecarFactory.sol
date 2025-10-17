@@ -23,13 +23,13 @@ contract ConvexSidecarFactory is SidecarFactory {
     /// @notice Error emitted when the pool is shutdown
     error PoolShutdown();
 
-    /// @notice Error emitted when the reward receiver is not set
-    error VaultNotDeployed();
-
     /// @notice Error emitted when the arguments are invalid
     error InvalidArguments();
 
-    /// @notice Constructor
+    /// @notice Error emitted when the reward receiver is not set
+    error VaultNotDeployed();
+
+      /// @notice Constructor
     /// @param _implementation Address of the sidecar implementation
     /// @param _protocolController Address of the protocol controller
     /// @param _booster Address of the Convex Booster contract
@@ -79,7 +79,7 @@ contract ConvexSidecarFactory is SidecarFactory {
         require(rewardReceiver != address(0), VaultNotDeployed());
 
         // Encode the immutable arguments for the clone
-        bytes memory data = abi.encodePacked(lpToken, rewardReceiver, baseRewardPool, pid);
+        bytes memory data = abi.encodePacked(lpToken, gauge, baseRewardPool, pid);
 
         // Create a deterministic salt based on the token and gauge
         bytes32 salt = keccak256(data);
