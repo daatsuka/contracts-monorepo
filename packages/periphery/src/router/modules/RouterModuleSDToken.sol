@@ -142,66 +142,6 @@ contract RouterModuleSDToken is IRouterModule {
     function claim(address gauge) public {
         ILiquidityGauge(gauge).claim_rewards(msg.sender);
     }
-
-    ////////////////////////////////////////////////////////////////
-    /// --- WITHDRAW (sdToken-gauge -> sdToken)
-    ///////////////////////////////////////////////////////////////
-
-    /// @notice Withdraw the caller's sdToken from the liquidity gauge
-    /// @param gauge Address of the liquidity gauge
-    /// @param amount Amount of sdToken to withdraw
-    function withdraw(address gauge, uint256 amount) public {
-        IERC20(gauge).safeTransferFrom(msg.sender, address(this), amount);
-        _withdraw(gauge, amount);
-    }
-
-    /// @notice Withdraw the caller's sdToken from the liquidity gauge. Use Permit2
-    /// @dev Call this function to benefit from Permit2
-    /// @param gauge Address of the liquidity gauge
-    /// @param amount Amount of sdToken to withdraw
-    /// @param nonce The nonce of the permit message
-    /// @param deadline The deadline of the permit message
-    /// @param signature The signature to verify
-    function withdraw(address gauge, uint256 amount, uint256 nonce, uint256 deadline, bytes calldata signature) public {
-        IERC20(gauge).permitTransferFrom(msg.sender, address(this), amount, nonce, deadline, signature);
-
-        _withdraw(gauge, amount);
-    }
-
-    function _withdraw(address gauge, uint256 amount) internal {
-        IERC20 sdToken = IERC20(ILiquidityGauge(gauge).staking_token());
-        uint256 sdTokenBalance = sdToken.balanceOf(address(this));
-
-        ILiquidityGauge(gauge).withdraw(amount);
-
-        sdToken.transfer(msg.sender, sdToken.balanceOf(address(this)) - sdTokenBalance);
-    }
-
-    ////////////////////////////////////////////////////////////////
-    /// --- CLAIM & WITHDRAW (sdToken-gauge -> sdToken)
-    ///////////////////////////////////////////////////////////////
-
-    /// @notice Claim rewards and withdraw the caller's sdToken from the liquidity gauge
-    /// @param gauge Address of the liquidity gauge
-    /// @param amount Amount of sdToken to withdraw
-    function claimAndWithdraw(address gauge, uint256 amount) external {
-        claim(gauge);
-        withdraw(gauge, amount);
-    }
-
-    /// @notice Claim rewards and withdraw the caller's sdToken from the liquidity gauge. Use Permit2
-    /// @dev Call this function to benefit from Permit2
-    /// @param gauge Address of the liquidity gauge
-    /// @param amount Amount of sdToken to withdraw
-    /// @param nonce The nonce of the permit message
-    /// @param deadline The deadline of the permit message
-    /// @param signature The signature to verify
-    function claimAndWithdraw(address gauge, uint256 amount, uint256 nonce, uint256 deadline, bytes calldata signature)
-        external
-    {
-        claim(gauge);
-        withdraw(gauge, amount, nonce, deadline, signature);
-    }
 }
 
 interface IDepositor {
