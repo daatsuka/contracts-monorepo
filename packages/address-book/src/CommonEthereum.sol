@@ -37,4 +37,7 @@ library Common {
     address internal constant CHAINLINK_CRVUSD_USD_PRICE_FEED = 0xEEf0C605546958c1f899b6fB336C20671f9cD49F;
     address internal constant CHAINLINK_ETH_USD_PRICE_FEED = 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419;
     address internal constant CHAINLINK_CRV_USD_PRICE_FEED = 0xCd627aA160A6fA45Eb793D19Ef54f5062F20f33f;
+
+    // Pyth
+    address internal constant PYTH_CORE = 0x4305FB66699C3B2702D4d05CF36551390A4c69C6;
 }
