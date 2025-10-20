@@ -7,7 +7,7 @@ evm_version = "cancun"
 
 verbosity = 3
 optimizer = true
-optimizers_runs = 200
+optimizer_runs = 200
 
 [fuzz]
 runs = 50
