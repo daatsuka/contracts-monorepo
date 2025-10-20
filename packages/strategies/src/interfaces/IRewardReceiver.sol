@@ -6,4 +6,5 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 interface IRewardReceiver {
     function distributeRewards() external;
     function distributeRewardToken(IERC20 token) external;
+    function pullRewards(address token) external returns (uint128 amount);
 }

@@ -4,7 +4,7 @@ include .env
 MAKEFLAGS += --no-print-directory
 
 default:
-	@forge fmt && forge build
+	@forge build
 
 clean:
 	@forge clean && make default

@@ -67,11 +67,20 @@ contract RewardReceiver is IRewardReceiver {
     // --- EXTERNAL FUNCTIONS
     //////////////////////////////////////////////////////
 
+    /// @notice Pulls rewards from the reward receiver to the reward router.
+    /// @param token The reward token to pull.
+    /// @dev This function is called by the reward router to pull rewards from the reward receiver.
+    function pullRewards(address token) external onlyRewardRouter returns (uint128 amount) {
+        amount = IERC20(token).balanceOf(address(this)).toUint128();
+
+        IERC20(token).safeTransfer(rewardRouter(), amount);
+    }
+
     /// @notice Distributes all rewards to the reward vault.
     /// @dev Iterates through all reward tokens registered in the vault,
     ///      checks balances, and forwards any available rewards.
     ///      This function is typically called after a gauge has sent rewards to this contract.
-    function distributeRewards() external {
+    function distributeRewards() external onlyRewardRouter {
         // Get the list of reward tokens from the reward vault
         address[] memory tokens = rewardVault().getRewardTokens();
 
@@ -86,21 +95,12 @@ contract RewardReceiver is IRewardReceiver {
         }
     }
 
-    /// @notice Pulls rewards from the reward receiver to the reward router.
-    /// @param token The reward token to pull.
-    /// @dev This function is called by the reward router to pull rewards from the reward receiver.
-    function pullRewards(address token) external onlyRewardRouter returns (uint128 amount) {
-        amount = IERC20(token).balanceOf(address(this)).toUint128();
-
-        IERC20(token).safeTransfer(rewardRouter(), amount);
-    }
-
     /// @notice Distributes a specific reward token to the reward vault.
     /// @param token The reward token to distribute.
     /// @dev Validates that the token is accepted by the vault before attempting distribution.
     ///      This function is useful when only a specific reward token needs to be distributed.
     /// @custom:throws InvalidToken If the token is not registered as a valid reward token in the vault.
-    function distributeRewardToken(IERC20 token) external {
+    function distributeRewardToken(IERC20 token) external onlyRewardRouter {
         // Check if the token is a valid reward token in the vault
         require(rewardVault().isRewardToken(address(token)), InvalidToken());
 
