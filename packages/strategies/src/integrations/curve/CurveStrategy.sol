@@ -36,6 +36,9 @@ contract CurveStrategy is Strategy {
     /// @notice Error thrown when the checkpoint fails.
     error CheckpointFailed();
 
+    /// @notice Error thrown when the extra rewards claim fails.
+    error ClaimExtraRewards();
+
     //////////////////////////////////////////////////////
     // --- CONSTRUCTOR
     //////////////////////////////////////////////////////
@@ -112,7 +115,7 @@ contract CurveStrategy is Strategy {
 
     /// @notice Harvests rewards from a Curve gauge
     /// @param gauge The address of the Curve gauge to harvest from
-    function _harvestLocker(address gauge, bytes memory) internal override returns (uint256 rewardAmount) {
+    function _harvestLocker(address gauge, bytes memory extraData) internal override returns (uint256 rewardAmount) {
         /// 1. Snapshot the balance before minting.
         uint256 _before = IERC20(REWARD_TOKEN).balanceOf(address(LOCKER));
 
@@ -130,5 +133,18 @@ contract CurveStrategy is Strategy {
 
         /// 3. Calculate the reward amount.
         rewardAmount = IERC20(REWARD_TOKEN).balanceOf(address(LOCKER)) - _before;
+
+        /// @dev If there are extra rewards, claim them.
+        if (extraData.length > 0) {
+            _claimExtraRewards(gauge);
+        }
+    }
+
+    /// @notice Claims extra rewards from a Curve gauge
+    /// @dev This function is called after the main rewards have been claimed
+    function _claimExtraRewards(address gauge) internal {
+        address rewardReceiver = PROTOCOL_CONTROLLER.rewardReceiver(gauge);
+        bytes memory data = abi.encodeWithSignature("claim_rewards(address,address)", address(LOCKER), address(rewardReceiver));
+        require(_executeTransaction(gauge, data), ClaimExtraRewards());
     }
 }
