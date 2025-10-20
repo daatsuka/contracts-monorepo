@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache 2
 pragma solidity ^0.8.0;
 
-import {PythChainlinkAdapter} from "shared/src/pyth/PythChainlinkAdapter.sol";
+import {PythChainlinkAdapter} from "@shared/src/pyth/PythChainlinkAdapter.sol";
 import {Script} from "forge-std/src/Script.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
 

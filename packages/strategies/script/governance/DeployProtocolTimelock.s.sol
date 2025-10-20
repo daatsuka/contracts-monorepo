@@ -14,15 +14,13 @@ contract DeployProtocolTimelock is Script {
     //////////////////////////////////////////////////////
 
     /// @notice ProtocolController address to be owned by timelock
-    address public constant PROTOCOL_CONTROLLER =
-        0x2d8BcE1FaE00a959354aCD9eBf9174337A64d4fb;
+    address public constant PROTOCOL_CONTROLLER = 0x2d8BcE1FaE00a959354aCD9eBf9174337A64d4fb;
 
     /// @notice Minimum delay in seconds (2 days)
     uint256 public constant MIN_DELAY = 2 days;
 
     /// @notice Salt for CREATE3 deployment
-    bytes32 public constant SALT =
-        keccak256("STAKEDAO.STRATEGIES.V1.ProtocolTimelock.V1.0.0");
+    bytes32 public constant SALT = keccak256("STAKEDAO.STRATEGIES.V1.ProtocolTimelock.V1.0.0");
 
     //////////////////////////////////////////////////////
     // --- MAIN DEPLOYMENT FUNCTION
@@ -43,10 +41,7 @@ contract DeployProtocolTimelock is Script {
 
     /// @notice Deploys the ProtocolTimelock using CREATE3
     /// @return timelockAddress The deployed ProtocolTimelock address
-    function _deployProtocolTimelock()
-        internal
-        returns (address timelockAddress)
-    {
+    function _deployProtocolTimelock() internal returns (address timelockAddress) {
         console.log("Deploying ProtocolTimelock...");
 
         // Prepare constructor arguments

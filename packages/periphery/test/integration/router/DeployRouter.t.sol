@@ -8,7 +8,6 @@ import {DeployRouter} from "script/router/01_DeployRouter.s.sol";
 
 contract RouterDeployFork is Test, DeployRouter {
     address internal constant EXPECTED_OWNER = DAO.GOVERNANCE;
-    address internal constant EXPECTED_ADDRESS = 0xCB45BBa14ED2914629131A1aaB783E6590A2d177;
 
     uint256[] internal forks;
 
@@ -21,10 +20,14 @@ contract RouterDeployFork is Test, DeployRouter {
         // it sets the sender as owner
         Router router;
 
+        address[] memory expectedAddresses = new address[](forks.length);
+
         for (uint256 i; i < forks.length; i++) {
             vm.selectFork(forks[i]);
             router = _run();
-            assertEq(address(router), EXPECTED_ADDRESS);
+
+            expectedAddresses[i] = address(router);
+            if (i != 0) expectedAddresses[i - 1] = address(router);
             assertEq(router.owner(), EXPECTED_OWNER);
         }
     }

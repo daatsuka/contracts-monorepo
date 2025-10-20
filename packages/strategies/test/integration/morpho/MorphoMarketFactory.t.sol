@@ -15,6 +15,7 @@ import {
     Id as MorphoId,
     Position as MorphoPosition
 } from "@shared/src/interfaces/IMorpho.sol";
+import {MorphoStrategyWrapper} from "src/wrappers/MorphoStrategyWrapper.sol";
 
 contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
     MorphoMarketFactory internal morphoMarketFactory;

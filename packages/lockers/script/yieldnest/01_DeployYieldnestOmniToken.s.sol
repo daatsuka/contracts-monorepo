@@ -76,11 +76,7 @@ contract DeployYieldnestOmniTokenScript is Script {
         // Deploy the YieldnestAutocompoundedVault contract
         yieldnestVault = YieldnestAutocompoundedVault(
             CreateX.deployCreate3(
-                salt,
-                abi.encodePacked(
-                    type(YieldnestAutocompoundedVault).creationCode,
-                    abi.encode(DAO.GOVERNANCE)
-                )
+                salt, abi.encodePacked(type(YieldnestAutocompoundedVault).creationCode, abi.encode(DAO.GOVERNANCE))
             )
         );
 
@@ -102,11 +98,7 @@ contract DeployYieldnestOmniTokenScript is Script {
         //    the caller as the temporary owner of the contract
         yieldnestOFT = YieldnestOFT(
             CreateX.deployCreate3(
-                salt,
-                abi.encodePacked(
-                    type(YieldnestOFT).creationCode,
-                    abi.encode(DAO.GOVERNANCE, msg.sender)
-                )
+                salt, abi.encodePacked(type(YieldnestOFT).creationCode, abi.encode(DAO.GOVERNANCE, msg.sender))
             )
         );
 

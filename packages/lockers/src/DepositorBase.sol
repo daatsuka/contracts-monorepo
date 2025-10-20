@@ -111,17 +111,8 @@ abstract contract DepositorBase is IDepositorBase {
         _;
     }
 
-    constructor(
-        address _token,
-        address _locker,
-        address _minter,
-        uint256 _maxLockDuration
-    ) {
-        if (
-            _token == address(0) ||
-            _locker == address(0) ||
-            _minter == address(0)
-        ) {
+    constructor(address _token, address _locker, address _minter, uint256 _maxLockDuration) {
+        if (_token == address(0) || _locker == address(0) || _minter == address(0)) {
             revert ADDRESS_ZERO();
         }
 
@@ -143,18 +134,10 @@ abstract contract DepositorBase is IDepositorBase {
 
     function _createLockFrom(address _from, uint256 _amount) internal virtual {
         // Transfer tokens to the locker contract
-        SafeTransferLib.safeTransferFrom(
-            token,
-            _from,
-            address(locker),
-            _amount
-        );
+        SafeTransferLib.safeTransferFrom(token, _from, address(locker), _amount);
 
         // Can be called only once.
-        ILocker(locker).createLock(
-            _amount,
-            block.timestamp + MAX_LOCK_DURATION
-        );
+        ILocker(locker).createLock(_amount, block.timestamp + MAX_LOCK_DURATION);
     }
 
     /// @notice Initiate a lock in the Locker contract and mint the sdTokens to the caller.
@@ -199,10 +182,7 @@ abstract contract DepositorBase is IDepositorBase {
     function _lockToken(uint256 _amount) internal virtual {
         if (_amount != 0) {
             /// Increase the lock.
-            ILocker(locker).increaseLock(
-                _amount,
-                block.timestamp + MAX_LOCK_DURATION
-            );
+            ILocker(locker).increaseLock(_amount, block.timestamp + MAX_LOCK_DURATION);
         }
     }
 
@@ -234,11 +214,7 @@ abstract contract DepositorBase is IDepositorBase {
         _setState(STATE.CANCELED);
 
         // Recover any token left in the contract.
-        SafeTransferLib.safeTransfer(
-            token,
-            receiver,
-            IERC20(token).balanceOf(address(this))
-        );
+        SafeTransferLib.safeTransfer(token, receiver, IERC20(token).balanceOf(address(this)));
     }
 
     /// @notice Shutdown the contract and transfer the balance of the contract to the governance.
@@ -249,9 +225,7 @@ abstract contract DepositorBase is IDepositorBase {
 
     /// @notice Set the new operator for minting sdToken
     /// @param _minter operator minter address
-    function setSdTokenMinterOperator(
-        address _minter
-    ) external virtual onlyGovernance {
+    function setSdTokenMinterOperator(address _minter) external virtual onlyGovernance {
         ISdToken(minter).setOperator(_minter);
     }
 

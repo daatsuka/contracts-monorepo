@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {StrategyWrapper, IERC20Metadata} from "src/wrappers/StrategyWrapper.sol";
-import {IMorpho, Id} from "shared/src/morpho/IMorpho.sol";
+import {IMorpho, Id} from "@shared/src/interfaces/IMorpho.sol";
 import {IRewardVault} from "src/interfaces/IRewardVault.sol";
 
 contract MorphoStrategyWrapper is StrategyWrapper {
