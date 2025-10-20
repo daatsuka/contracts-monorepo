@@ -29,7 +29,7 @@ contract Strategy__harvest is StrategyBaseTest {
         /// 2. It correctly updates the feeSubjectAmount
         assertEq(pendingRewards.feeSubjectAmount, 100);
         /// 3. It correctly updates the totalAmount
-        assertEq(pendingRewards.totalAmount, 100);
+        assertEq(pendingRewards.totalAmount, 300);
 
         assertEq(rewardToken.balanceOf(address(locker)), 100);
         assertEq(rewardToken.balanceOf(address(sidecar1)), 0);
