@@ -49,8 +49,8 @@ contract RewardVault__claim is RewardVaultBaseTest {
     }
 
     modifier setup_claim(address account, address receiver) {
-        vm.assume(account != address(0));
-        vm.assume(receiver != address(0));
+        _assumeFreshValidAddress(account);
+        _assumeFreshValidAddress(receiver);
         vm.label({account: account, newLabel: "account"});
         vm.label({account: receiver, newLabel: "receiver"});
 
