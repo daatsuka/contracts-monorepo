@@ -26,11 +26,14 @@ contract RewardReceiver is IRewardReceiver {
     // --- ERRORS
     //////////////////////////////////////////////////////
 
+    /// @notice Throws if there are no rewards to distribute.
+    error NoRewards();
+
     /// @notice Throws if the reward token is not valid.
     error InvalidToken();
 
-    /// @notice Throws if there are no rewards to distribute.
-    error NoRewards();
+    /// @notice Throws if the caller is not the reward router.
+    error OnlyRewardRouter();
 
     //////////////////////////////////////////////////////
     // --- IMMUTABLES
@@ -40,6 +43,24 @@ contract RewardReceiver is IRewardReceiver {
     /// @return _rewardVault The address of the reward vault contract.
     function rewardVault() public view returns (IRewardVault _rewardVault) {
         return IRewardVault(address(this).readAddress(0));
+    }
+
+    /// @notice Address of the legacy reward receiver contract.
+    /// @dev This is used to claim extra rewards from the legacy reward receiver contract.
+    function legacyRewardReceiver() public view returns (address _legacyRewardReceiver) {
+        return address(this).readAddress(20);
+    }
+
+    /// @notice Address of the reward router contract.
+    /// @dev This is used to claim extra rewards from the reward router contract.
+    function rewardRouter() public view returns (address _rewardRouter) {
+        return address(this).readAddress(40);
+    }
+
+    /// @notice Modifier to restrict functions to the reward router.
+    modifier onlyRewardRouter() {
+        require(msg.sender == rewardRouter(), OnlyRewardRouter());
+        _;
     }
 
     //////////////////////////////////////////////////////
@@ -65,6 +86,15 @@ contract RewardReceiver is IRewardReceiver {
         }
     }
 
+    /// @notice Pulls rewards from the reward receiver to the reward router.
+    /// @param token The reward token to pull.
+    /// @dev This function is called by the reward router to pull rewards from the reward receiver.
+    function pullRewards(address token) external onlyRewardRouter returns (uint128 amount) {
+        amount = IERC20(token).balanceOf(address(this)).toUint128();
+
+        IERC20(token).safeTransfer(rewardRouter(), amount);
+    }
+
     /// @notice Distributes a specific reward token to the reward vault.
     /// @param token The reward token to distribute.
     /// @dev Validates that the token is accepted by the vault before attempting distribution.
@@ -80,8 +110,11 @@ contract RewardReceiver is IRewardReceiver {
         // If there are no rewards to distribute, revert
         require(amount > 0, NoRewards());
 
-        // Deposit the rewards to the vault
-        _depositRewards(token, amount);
+        if (rewardVault().getRewardsDistributor(address(token)) == address(this)) {
+            _depositRewards(token, amount);
+        } else {
+            _depositLegacyRewards(token, amount);
+        }
     }
 
     //////////////////////////////////////////////////////
@@ -92,15 +125,21 @@ contract RewardReceiver is IRewardReceiver {
     /// @param token The reward token to deposit.
     /// @param amount The amount of rewards to deposit.
     function _depositRewards(IERC20 token, uint128 amount) internal {
-        /// Check if there's a distribution period in progress.
-        if (rewardVault().getPeriodFinish(address(token)) > block.timestamp) return;
-        /// Check if the reward receiver is a valid rewards distributor for the reward token.
-        if (rewardVault().getRewardsDistributor(address(token)) != address(this)) return;
-
         /// Approve the reward vault to spend the reward token.
         token.forceApprove(address(rewardVault()), amount);
 
         // Deposit rewards to the vault
         rewardVault().depositRewards(address(token), amount);
+    }
+
+    /// @notice Deposit legacy rewards to the legacy reward receiver.
+    /// @param token The reward token to deposit.
+    /// @param amount The amount of rewards to deposit.
+    function _depositLegacyRewards(IERC20 token, uint128 amount) internal {
+        /// Approve the legacy reward receiver to spend the reward token.
+        token.transfer(legacyRewardReceiver(), amount);
+
+        // Deposit rewards to the legacy reward receiver.
+        IRewardReceiver(legacyRewardReceiver()).distributeRewardToken(token);
     }
 }
