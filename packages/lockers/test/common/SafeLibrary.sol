@@ -29,13 +29,9 @@ library SafeLibrary {
         );
 
         return Safe(
-            payable(
-                SAFE_PROXY_FACTORY.createProxyWithNonce({
-                    _singleton: SAFE_SINGLETON,
-                    initializer: initializer,
-                    saltNonce: _saltNonce
-                })
-            )
+            payable(SAFE_PROXY_FACTORY.createProxyWithNonce({
+                    _singleton: SAFE_SINGLETON, initializer: initializer, saltNonce: _saltNonce
+                }))
         );
     }
 
@@ -47,17 +43,18 @@ library SafeLibrary {
         internal
         returns (bool)
     {
-        return Safe(_safe).execTransaction({
-            to: _target,
-            value: 0,
-            data: _data,
-            operation: Enum.Operation.Call,
-            safeTxGas: 0,
-            baseGas: 0,
-            gasPrice: 0,
-            gasToken: address(0),
-            refundReceiver: payable(0),
-            signatures: _signatures
-        });
+        return Safe(_safe)
+            .execTransaction({
+                to: _target,
+                value: 0,
+                data: _data,
+                operation: Enum.Operation.Call,
+                safeTxGas: 0,
+                baseGas: 0,
+                gasPrice: 0,
+                gasToken: address(0),
+                refundReceiver: payable(0),
+                signatures: _signatures
+            });
     }
 }

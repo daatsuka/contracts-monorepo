@@ -40,7 +40,6 @@ library DAO {
     address internal constant VLCVX_TUESDAY_MERKLE = 0x17F513CDE031C8B1E878Bde1Cb020cE29f77f380;
     address internal constant MISC_MERKLE = 0x6D98023de9AdeEE661E922F58f5c2ff086be1F4e;
 
-
     /// Common addresses.
     address internal constant GOVERNANCE = 0xB0552b6860CE5C0202976Db056b5e3Cc4f9CC765;
     address internal constant LAPOSTE = 0xF0000058000021003E4754dCA700C766DE7601C2;

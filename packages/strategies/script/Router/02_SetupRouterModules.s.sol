@@ -16,9 +16,8 @@ contract SetRouterModules is Script {
         Router(router).setModule(RouterIdentifierMapping.DEPOSIT, address(new RouterModuleDeposit()));
         Router(router).setModule(RouterIdentifierMapping.WITHDRAW, address(new RouterModuleWithdraw()));
         Router(router).setModule(RouterIdentifierMapping.CLAIM, address(new RouterModuleClaim()));
-        Router(router).setModule(
-            RouterIdentifierMapping.MIGRATION_STAKE_DAO_V1, address(new RouterModuleMigrationStakeDAOV1())
-        );
+        Router(router)
+            .setModule(RouterIdentifierMapping.MIGRATION_STAKE_DAO_V1, address(new RouterModuleMigrationStakeDAOV1()));
         Router(router).setModule(RouterIdentifierMapping.MIGRATION_CURVE, address(new RouterModuleMigrationCurve()));
         Router(router).setModule(RouterIdentifierMapping.MIGRATION_YEARN, address(new RouterModuleMigrationYearn()));
     }

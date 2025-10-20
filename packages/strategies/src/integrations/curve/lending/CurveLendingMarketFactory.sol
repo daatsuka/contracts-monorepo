@@ -24,11 +24,7 @@ contract CurveLendingMarketFactory is Ownable2Step {
     ///////////////////////////////////////////////////////////////
 
     event CollateralDeployed(address collateral);
-    event OracleDeployed(
-        OracleType indexed oracleType,
-        address indexed oracle,
-        OracleParams oracleParams
-    );
+    event OracleDeployed(OracleType indexed oracleType, address indexed oracle, OracleParams oracleParams);
 
     /// @dev Thrown when the given address is zero.
     error AddressZero();
@@ -102,44 +98,22 @@ contract CurveLendingMarketFactory is Ownable2Step {
         OracleParams calldata oracleParams,
         MarketParams calldata marketParams,
         ILendingFactory lendingFactory
-    )
-        external
-        onlyOwner
-        returns (IStrategyWrapper, IOracle, bytes memory data)
-    {
+    ) external onlyOwner returns (IStrategyWrapper, IOracle, bytes memory data) {
         // 1. Check if the deployment is valid
         IRewardVault rewardVault = collateral.REWARD_VAULT();
-        require(
-            collateral.LENDING_PROTOCOL() == lendingFactory.protocol(),
-            InvalidLendingProtocol()
-        );
-        require(
-            PROTOCOL_CONTROLLER.vault(rewardVault.gauge()) ==
-                address(rewardVault),
-            InvalidRewardVault()
-        );
-        require(
-            rewardVault.PROTOCOL_ID() == bytes4(keccak256("CURVE")),
-            InvalidProtocolId()
-        );
+        require(collateral.LENDING_PROTOCOL() == lendingFactory.protocol(), InvalidLendingProtocol());
+        require(PROTOCOL_CONTROLLER.vault(rewardVault.gauge()) == address(rewardVault), InvalidRewardVault());
+        require(rewardVault.PROTOCOL_ID() == bytes4(keccak256("CURVE")), InvalidProtocolId());
         require(oracleType != OracleType.UNKNOWN, InvalidOracleType());
 
         // 2. Deploy the oracle
         IOracle oracle = _deployOracle(curvePool, oracleType, oracleParams);
 
         // 3. Create the lending market
-        data = _createLendingMarket(
-            collateral,
-            oracle,
-            oracleParams.loanAsset,
-            lendingFactory,
-            marketParams
-        );
+        data = _createLendingMarket(collateral, oracle, oracleParams.loanAsset, lendingFactory, marketParams);
 
         // 4. Transfer ownership of the collateral from this contract to the owner of this contract
-        (bool success, ) = address(collateral).call(
-            abi.encodeWithSignature("transferOwnership(address)", owner())
-        );
+        (bool success,) = address(collateral).call(abi.encodeWithSignature("transferOwnership(address)", owner()));
         require(success, FailedToTransferOwnership());
 
         return (collateral, oracle, data);
@@ -149,11 +123,10 @@ contract CurveLendingMarketFactory is Ownable2Step {
     // --- INTERNAL FUNCTIONS
     ///////////////////////////////////////////////////////////////
 
-    function _deployOracle(
-        address curvePool,
-        OracleType oracleType,
-        OracleParams calldata oracleParams
-    ) internal returns (IOracle oracle) {
+    function _deployOracle(address curvePool, OracleType oracleType, OracleParams calldata oracleParams)
+        internal
+        returns (IOracle oracle)
+    {
         if (oracleType == OracleType.CRYPTOSWAP) {
             oracle = new CurveCryptoswapOracle(
                 curvePool,

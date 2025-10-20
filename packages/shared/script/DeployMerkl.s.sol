@@ -12,7 +12,6 @@ interface ImmutableCreate2Factory {
 }
 
 contract DeployMerkl is Script, Test {
-
     address public USDC_MAINNET = address(0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48);
     address public SDCRV_CURVE_GAUGE = address(0x26F7786de3E6D9Bd37Fcf47BE6F2bC455a21b74A);
     address public OWNER = address(0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266);
@@ -22,26 +21,20 @@ contract DeployMerkl is Script, Test {
 
         ImmutableCreate2Factory factory = ImmutableCreate2Factory(Common.CREATE2_FACTORY);
 
-        bytes32 initalizeCode = keccak256(
-            abi.encodePacked(
-                type(Merkl).creationCode, abi.encode(OWNER, 0, bytes32(0), bytes32(0))
-            )
-        );
+        bytes32 initalizeCode =
+            keccak256(abi.encodePacked(type(Merkl).creationCode, abi.encode(OWNER, 0, bytes32(0), bytes32(0))));
         console.logBytes32(initalizeCode);
 
         bytes32 salt = bytes32(
             abi.encodePacked(
                 bytes20(OWNER), // must match caller
-                uint96(5)            // free entropy
+                uint96(5) // free entropy
             )
         );
 
         address expectedAddress = computeCreate2Address(
             salt,
-            keccak256(abi.encodePacked(
-                type(Merkl).creationCode,
-                abi.encode(OWNER, 0, bytes32(0), bytes32(0))
-            )),
+            keccak256(abi.encodePacked(type(Merkl).creationCode, abi.encode(OWNER, 0, bytes32(0), bytes32(0)))),
             address(factory)
         );
 
@@ -50,14 +43,9 @@ contract DeployMerkl is Script, Test {
         vm.stopBroadcast();
     }
 
-    function _deployMerkleDistributor(ImmutableCreate2Factory factory, bytes32 salt, address expectedAddress)
-        internal
-    {
+    function _deployMerkleDistributor(ImmutableCreate2Factory factory, bytes32 salt, address expectedAddress) internal {
         factory.safeCreate2(
-            salt,
-            abi.encodePacked(
-                type(Merkl).creationCode, abi.encode(OWNER, 0, bytes32(0), bytes32(0))
-            )
+            salt, abi.encodePacked(type(Merkl).creationCode, abi.encode(OWNER, 0, bytes32(0), bytes32(0)))
         );
 
         Merkl merkl = Merkl(address(expectedAddress));

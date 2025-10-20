@@ -20,7 +20,6 @@ library CurveVotemarket {
     address internal constant CURVE_STAKE_DAO_LOCKER_VM_RECIPIENT = 0x6Bd5A9D7f683Db92F45fEd77b2291139E854bf20;
 }
 
-
 library CurveStrategy {
     address internal constant ACCOUNTANT = 0x93b4B9bd266fFA8AF68e39EDFa8cFe2A62011Ce0;
     address internal constant PROTOCOL_TIMELOCK = 0xb27afc7844988948FBd6210AeF4E1362bC2d8E6a;

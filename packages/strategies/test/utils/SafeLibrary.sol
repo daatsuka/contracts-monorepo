@@ -23,13 +23,9 @@ library SafeLibrary {
         bytes memory initializer = getInitializer(_owners, _threshold);
 
         return Safe(
-            payable(
-                SAFE_PROXY_FACTORY.createProxyWithNonce({
-                    _singleton: SAFE_SINGLETON,
-                    initializer: initializer,
-                    saltNonce: _saltNonce
-                })
-            )
+            payable(SAFE_PROXY_FACTORY.createProxyWithNonce({
+                    _singleton: SAFE_SINGLETON, initializer: initializer, saltNonce: _saltNonce
+                }))
         );
     }
 
@@ -42,13 +38,9 @@ library SafeLibrary {
         bytes memory initializer = getInitializer(_owners, _threshold);
 
         return Safe(
-            payable(
-                SAFE_PROXY_FACTORY.createProxyWithNonce({
-                    _singleton: SAFE_L2_SINGLETON,
-                    initializer: initializer,
-                    saltNonce: _saltNonce
-                })
-            )
+            payable(SAFE_PROXY_FACTORY.createProxyWithNonce({
+                    _singleton: SAFE_L2_SINGLETON, initializer: initializer, saltNonce: _saltNonce
+                }))
         );
     }
 
@@ -60,18 +52,19 @@ library SafeLibrary {
         internal
         returns (bool)
     {
-        return Safe(_safe).execTransaction({
-            to: _target,
-            value: 0,
-            data: _data,
-            operation: Enum.Operation.Call,
-            safeTxGas: 0,
-            baseGas: 0,
-            gasPrice: 0,
-            gasToken: address(0),
-            refundReceiver: payable(0),
-            signatures: _signatures
-        });
+        return Safe(_safe)
+            .execTransaction({
+                to: _target,
+                value: 0,
+                data: _data,
+                operation: Enum.Operation.Call,
+                safeTxGas: 0,
+                baseGas: 0,
+                gasPrice: 0,
+                gasToken: address(0),
+                refundReceiver: payable(0),
+                signatures: _signatures
+            });
     }
 
     /// @notice Simple function to execute a transaction on a Safe.
@@ -87,18 +80,19 @@ library SafeLibrary {
     ) internal returns (bool) {
         _data = abi.encodeWithSignature("execute(address,uint256,bytes)", _target, 0, _data);
 
-        return Safe(_safe).execTransaction({
-            to: _locker,
-            value: 0,
-            data: _data,
-            operation: Enum.Operation.Call,
-            safeTxGas: 0,
-            baseGas: 0,
-            gasPrice: 0,
-            gasToken: address(0),
-            refundReceiver: payable(0),
-            signatures: _signatures
-        });
+        return Safe(_safe)
+            .execTransaction({
+                to: _locker,
+                value: 0,
+                data: _data,
+                operation: Enum.Operation.Call,
+                safeTxGas: 0,
+                baseGas: 0,
+                gasPrice: 0,
+                gasToken: address(0),
+                refundReceiver: payable(0),
+                signatures: _signatures
+            });
     }
 
     function getInitializer(address[] memory _owners, uint256 _threshold) internal pure returns (bytes memory) {

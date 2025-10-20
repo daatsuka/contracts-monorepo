@@ -33,9 +33,8 @@ contract ProtocolContext__constructor is ProtocolContextBaseTest {
             1
         );
 
-        new ProtocolContextHarness(protocolId, protocolController, address(0), gateway)._expose_executeTransaction(
-            target, data
-        );
+        new ProtocolContextHarness(protocolId, protocolController, address(0), gateway)
+            ._expose_executeTransaction(target, data);
     }
 
     function test_ReturnsTheSuccessOfTheTransactionIfLockerEqualsGateway(bool success) external {

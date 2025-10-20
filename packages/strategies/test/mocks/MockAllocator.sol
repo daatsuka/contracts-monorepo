@@ -13,11 +13,7 @@ contract MockAllocator is IAllocator {
         return Allocation({asset: address(asset), gauge: address(asset), targets: targets, amounts: amounts});
     }
 
-    function getWithdrawalAllocation(address asset, address, uint256 amount)
-        external
-        view
-        returns (Allocation memory)
-    {
+    function getWithdrawalAllocation(address asset, address, uint256 amount) external view returns (Allocation memory) {
         address[] memory targets = new address[](1);
         targets[0] = msg.sender;
         uint256[] memory amounts = new uint256[](1);
@@ -26,11 +22,7 @@ contract MockAllocator is IAllocator {
         return Allocation({asset: address(asset), gauge: address(asset), targets: targets, amounts: amounts});
     }
 
-    function getRebalancedAllocation(address asset, address, uint256 amount)
-        external
-        view
-        returns (Allocation memory)
-    {
+    function getRebalancedAllocation(address asset, address, uint256 amount) external view returns (Allocation memory) {
         address[] memory targets = new address[](1);
         targets[0] = msg.sender;
         uint256[] memory amounts = new uint256[](1);

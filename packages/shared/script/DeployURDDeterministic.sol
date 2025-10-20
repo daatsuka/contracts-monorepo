@@ -31,9 +31,7 @@ contract Deploy is Script, Test {
         vm.stopBroadcast();
     }
 
-    function _deployMerkleDistributor(ImmutableCreate2Factory factory, bytes32 salt, address expectedAddress)
-        internal
-    {
+    function _deployMerkleDistributor(ImmutableCreate2Factory factory, bytes32 salt, address expectedAddress) internal {
         factory.safeCreate2(
             salt,
             abi.encodePacked(

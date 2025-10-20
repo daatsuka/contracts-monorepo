@@ -122,11 +122,7 @@ abstract contract Base is Script {
         }
     }
 
-    function _computeSalt(bytes4 protocolId, uint16 version, string memory label)
-        internal
-        view
-        returns (uint256 salt)
-    {
+    function _computeSalt(bytes4 protocolId, uint16 version, string memory label) internal view returns (uint256 salt) {
         salt = uint256(
             keccak256(
                 abi.encodePacked(

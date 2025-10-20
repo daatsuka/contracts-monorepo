@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {PendleERC4626WithAdapterSY} from
-    "@pendle/v2-sy/StandardizedYield/implementations/Adapter/extensions/PendleERC4626WithAdapterSY.sol";
+import {
+    PendleERC4626WithAdapterSY
+} from "@pendle/v2-sy/StandardizedYield/implementations/Adapter/extensions/PendleERC4626WithAdapterSY.sol";
 import {PendleLocker} from "@address-book/src/PendleEthereum.sol";
 
 /// @title SY-asdPENDLE – Pendle Standardized Yield Adapter for asdPENDLE

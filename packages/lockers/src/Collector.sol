@@ -14,7 +14,6 @@ abstract contract Collector is ERC20 {
         Collect, // 0
         Claim, // 1
         Rescue // 2
-
     }
 
     /// @notice Current phase

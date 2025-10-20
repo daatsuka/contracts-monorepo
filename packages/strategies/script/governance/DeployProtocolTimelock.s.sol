@@ -58,13 +58,7 @@ contract DeployProtocolTimelock is Script {
         // Prepare creation bytecode with constructor arguments
         bytes memory creationCode = abi.encodePacked(
             type(ProtocolTimelock).creationCode,
-            abi.encode(
-                MIN_DELAY,
-                proposers,
-                executors,
-                DAO.GOVERNANCE,
-                PROTOCOL_CONTROLLER
-            )
+            abi.encode(MIN_DELAY, proposers, executors, DAO.GOVERNANCE, PROTOCOL_CONTROLLER)
         );
 
         // Deploy using CREATE3
@@ -72,13 +66,13 @@ contract DeployProtocolTimelock is Script {
         timelockAddress = Create3.deployCreate3(SALT, creationCode);
 
         console.log("ProtocolTimelock deployed at:", timelockAddress);
-        
+
         // Verify deployment
         require(timelockAddress != address(0), "Deployment failed");
         require(timelockAddress.code.length > 0, "No code at deployed address");
     }
 
-        /// @notice Computes the address where ProtocolTimelock will be deployed
+    /// @notice Computes the address where ProtocolTimelock will be deployed
     /// @return The computed deployment address
     function computeDeploymentAddress() public view returns (address) {
         return Create3.computeCreate3Address(SALT);

@@ -7,13 +7,7 @@ interface IL2LiquidityGauge {
     function reward_data(address arg0)
         external
         view
-        returns (
-            address distributor,
-            uint256 period_finish,
-            uint256 rate,
-            uint256 last_update,
-            uint256 integral
-        );
+        returns (address distributor, uint256 period_finish, uint256 rate, uint256 last_update, uint256 integral);
 
     function reward_tokens(uint256 arg0) external view returns (address);
     function is_killed() external view returns (bool);

@@ -388,15 +388,16 @@ contract MaliciousRegistry {
 
     // this is a malicious transfer() function that will recall accountant.claimProtocolFees()
     function vault(address) public returns (address) {
-        Accountant(msg.sender).checkpoint(
-            attackData.asset,
-            attackData.from,
-            attackData.to,
-            attackData.amount,
-            attackData.pendingRewards,
-            attackData.policy,
-            address(0)
-        );
+        Accountant(msg.sender)
+            .checkpoint(
+                attackData.asset,
+                attackData.from,
+                attackData.to,
+                attackData.amount,
+                attackData.pendingRewards,
+                attackData.policy,
+                address(0)
+            );
         // expected to never reach this point because the call above MUST revert
         return address(0);
     }

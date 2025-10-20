@@ -7,8 +7,9 @@ import {IStandardizedYield} from "@pendle/v2-sy/../interfaces/IStandardizedYield
 import {CurveLocker, CurveProtocol} from "@address-book/src/CurveEthereum.sol";
 import {SYASDCRVAdapter} from "src/integrations/curve/SYASDCRVAdapter.sol";
 import {SYASDPENDLETest} from "test/fork/pendle/SYASDPENDLE.t.sol";
-import {PendleERC4626WithAdapterSY} from
-    "@pendle/v2-sy/StandardizedYield/implementations/Adapter/extensions/PendleERC4626WithAdapterSY.sol";
+import {
+    PendleERC4626WithAdapterSY
+} from "@pendle/v2-sy/StandardizedYield/implementations/Adapter/extensions/PendleERC4626WithAdapterSY.sol";
 import {IDepositor} from "src/interfaces/IDepositor.sol";
 
 interface IProxyAdmin {

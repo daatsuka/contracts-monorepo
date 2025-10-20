@@ -94,12 +94,13 @@ contract Depositor is DepositorBase {
     /// @param _amount Amount of tokens to lock
     /// @return _tokenId ID of the newly created lock
     function _createLock(uint256 _amount) internal returns (uint256 _tokenId) {
-        (bool _success, bytes memory _data) = ISafeLocker(locker).execTransactionFromModuleReturnData(
-            address(zeroLocker),
-            0,
-            abi.encodeWithSelector(ILockerToken.createLock.selector, _amount, MAX_LOCK_DURATION, false),
-            Enum.Operation.Call
-        );
+        (bool _success, bytes memory _data) = ISafeLocker(locker)
+            .execTransactionFromModuleReturnData(
+                address(zeroLocker),
+                0,
+                abi.encodeWithSelector(ILockerToken.createLock.selector, _amount, MAX_LOCK_DURATION, false),
+                Enum.Operation.Call
+            );
 
         if (!_success) revert ExecFromSafeModuleFailed();
         _tokenId = abi.decode(_data, (uint256));
@@ -109,35 +110,38 @@ contract Depositor is DepositorBase {
     /// @param _tokenIdFrom Source token ID to merge from
     /// @param _tokenIdTo Destination token ID to merge into
     function _merge(uint256 _tokenIdFrom, uint256 _tokenIdTo) internal {
-        (bool _success,) = ISafeLocker(locker).execTransactionFromModuleReturnData(
-            address(zeroLocker),
-            0,
-            abi.encodeWithSelector(ILockerToken.merge.selector, _tokenIdFrom, _tokenIdTo),
-            Enum.Operation.Call
-        );
+        (bool _success,) = ISafeLocker(locker)
+            .execTransactionFromModuleReturnData(
+                address(zeroLocker),
+                0,
+                abi.encodeWithSelector(ILockerToken.merge.selector, _tokenIdFrom, _tokenIdTo),
+                Enum.Operation.Call
+            );
         if (!_success) revert ExecFromSafeModuleFailed();
     }
 
     /// @notice Unstakes the current locked token from ZEROvp
     function _unstakeNFTFromLocker() internal {
-        (bool _success,) = ISafeLocker(locker).execTransactionFromModuleReturnData(
-            address(veToken),
-            0,
-            abi.encodeWithSelector(IZeroVp.unstakeToken.selector, zeroLockedTokenId),
-            Enum.Operation.Call
-        );
+        (bool _success,) = ISafeLocker(locker)
+            .execTransactionFromModuleReturnData(
+                address(veToken),
+                0,
+                abi.encodeWithSelector(IZeroVp.unstakeToken.selector, zeroLockedTokenId),
+                Enum.Operation.Call
+            );
         if (!_success) revert ExecFromSafeModuleFailed();
     }
 
     /// @notice Stakes an NFT in the ZEROvp contract
     /// @param _tokenId Token ID to stake
     function _stakeNFTFromLocker(uint256 _tokenId) internal {
-        (bool _success,) = ISafeLocker(locker).execTransactionFromModuleReturnData(
-            address(zeroLocker),
-            0,
-            abi.encodeWithSignature("safeTransferFrom(address,address,uint256)", locker, veToken, _tokenId),
-            Enum.Operation.Call
-        );
+        (bool _success,) = ISafeLocker(locker)
+            .execTransactionFromModuleReturnData(
+                address(zeroLocker),
+                0,
+                abi.encodeWithSignature("safeTransferFrom(address,address,uint256)", locker, veToken, _tokenId),
+                Enum.Operation.Call
+            );
         if (!_success) revert ExecFromSafeModuleFailed();
     }
 

@@ -92,12 +92,12 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         assertEq(
             zeroToken.balanceOf(address(liquidityGauge)) - balanceBefore,
             earned
-            // treasury fee
-            - earned * 1e17 / 1e18
-            // SD fee
-            - earned * 5e16 / 1e18
-            // claim fee
-            - earned * 1e15 / 1e18
+                // treasury fee
+                - earned * 1e17 / 1e18
+                // SD fee
+                - earned * 5e16 / 1e18
+                // claim fee
+                - earned * 1e15 / 1e18
         );
     }
 
@@ -207,48 +207,51 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
     function _safeReleaseTokens(uint256 _zeroLockedTokenId, address _receiver, bool _expectRevert) internal {
         vm.startPrank(GOVERNANCE);
 
-        ISafeLocker(locker).execTransaction(
-            address(veZero),
-            0,
-            abi.encodeWithSelector(IZeroVp.unstakeToken.selector, _zeroLockedTokenId),
-            Enum.Operation.Call,
-            0,
-            0,
-            0,
-            address(0),
-            payable(0),
-            abi.encodePacked(uint256(uint160(GOVERNANCE)), uint8(0), uint256(1))
-        );
+        ISafeLocker(locker)
+            .execTransaction(
+                address(veZero),
+                0,
+                abi.encodeWithSelector(IZeroVp.unstakeToken.selector, _zeroLockedTokenId),
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(0),
+                abi.encodePacked(uint256(uint160(GOVERNANCE)), uint8(0), uint256(1))
+            );
 
         if (_expectRevert) {
             vm.expectRevert("GS013");
         }
 
-        ISafeLocker(locker).execTransaction(
-            zeroLockerToken,
-            0,
-            abi.encodeWithSignature("withdraw(uint256)", _zeroLockedTokenId),
-            Enum.Operation.Call,
-            0,
-            0,
-            0,
-            address(0),
-            payable(0),
-            abi.encodePacked(uint256(uint160(GOVERNANCE)), uint8(0), uint256(1))
-        );
+        ISafeLocker(locker)
+            .execTransaction(
+                zeroLockerToken,
+                0,
+                abi.encodeWithSignature("withdraw(uint256)", _zeroLockedTokenId),
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(0),
+                abi.encodePacked(uint256(uint160(GOVERNANCE)), uint8(0), uint256(1))
+            );
 
-        ISafeLocker(locker).execTransaction(
-            address(zeroToken),
-            0,
-            abi.encodeWithSelector(IERC20.transfer.selector, _receiver, IERC20(zeroToken).balanceOf(locker)),
-            Enum.Operation.Call,
-            0,
-            0,
-            0,
-            address(0),
-            payable(0),
-            abi.encodePacked(uint256(uint160(GOVERNANCE)), uint8(0), uint256(1))
-        );
+        ISafeLocker(locker)
+            .execTransaction(
+                address(zeroToken),
+                0,
+                abi.encodeWithSelector(IERC20.transfer.selector, _receiver, IERC20(zeroToken).balanceOf(locker)),
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(0),
+                abi.encodePacked(uint256(uint160(GOVERNANCE)), uint8(0), uint256(1))
+            );
         vm.stopPrank();
     }
 
@@ -257,9 +260,9 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
 
         uint256 endLockTimestamp =
             ILockerToken(address(zeroLockerToken)).locked(ISdZeroDepositor(address(depositor)).zeroLockedTokenId()).end;
-        uint256 zeroLockedAmount = ILockerToken(address(zeroLockerToken)).locked(
-            ISdZeroDepositor(address(depositor)).zeroLockedTokenId()
-        ).amount;
+        uint256 zeroLockedAmount =
+            ILockerToken(address(zeroLockerToken)).locked(ISdZeroDepositor(address(depositor)).zeroLockedTokenId())
+        .amount;
 
         // fast forward to 4 years after locking
         vm.warp(endLockTimestamp);

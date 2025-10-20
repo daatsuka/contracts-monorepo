@@ -17,7 +17,7 @@ struct Price {
     // Price exponent
     int32 expo;
     // Unix timestamp describing when the price was published
-    uint publishTime;
+    uint256 publishTime;
 }
 
 // PriceFeed represents a current aggregate price from pyth publisher feeds.
@@ -77,19 +77,14 @@ interface IPyth {
     /// sufficiently recent for their application. If you are considering using this function, it may be
     /// safer / easier to use `getPriceNoOlderThan`.
     /// @return price - please read the documentation of Price to understand how to use this safely.
-    function getPriceUnsafe(
-        bytes32 id
-    ) external view returns (Price memory price);
+    function getPriceUnsafe(bytes32 id) external view returns (Price memory price);
 
     /// @notice Returns the price that is no older than `age` seconds of the current time.
     /// @dev This function is a sanity-checked version of `getPriceUnsafe` which is useful in
     /// applications that require a sufficiently-recent price. Reverts if the price wasn't updated sufficiently
     /// recently.
     /// @return price - please read the documentation of Price to understand how to use this safely.
-    function getPriceNoOlderThan(
-        bytes32 id,
-        uint age
-    ) external view returns (Price memory price);
+    function getPriceNoOlderThan(bytes32 id, uint256 age) external view returns (Price memory price);
 
     /// @notice Returns the exponentially-weighted moving average price of a price feed without any sanity checks.
     /// @dev This function returns the same price as `getEmaPrice` in the case where the price is available.
@@ -102,9 +97,7 @@ interface IPyth {
     /// sufficiently recent for their application. If you are considering using this function, it may be
     /// safer / easier to use either `getEmaPrice` or `getEmaPriceNoOlderThan`.
     /// @return price - please read the documentation of Price to understand how to use this safely.
-    function getEmaPriceUnsafe(
-        bytes32 id
-    ) external view returns (Price memory price);
+    function getEmaPriceUnsafe(bytes32 id) external view returns (Price memory price);
 
     /// @notice Returns the exponentially-weighted moving average price that is no older than `age` seconds
     /// of the current time.
@@ -112,10 +105,7 @@ interface IPyth {
     /// applications that require a sufficiently-recent price. Reverts if the price wasn't updated sufficiently
     /// recently.
     /// @return price - please read the documentation of Price to understand how to use this safely.
-    function getEmaPriceNoOlderThan(
-        bytes32 id,
-        uint age
-    ) external view returns (Price memory price);
+    function getEmaPriceNoOlderThan(bytes32 id, uint256 age) external view returns (Price memory price);
 
     /// @notice Update price feeds with given update messages.
     /// This method requires the caller to pay a fee in wei; the required fee can be computed by calling
@@ -151,16 +141,12 @@ interface IPyth {
     /// @notice Returns the required fee to update an array of price updates.
     /// @param updateData Array of price update data.
     /// @return feeAmount The required fee in Wei.
-    function getUpdateFee(
-        bytes[] calldata updateData
-    ) external view returns (uint feeAmount);
+    function getUpdateFee(bytes[] calldata updateData) external view returns (uint256 feeAmount);
 
     /// @notice Returns the required fee to update a TWAP price.
     /// @param updateData Array of price update data.
     /// @return feeAmount The required fee in Wei.
-    function getTwapUpdateFee(
-        bytes[] calldata updateData
-    ) external view returns (uint feeAmount);
+    function getTwapUpdateFee(bytes[] calldata updateData) external view returns (uint256 feeAmount);
 
     /// @notice Parse `updateData` and return price feeds of the given `priceFeedIds` if they are all published
     /// within `minPublishTime` and `maxPublishTime`.
@@ -216,10 +202,7 @@ interface IPyth {
         bool checkUniqueness,
         bool checkUpdateDataIsMinimal,
         bool storeUpdatesIfFresh
-    )
-        external
-        payable
-        returns (PriceFeed[] memory priceFeeds, uint64[] memory slots);
+    ) external payable returns (PriceFeed[] memory priceFeeds, uint64[] memory slots);
 
     /// @notice Parse time-weighted average price (TWAP) from two consecutive price updates for the given `priceFeedIds`.
     ///
@@ -239,10 +222,10 @@ interface IPyth {
     /// @param updateData Array containing exactly two price updates (start and end points for TWAP calculation)
     /// @param priceFeedIds Array of price ids to calculate TWAP for
     /// @return twapPriceFeeds Array of TWAP price feeds corresponding to the given `priceFeedIds` (with the same order)
-    function parseTwapPriceFeedUpdates(
-        bytes[] calldata updateData,
-        bytes32[] calldata priceFeedIds
-    ) external payable returns (TwapPriceFeed[] memory twapPriceFeeds);
+    function parseTwapPriceFeedUpdates(bytes[] calldata updateData, bytes32[] calldata priceFeedIds)
+        external
+        payable
+        returns (TwapPriceFeed[] memory twapPriceFeeds);
 
     /// @notice Similar to `parsePriceFeedUpdates` but ensures the updates returned are
     /// the first updates published in minPublishTime. That is, if there are multiple updates for a given timestamp,
@@ -303,49 +286,23 @@ contract PythChainlinkAdapter {
         return latestTimestamp();
     }
 
-    function getRoundData(
-        uint80 _roundId
-    )
+    function getRoundData(uint80 _roundId)
         external
         view
-        returns (
-            uint80 roundId,
-            int256 answer,
-            uint256 startedAt,
-            uint256 updatedAt,
-            uint80 answeredInRound
-        )
+        returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)
     {
         Price memory price = pyth.getPriceUnsafe(priceFeedId);
-        return (
-            _roundId,
-            int256(price.price),
-            price.publishTime,
-            price.publishTime,
-            _roundId
-        );
+        return (_roundId, int256(price.price), price.publishTime, price.publishTime, _roundId);
     }
 
     function latestRoundData()
         external
         view
-        returns (
-            uint80 roundId,
-            int256 answer,
-            uint256 startedAt,
-            uint256 updatedAt,
-            uint80 answeredInRound
-        )
+        returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)
     {
         Price memory price = pyth.getPriceUnsafe(priceFeedId);
         roundId = uint80(price.publishTime);
-        return (
-            roundId,
-            int256(price.price),
-            price.publishTime,
-            price.publishTime,
-            roundId
-        );
+        return (roundId, int256(price.price), price.publishTime, price.publishTime, roundId);
     }
 
     function decimals() public view virtual returns (uint8) {

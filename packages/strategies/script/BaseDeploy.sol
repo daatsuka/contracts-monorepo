@@ -189,7 +189,9 @@ abstract contract BaseDeploy is Script {
         SafeLibrary.simpleExec({
             _safe: payable(gateway),
             _target: address(gateway),
-            _data: abi.encodeWithSelector(OwnerManager.swapOwner.selector, address(1), admin, CommonUniversal.GOVERNANCE),
+            _data: abi.encodeWithSelector(
+                OwnerManager.swapOwner.selector, address(1), admin, CommonUniversal.GOVERNANCE
+            ),
             _signatures: signatures
         });
     }
@@ -276,10 +278,7 @@ abstract contract BaseDeploy is Script {
     /// @param contractType The type of contract being deployed (e.g., "STRATEGY", "FACTORY", "SIDECAR")
     /// @param bytecode The creation bytecode including constructor arguments
     /// @return deployed The deployed contract address
-    function _deployWithCreate3(string memory contractType, bytes memory bytecode)
-        internal
-        returns (address deployed)
-    {
+    function _deployWithCreate3(string memory contractType, bytes memory bytecode) internal returns (address deployed) {
         bytes32 salt = _getSalt(contractType);
         deployed = Create3.deployCreate3(salt, bytecode);
     }

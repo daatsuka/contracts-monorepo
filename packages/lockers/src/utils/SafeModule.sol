@@ -55,12 +55,13 @@ abstract contract SafeModule {
                 ISafe(locker).execTransactionFromModuleReturnData(_target, 0, _data, Enum.Operation.Call);
         } else {
             // Otherwise, the `gateway` pass the execution to the `locker` to call `target`
-            (success, returnData) = ISafe(GATEWAY).execTransactionFromModuleReturnData(
-                locker,
-                0,
-                abi.encodeWithSignature("execute(address,uint256,bytes)", _target, 0, _data),
-                Enum.Operation.Call
-            );
+            (success, returnData) = ISafe(GATEWAY)
+                .execTransactionFromModuleReturnData(
+                    locker,
+                    0,
+                    abi.encodeWithSignature("execute(address,uint256,bytes)", _target, 0, _data),
+                    Enum.Operation.Call
+                );
         }
 
         if (!success) revert ExecFromSafeModuleFailed();

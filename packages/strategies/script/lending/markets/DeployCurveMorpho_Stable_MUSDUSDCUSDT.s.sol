@@ -6,9 +6,7 @@ import {CurveLendingMarketFactory} from "src/integrations/curve/lending/CurveLen
 import {CurveMorphoMarketDeployer} from "script/lending/CurveMorphoMarketDeployer.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
 
-contract DeployCurveMorpho_Stable_MUSDUSDCUSDTScript is
-    CurveMorphoMarketDeployer
-{
+contract DeployCurveMorpho_Stable_MUSDUSDCUSDTScript is CurveMorphoMarketDeployer {
     function run() external override returns (bytes memory) {
         Inputs memory inputs;
 
@@ -22,9 +20,7 @@ contract DeployCurveMorpho_Stable_MUSDUSDCUSDTScript is
         inputs.lltv = vm.envOr("LLTV", uint256(915000000000000000)); // 91.5%
 
         // You need to deploy the Pyth Chainlink Adapter for MUSD/USD first before running this script
-        address MUSDUSD_PYTH_CHAINLINK_ADAPTER = vm.envAddress(
-            "MUSDUSD_PYTH_CHAINLINK_ADAPTER"
-        );
+        address MUSDUSD_PYTH_CHAINLINK_ADAPTER = vm.envAddress("MUSDUSD_PYTH_CHAINLINK_ADAPTER");
 
         // Prefixed-variables
         inputs.rewardVault = 0x912Ad922be2899c5160bF2cd1Ea62071F387F608;

@@ -10,35 +10,34 @@ import {SafeTransferLib} from "solady/src/utils/SafeTransferLib.sol";
 /// @dev Extends UniversalRewardsDistributor to add cross-chain incentive management functionality
 ///      Supports batch processing of multiple incentives in a single cross-chain message
 contract Merkl is UniversalRewardsDistributor {
-
     /// @notice Structure for cross-chain incentive data transmission
     /// @dev Minimal structure sent across chains to reduce gas costs
     struct CrossChainIncentive {
-        address gauge;    // The gauge contract address receiving rewards
-        address reward;   // The ERC20 token address used as reward
+        address gauge; // The gauge contract address receiving rewards
+        address reward; // The ERC20 token address used as reward
         uint256 duration; // Duration of the incentive in seconds
-        uint256 amount;   // Amount to incentivize
-        address manager;  // Address which will receive unused funds
+        uint256 amount; // Amount to incentivize
+        address manager; // Address which will receive unused funds
     }
 
     /// @notice Complete incentive structure stored locally
     /// @dev Contains all necessary information for a reward distribution period including cross-chain metadata
     struct Incentive {
-        address gauge;       // The gauge contract address receiving rewards
-        address reward;      // The ERC20 token address used as reward
-        uint256 duration;    // Duration of the incentive in seconds
-        uint256 start;       // Timestamp when the incentive starts (set on receipt)
-        uint256 end;         // Timestamp when the incentive ends (start + duration)
+        address gauge; // The gauge contract address receiving rewards
+        address reward; // The ERC20 token address used as reward
+        uint256 duration; // Duration of the incentive in seconds
+        uint256 start; // Timestamp when the incentive starts (set on receipt)
+        uint256 end; // Timestamp when the incentive ends (start + duration)
         uint256 fromChainId; // Chain ID where the incentive was originally created
-        address sender;      // Original sender address on the source chain
-        uint256 amount;      // Amount to incentivize
-        address manager;     // Address which will receive unused funds
+        address sender; // Original sender address on the source chain
+        uint256 amount; // Amount to incentivize
+        address manager; // Address which will receive unused funds
     }
 
     /// @notice Mapping from incentive ID to incentive details
     /// @dev Auto-incrementing ID system starting from 0
     mapping(uint256 id => Incentive) public incentives;
-    
+
     /// @notice Total number of incentives created
     /// @dev Used as auto-incrementing counter for incentive IDs
     uint256 public nbIncentives;
@@ -106,8 +105,8 @@ contract Merkl is UniversalRewardsDistributor {
     /// @param initialRoot The initial merkle root for reward distribution
     /// @param initialIpfsHash The initial IPFS hash for metadata
     constructor(address initialOwner, uint256 initialTimelock, bytes32 initialRoot, bytes32 initialIpfsHash)
-        UniversalRewardsDistributor(initialOwner, initialTimelock, initialRoot, initialIpfsHash) {
-    }
+        UniversalRewardsDistributor(initialOwner, initialTimelock, initialRoot, initialIpfsHash)
+    {}
 
     /// @notice Receives cross-chain messages containing batch incentive data
     /// @dev Decodes the payload to extract an array of CrossChainIncentive and creates full Incentives with metadata
@@ -122,7 +121,7 @@ contract Merkl is UniversalRewardsDistributor {
     function receiveMessage(uint256 chainId, address sender, bytes calldata payload) public onlyAuthorizedProvider {
         // Decode the cross-chain message payload into an array of CrossChainIncentive structs
         CrossChainIncentive[] memory crossChainIncentives = abi.decode(payload, (CrossChainIncentive[]));
-        
+
         // Validate that the array is not empty
         if (crossChainIncentives.length == 0) revert INVALID_PAYLOAD();
 
@@ -171,25 +170,17 @@ contract Merkl is UniversalRewardsDistributor {
     /// @dev The incentive starts immediately (block.timestamp)
     /// @dev fromChainId is set to block.chainid and sender is set to msg.sender
     /// @return incentiveId The ID of the newly created incentive
-    function addIncentive(
-        address gauge,
-        address reward,
-        uint256 duration,
-        uint256 amount,
-        address manager
-    ) external returns (uint256 incentiveId) {
+    function addIncentive(address gauge, address reward, uint256 duration, uint256 amount, address manager)
+        external
+        returns (uint256 incentiveId)
+    {
         // Transfer reward tokens from caller to this contract
         SafeTransferLib.safeTransferFrom(reward, msg.sender, address(this), amount);
 
         // Create single-element array and call internal batch function
         CrossChainIncentive[] memory crossChainIncentives = new CrossChainIncentive[](1);
-        crossChainIncentives[0] = CrossChainIncentive({
-            gauge: gauge,
-            reward: reward,
-            duration: duration,
-            amount: amount,
-            manager: manager
-        });
+        crossChainIncentives[0] =
+            CrossChainIncentive({gauge: gauge, reward: reward, duration: duration, amount: amount, manager: manager});
 
         _addIncentiveBatch(crossChainIncentives, block.chainid, msg.sender);
     }
@@ -216,7 +207,8 @@ contract Merkl is UniversalRewardsDistributor {
         // Validate array lengths
         uint256 count = gauges.length;
         if (count == 0) revert INVALID_PAYLOAD();
-        if (rewards.length != count || durations.length != count || amounts.length != count || managers.length != count) {
+        if (rewards.length != count || durations.length != count || amounts.length != count || managers.length != count)
+        {
             revert INVALID_PAYLOAD();
         }
 
@@ -228,11 +220,7 @@ contract Merkl is UniversalRewardsDistributor {
 
             // Build incentive struct
             crossChainIncentives[i] = CrossChainIncentive({
-                gauge: gauges[i],
-                reward: rewards[i],
-                duration: durations[i],
-                amount: amounts[i],
-                manager: managers[i]
+                gauge: gauges[i], reward: rewards[i], duration: durations[i], amount: amounts[i], manager: managers[i]
             });
         }
 
@@ -245,11 +233,9 @@ contract Merkl is UniversalRewardsDistributor {
     /// @param crossChainIncentives Array of incentive data to process
     /// @param chainId Chain ID where the incentives originate from
     /// @param sender Address of the sender who created the incentives
-    function _addIncentiveBatch(
-        CrossChainIncentive[] memory crossChainIncentives,
-        uint256 chainId,
-        address sender
-    ) internal {
+    function _addIncentiveBatch(CrossChainIncentive[] memory crossChainIncentives, uint256 chainId, address sender)
+        internal
+    {
         uint256 currentTimestamp = block.timestamp;
         uint256 length = crossChainIncentives.length;
 
@@ -269,7 +255,7 @@ contract Merkl is UniversalRewardsDistributor {
                 amount: crossChainIncentive.amount,
                 manager: crossChainIncentive.manager
             });
-            
+
             // Store the received incentive in mapping with auto-incremented ID
             incentives[nbIncentives] = incentive;
 

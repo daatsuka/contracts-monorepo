@@ -382,11 +382,7 @@ contract Accountant is ReentrancyGuardTransient, Ownable2Step, IAccountant {
         } else {
             // Update sender's balance and rewards
             _updateAccountState({
-                vault: msg.sender,
-                account: from,
-                amount: amount,
-                currentIntegral: integral,
-                isDecrease: true
+                vault: msg.sender, account: from, amount: amount, currentIntegral: integral, isDecrease: true
             });
         }
 
@@ -396,11 +392,7 @@ contract Accountant is ReentrancyGuardTransient, Ownable2Step, IAccountant {
         } else {
             // Update receiver's balance and rewards
             _updateAccountState({
-                vault: msg.sender,
-                account: to,
-                amount: amount,
-                currentIntegral: integral,
-                isDecrease: false
+                vault: msg.sender, account: to, amount: amount, currentIntegral: integral, isDecrease: false
             });
         }
 
@@ -455,8 +447,8 @@ contract Accountant is ReentrancyGuardTransient, Ownable2Step, IAccountant {
         uint128 accountBalance = accountData.balance;
 
         // Update pending rewards based on the integral difference.
-        accountData.pendingRewards +=
-            (currentIntegral - accountData.integral).mulDiv(uint256(accountBalance), SCALING_FACTOR);
+        accountData.pendingRewards += (currentIntegral - accountData.integral)
+        .mulDiv(uint256(accountBalance), SCALING_FACTOR);
         accountData.balance = isDecrease ? accountBalance - amount : accountBalance + amount;
         accountData.integral = currentIntegral;
 

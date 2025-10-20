@@ -89,10 +89,7 @@ contract PendleBaseIntegrationTest is PendleIntegration {
         _cheat_rewards(address(gauge), config.base.rewardToken, amount);
     }
 
-    function _simulateExtraRewardForToken(RewardVault, address gauge, address token, uint256 amount)
-        internal
-        override
-    {
+    function _simulateExtraRewardForToken(RewardVault, address gauge, address token, uint256 amount) internal override {
         if (token == PendleProtocol.PENDLE) return;
 
         // Direct storage manipulation

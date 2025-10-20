@@ -125,8 +125,9 @@ contract RouterModuleDeposit__deposit is RouterModulesTest {
 contract IncorrectFakeRouter {
     function execute(address module) external returns (bytes memory) {
         // construct the valid data for calling the modules
-        bytes memory data =
-            abi.encodeWithSelector(bytes4(keccak256("deposit(address,address,uint256)")), address(399), address(499), 9);
+        bytes memory data = abi.encodeWithSelector(
+            bytes4(keccak256("deposit(address,address,uint256)")), address(399), address(499), 9
+        );
 
         return Address.functionDelegateCall(module, data);
     }

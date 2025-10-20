@@ -914,10 +914,7 @@ contract RewardVault is IRewardVault, ERC20 {
         /// Create an allocation struct to pass to the strategy.
         /// We want to withdraw 0, just to get the pending rewards.
         IAllocator.Allocation memory allocation = IAllocator.Allocation({
-            asset: asset(),
-            gauge: gauge(),
-            targets: targets,
-            amounts: new uint256[](targets.length)
+            asset: asset(), gauge: gauge(), targets: targets, amounts: new uint256[](targets.length)
         });
 
         /// Checkpoint to get the pending rewards.

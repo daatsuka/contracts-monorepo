@@ -203,21 +203,23 @@ contract Accountant__claim is AccountantBaseTest {
         address[] memory vaults = new address[](3);
         vaults[0] = vault;
 
-        AccountantHarness(address(accountant))._cheat_updateVaultData(
-            vault,
-            Accountant.VaultData({
-                integral: integral,
-                supply: 0,
-                feeSubjectAmount: 0,
-                totalAmount: 0,
-                netCredited: 0,
-                reservedHarvestFee: 0,
-                reservedProtocolFee: 0
-            })
-        );
-        AccountantHarness(address(accountant))._cheat_updateUserData(
-            vault, address(this), Accountant.AccountData({balance: 0, integral: integral, pendingRewards: 0})
-        );
+        AccountantHarness(address(accountant))
+            ._cheat_updateVaultData(
+                vault,
+                Accountant.VaultData({
+                    integral: integral,
+                    supply: 0,
+                    feeSubjectAmount: 0,
+                    totalAmount: 0,
+                    netCredited: 0,
+                    reservedHarvestFee: 0,
+                    reservedProtocolFee: 0
+                })
+            );
+        AccountantHarness(address(accountant))
+            ._cheat_updateUserData(
+                vault, address(this), Accountant.AccountData({balance: 0, integral: integral, pendingRewards: 0})
+            );
 
         vm.expectRevert(Accountant.NoPendingRewards.selector);
         _cheat_allowSender();
@@ -518,16 +520,18 @@ contract Accountant__claim is AccountantBaseTest {
         deal(address(rewardToken), address(accountant), accountantBalance);
 
         // we modify the state of the account by in the accountant contract, shortcuting the real process
-        AccountantHarness(address(accountant))._cheat_updateUserData(
-            vault, address(this), Accountant.AccountData({balance: 0, integral: 0, pendingRewards: pendingRewards})
-        );
+        AccountantHarness(address(accountant))
+            ._cheat_updateUserData(
+                vault, address(this), Accountant.AccountData({balance: 0, integral: 0, pendingRewards: pendingRewards})
+            );
     }
 
     function _setupReentrancy() internal {
         // // we modify the state of the account by in the accountant contract, shortcuting the real process
-        AccountantHarness(address(accountant))._cheat_updateUserData(
-            vault, address(this), Accountant.AccountData({balance: 0, integral: 0, pendingRewards: 1})
-        );
+        AccountantHarness(address(accountant))
+            ._cheat_updateUserData(
+                vault, address(this), Accountant.AccountData({balance: 0, integral: 0, pendingRewards: 1})
+            );
 
         // // Next time the transfer() method of the reward token contract is called
         // // - It will call the transfer() method of the maliciousContract instead

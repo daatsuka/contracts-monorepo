@@ -62,9 +62,7 @@ contract AutocompoundedVault__setRewards is AutocompoundedVaultTest {
         assertEq(IERC20(autocompoundedVault.asset()).balanceOf(owner), 0);
     }
 
-    function test_CreatesANewStreamWithGivenAndUnvestedAmount(uint256 _amountStream1, uint256 _amountStream2)
-        external
-    {
+    function test_CreatesANewStreamWithGivenAndUnvestedAmount(uint256 _amountStream1, uint256 _amountStream2) external {
         // it creates a new stream with given and unvested amount
 
         _amountStream1 = bound(_amountStream1, 1e12, 1e20);

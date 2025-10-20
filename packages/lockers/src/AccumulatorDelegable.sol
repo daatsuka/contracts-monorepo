@@ -57,7 +57,9 @@ abstract contract AccumulatorDelegable is AccumulatorBase {
     error NotDelegationCapSetterOrGovernance();
 
     modifier onlyDelegationCapSetterOrGovernance() {
-        if (!isDelegationCapSetter[msg.sender] && msg.sender != governance) revert NotDelegationCapSetterOrGovernance();
+        if (!isDelegationCapSetter[msg.sender] && msg.sender != governance) {
+            revert NotDelegationCapSetterOrGovernance();
+        }
         _;
     }
 

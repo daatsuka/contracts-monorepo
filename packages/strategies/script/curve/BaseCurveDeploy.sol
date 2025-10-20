@@ -72,7 +72,9 @@ abstract contract BaseCurveDeploy is BaseDeploy {
                     isL2 ? type(CurveStrategyL2).creationCode : type(CurveStrategy).creationCode,
                     isL2
                         ? abi.encode(address(protocolController), config.base.locker, address(gateway))
-                        : abi.encode(address(protocolController), config.base.locker, address(gateway), config.base.minter)
+                        : abi.encode(
+                            address(protocolController), config.base.locker, address(gateway), config.base.minter
+                        )
                 )
             )
         );

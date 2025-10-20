@@ -150,10 +150,7 @@ contract APWine2SpectraConverter {
         bytes memory payload = abi.encode(Payload({amount: redeemAmount, receiver: _receiver}));
 
         ILaPoste.MessageParams memory messageParams = ILaPoste.MessageParams({
-            destinationChainId: destinationChainId,
-            to: address(this),
-            tokens: new ILaPoste.Token[](0),
-            payload: payload
+            destinationChainId: destinationChainId, to: address(this), tokens: new ILaPoste.Token[](0), payload: payload
         });
 
         ILaPoste(laPoste).sendMessage{value: msg.value}(messageParams, _additionalGasLimit, _receiver);

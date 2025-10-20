@@ -18,18 +18,19 @@ contract SpectraVotingClaimerTest is Test {
 
     function _enableModule(address _locker, address _module) internal {
         vm.prank(DAO.GOVERNANCE);
-        ISafeLocker(_locker).execTransaction(
-            _locker,
-            0,
-            abi.encodeWithSelector(ISafe.enableModule.selector, _module),
-            Enum.Operation.Call,
-            0,
-            0,
-            0,
-            address(0),
-            payable(0),
-            abi.encodePacked(uint256(uint160(DAO.GOVERNANCE)), uint8(0), uint256(1))
-        );
+        ISafeLocker(_locker)
+            .execTransaction(
+                _locker,
+                0,
+                abi.encodeWithSelector(ISafe.enableModule.selector, _module),
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(0),
+                abi.encodePacked(uint256(uint160(DAO.GOVERNANCE)), uint8(0), uint256(1))
+            );
     }
 
     function setUp() public virtual {

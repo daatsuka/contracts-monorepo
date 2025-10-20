@@ -13,9 +13,10 @@ contract Deploy is DeployAccumulator {
     }
 
     function _deployAccumulator() internal override returns (address payable) {
-        return payable(
-            new CurveAccumulator(address(CurveLocker.GAUGE), CurveLocker.LOCKER, msg.sender, CurveLocker.LOCKER)
-        );
+        return
+            payable(new CurveAccumulator(
+                    address(CurveLocker.GAUGE), CurveLocker.LOCKER, msg.sender, CurveLocker.LOCKER
+                ));
     }
 
     function _afterDeploy() internal virtual override {}

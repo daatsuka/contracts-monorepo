@@ -137,14 +137,8 @@ interface IAngleGovernor {
     function quorumNumerator(uint256 timepoint) external view returns (uint256);
     function quorumNumerator() external view returns (uint256);
     function shortCircuitNumerator() external view returns (uint256 latestShortCircuitNumerator);
-    function shortCircuitNumerator(uint256 timepoint)
-        external
-        view
-        returns (uint256 shortCircuitNumeratorAtTimepoint);
-    function shortCircuitThreshold(uint256 timepoint)
-        external
-        view
-        returns (uint256 shortCircuitThresholdAtTimepoint);
+    function shortCircuitNumerator(uint256 timepoint) external view returns (uint256 shortCircuitNumeratorAtTimepoint);
+    function shortCircuitThreshold(uint256 timepoint) external view returns (uint256 shortCircuitThresholdAtTimepoint);
     function state(uint256 proposalId) external view returns (uint8);
     function supportsInterface(bytes4 interfaceId) external view returns (bool);
     function timelock() external view returns (address);

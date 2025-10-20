@@ -19,9 +19,7 @@ contract ProtocolControllerHarness is ProtocolController, Test {
         gauge[gaugeAddress] = gaugeData;
     }
 
-    function _cheat_override_permissions(address _contract, address _caller, bytes4 _selector, bool _allowed)
-        external
-    {
+    function _cheat_override_permissions(address _contract, address _caller, bytes4 _selector, bool _allowed) external {
         _permissions[_contract][_caller][_selector] = _allowed;
     }
 }

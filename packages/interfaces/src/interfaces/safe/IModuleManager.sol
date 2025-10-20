@@ -4,13 +4,12 @@ pragma solidity >=0.7.0 <0.9.0;
 /**
  * @title IModuleManager - An interface of contract managing Safe modules
  * @notice Modules are extensions with unlimited access to a Safe that can be added to a Safe by its owners.
-           ⚠️ WARNING: Modules are a security risk since they can execute arbitrary transactions, 
-           so only trusted and audited modules should be added to a Safe. A malicious module can
-           completely takeover a Safe.
+ *            ⚠️ WARNING: Modules are a security risk since they can execute arbitrary transactions,
+ *            so only trusted and audited modules should be added to a Safe. A malicious module can
+ *            completely takeover a Safe.
  * @author @safe-global/safe-protocol
  */
 interface IModuleManager {
-
     enum Operation {
         Call,
         DelegateCall
@@ -44,12 +43,9 @@ interface IModuleManager {
      * @param operation Operation type of module transaction.
      * @return success Boolean flag indicating if the call succeeded.
      */
-    function execTransactionFromModule(
-        address to,
-        uint256 value,
-        bytes memory data,
-        Operation operation
-    ) external returns (bool success);
+    function execTransactionFromModule(address to, uint256 value, bytes memory data, Operation operation)
+        external
+        returns (bool success);
 
     /**
      * @notice Execute `operation` (0: Call, 1: DelegateCall) to `to` with `value` (Native Token) and return data
@@ -60,12 +56,9 @@ interface IModuleManager {
      * @return success Boolean flag indicating if the call succeeded.
      * @return returnData Data returned by the call.
      */
-    function execTransactionFromModuleReturnData(
-        address to,
-        uint256 value,
-        bytes memory data,
-        Operation operation
-    ) external returns (bool success, bytes memory returnData);
+    function execTransactionFromModuleReturnData(address to, uint256 value, bytes memory data, Operation operation)
+        external
+        returns (bool success, bytes memory returnData);
 
     /**
      * @notice Returns if a module is enabled
@@ -82,7 +75,10 @@ interface IModuleManager {
      * @return array Array of modules.
      * @return next Start of the next page.
      */
-    function getModulesPaginated(address start, uint256 pageSize) external view returns (address[] memory array, address next);
+    function getModulesPaginated(address start, uint256 pageSize)
+        external
+        view
+        returns (address[] memory array, address next);
 
     /**
      * @dev Set a module guard that checks transactions initiated by the module before execution

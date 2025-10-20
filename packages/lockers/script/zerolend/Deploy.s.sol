@@ -62,78 +62,83 @@ contract Deploy is DeployAccumulator {
 
         _locker = address(safeProxyFactory.createProxyWithNonce(safeSingleton, initializer, _salt));
 
-        ISafeLocker(_locker).execTransaction(
-            address(zeroToken),
-            0,
-            abi.encodeWithSelector(IERC20.approve.selector, address(zeroLockerToken), type(uint256).max),
-            Enum.Operation.Call,
-            0,
-            0,
-            0,
-            address(0),
-            payable(0),
-            abi.encodePacked(uint256(uint160(msg.sender)), uint8(0), uint256(1))
-        );
+        ISafeLocker(_locker)
+            .execTransaction(
+                address(zeroToken),
+                0,
+                abi.encodeWithSelector(IERC20.approve.selector, address(zeroLockerToken), type(uint256).max),
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(0),
+                abi.encodePacked(uint256(uint160(msg.sender)), uint8(0), uint256(1))
+            );
     }
 
     function _safeEnableModule(address _module) internal {
-        ISafeLocker(locker).execTransaction(
-            locker,
-            0,
-            abi.encodeWithSelector(ISafe.enableModule.selector, _module),
-            Enum.Operation.Call,
-            0,
-            0,
-            0,
-            address(0),
-            payable(0),
-            abi.encodePacked(uint256(uint160(msg.sender)), uint8(0), uint256(1))
-        );
+        ISafeLocker(locker)
+            .execTransaction(
+                locker,
+                0,
+                abi.encodeWithSelector(ISafe.enableModule.selector, _module),
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(0),
+                abi.encodePacked(uint256(uint160(msg.sender)), uint8(0), uint256(1))
+            );
     }
 
     function _safeTransferSafeOwnershipToGovernance() internal {
         ISafeLocker(locker).getOwners();
 
-        ISafeLocker(locker).execTransaction(
-            locker,
-            0,
-            abi.encodeWithSelector(ISafe.addOwnerWithThreshold.selector, DAO.GOVERNANCE, 1),
-            Enum.Operation.Call,
-            0,
-            0,
-            0,
-            address(0),
-            payable(0),
-            abi.encodePacked(uint256(uint160(msg.sender)), uint8(0), uint256(1))
-        );
+        ISafeLocker(locker)
+            .execTransaction(
+                locker,
+                0,
+                abi.encodeWithSelector(ISafe.addOwnerWithThreshold.selector, DAO.GOVERNANCE, 1),
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(0),
+                abi.encodePacked(uint256(uint160(msg.sender)), uint8(0), uint256(1))
+            );
 
-        ISafeLocker(locker).execTransaction(
-            locker,
-            0,
-            abi.encodeWithSelector(ISafe.removeOwner.selector, DAO.GOVERNANCE, msg.sender, 1),
-            Enum.Operation.Call,
-            0,
-            0,
-            0,
-            address(0),
-            payable(0),
-            abi.encodePacked(uint256(uint160(msg.sender)), uint8(0), uint256(1))
-        );
+        ISafeLocker(locker)
+            .execTransaction(
+                locker,
+                0,
+                abi.encodeWithSelector(ISafe.removeOwner.selector, DAO.GOVERNANCE, msg.sender, 1),
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(0),
+                abi.encodePacked(uint256(uint160(msg.sender)), uint8(0), uint256(1))
+            );
     }
 
     function _safeApproveZeroLocker() internal {
-        ISafeLocker(locker).execTransaction(
-            zeroToken,
-            0,
-            abi.encodeWithSelector(IERC20.approve.selector, zeroLockerToken, type(uint256).max),
-            Enum.Operation.Call,
-            0,
-            0,
-            0,
-            address(0),
-            payable(0),
-            abi.encodePacked(uint256(uint160(msg.sender)), uint8(0), uint256(1))
-        );
+        ISafeLocker(locker)
+            .execTransaction(
+                zeroToken,
+                0,
+                abi.encodeWithSelector(IERC20.approve.selector, zeroLockerToken, type(uint256).max),
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(0),
+                abi.encodePacked(uint256(uint160(msg.sender)), uint8(0), uint256(1))
+            );
     }
 
     function _beforeDeploy() internal virtual override {

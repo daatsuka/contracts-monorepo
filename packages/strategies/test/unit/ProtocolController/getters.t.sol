@@ -120,11 +120,7 @@ contract ProtocolController__getters is ProtocolControllerBaseTest {
         protocolControllerHarness._cheat_override_gauge(
             gauge,
             ProtocolController.Gauge({
-                vault: vault,
-                asset: address(0),
-                rewardReceiver: address(0),
-                protocolId: bytes4(0),
-                isShutdown: false
+                vault: vault, asset: address(0), rewardReceiver: address(0), protocolId: bytes4(0), isShutdown: false
             })
         );
 
@@ -160,11 +156,7 @@ contract ProtocolController__getters is ProtocolControllerBaseTest {
         protocolControllerHarness._cheat_override_gauge(
             gauge,
             ProtocolController.Gauge({
-                vault: address(0),
-                asset: asset,
-                rewardReceiver: address(0),
-                protocolId: bytes4(0),
-                isShutdown: false
+                vault: address(0), asset: asset, rewardReceiver: address(0), protocolId: bytes4(0), isShutdown: false
             })
         );
 

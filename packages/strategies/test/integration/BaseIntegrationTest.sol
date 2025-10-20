@@ -541,8 +541,7 @@ abstract contract BaseIntegrationTest is BaseSetup {
     /// @param amount The amount to simulate
     function _simulateExtraRewardForToken(RewardVault vault, address gauge, address token, uint256 amount)
         internal
-        virtual
-    {
+        virtual {
         // Override in specific integration tests
     }
 

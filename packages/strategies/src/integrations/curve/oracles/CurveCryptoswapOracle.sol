@@ -68,12 +68,7 @@ contract CurveCryptoswapOracle is BaseOracle {
         uint256[] memory _token0ToUsdHeartbeats
     )
         BaseOracle(
-            _curvePool,
-            _loanAsset,
-            _loanAssetFeed,
-            _loanAssetFeedHeartbeat,
-            _token0ToUsdFeeds,
-            _token0ToUsdHeartbeats
+            _curvePool, _loanAsset, _loanAssetFeed, _loanAssetFeedHeartbeat, _token0ToUsdFeeds, _token0ToUsdHeartbeats
         )
     {}
 

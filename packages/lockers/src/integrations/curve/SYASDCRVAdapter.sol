@@ -22,11 +22,26 @@ contract SYASDCRVAdapter is IStandardizedYieldAdapter {
         tokens[0] = CurveLocker.TOKEN;
     }
 
-    function previewConvertToDeposit(address, /*tokenIn*/ uint256 amountIn) external view returns (uint256) {
+    function previewConvertToDeposit(
+        address,
+        /*tokenIn*/
+        uint256 amountIn
+    )
+        external
+        view
+        returns (uint256)
+    {
         return _calculatePivotTokensMinted(amountIn);
     }
 
-    function convertToDeposit(address, /*tokenIn*/ uint256 amountTokenIn) external returns (uint256 amountOut) {
+    function convertToDeposit(
+        address,
+        /*tokenIn*/
+        uint256 amountTokenIn
+    )
+        external
+        returns (uint256 amountOut)
+    {
         amountOut = _calculatePivotTokensMinted(amountTokenIn);
         IDepositor(CurveLocker.DEPOSITOR).deposit(amountTokenIn, true, false, msg.sender);
     }
@@ -43,11 +58,27 @@ contract SYASDCRVAdapter is IStandardizedYieldAdapter {
         tokens = new address[](0);
     }
 
-    function previewConvertToRedeem(address, /*tokenOut*/ uint256 /*amountIn*/ ) external pure returns (uint256) {
+    function previewConvertToRedeem(
+        address,
+        /*tokenOut*/
+        uint256 /*amountIn*/
+    )
+        external
+        pure
+        returns (uint256)
+    {
         return 0;
     }
 
-    function convertToRedeem(address, /*tokenOut*/ uint256 /*amountYieldTokenIn*/ ) external pure returns (uint256) {
+    function convertToRedeem(
+        address,
+        /*tokenOut*/
+        uint256 /*amountYieldTokenIn*/
+    )
+        external
+        pure
+        returns (uint256)
+    {
         revert("REDEEM_NOT_SUPPORTED");
     }
 }

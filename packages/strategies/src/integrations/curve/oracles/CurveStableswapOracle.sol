@@ -118,12 +118,7 @@ contract CurveStableswapOracle is BaseOracle {
         uint256[] memory _token0ToUsdHeartbeats
     )
         BaseOracle(
-            _curvePool,
-            _loanAsset,
-            _loanAssetFeed,
-            _loanAssetFeedHeartbeat,
-            _token0ToUsdFeeds,
-            _token0ToUsdHeartbeats
+            _curvePool, _loanAsset, _loanAssetFeed, _loanAssetFeedHeartbeat, _token0ToUsdFeeds, _token0ToUsdHeartbeats
         )
     {
         (N_COINS, NO_ARGUMENT) = _detectPoolConfiguration(_curvePool);
@@ -131,9 +126,7 @@ contract CurveStableswapOracle is BaseOracle {
         // The rate multiplier of coins0 is needed to normalize price of appreciating tokens
         // Use 18 decimals as fallback value when ETH is used as coin0
         address coin0 = ICurveStableSwapPool(_curvePool).coins(0);
-        uint8 coin0Decimals = coin0 == Common.ETH_ERC20_PLACEHOLDER
-            ? 18
-            : IERC20Metadata(coin0).decimals();
+        uint8 coin0Decimals = coin0 == Common.ETH_ERC20_PLACEHOLDER ? 18 : IERC20Metadata(coin0).decimals();
         COINS0_RATE_MULTIPLIER = 10 ** (36 - coin0Decimals);
 
         // dry-run the internal function to detect any anomalies
@@ -157,8 +150,7 @@ contract CurveStableswapOracle is BaseOracle {
             if (_price < minPrice) minPrice = _price;
         }
 
-        uint256 virtualPrice = ICurveStableSwapPool(CURVE_POOL)
-            .get_virtual_price();
+        uint256 virtualPrice = ICurveStableSwapPool(CURVE_POOL).get_virtual_price();
 
         // Multiply by virtual price to get LP price in coin0 terms
         return Math.mulDiv(minPrice, virtualPrice, 1e18);
@@ -173,14 +165,15 @@ contract CurveStableswapOracle is BaseOracle {
     /// @param pool The Curve pool address
     /// @return nCoins Number of coins in the pool
     /// @return noArgument Whether price_oracle() takes no arguments
-    function _detectPoolConfiguration(
-        address pool
-    ) internal view returns (uint256 nCoins, bool noArgument) {
+    function _detectPoolConfiguration(address pool) internal view returns (uint256 nCoins, bool noArgument) {
         // Find N_COINS by calling coins(i) until it fails. This is the universal way to detect the number of coins in all pool
         for (uint256 i; i <= 8; i++) {
-            try ICurveStableSwapPool(pool).coins(i) returns (address) {
-                // Coin exists, continue
-            } catch {
+            try ICurveStableSwapPool(pool).coins(i) returns (
+                address
+            ) {
+            // Coin exists, continue
+            }
+            catch {
                 require(i > 1, PoolMustHaveAtLeast2Coins());
                 nCoins = i;
                 break;
@@ -189,22 +182,15 @@ contract CurveStableswapOracle is BaseOracle {
 
         // Test price_oracle() signature
         for (uint256 i; i < nCoins - 1; i++) {
-            try ICurveStableSwapPool(pool).price_oracle(i) returns (
-                uint256 _price
-            ) {
+            try ICurveStableSwapPool(pool).price_oracle(i) returns (uint256 _price) {
                 require(_price > 0, InvalidPrice());
                 // Method takes argument, continue testing
             } catch {
                 // Method doesn't take any arguments, verify it's a 2-coin pool
-                require(
-                    i == 0 && nCoins == 2,
-                    PoolIncompatiblePriceOracleImplementation()
-                );
+                require(i == 0 && nCoins == 2, PoolIncompatiblePriceOracleImplementation());
 
                 // Test the no-argument version
-                try ICurveStableSwapPool(pool).price_oracle() returns (
-                    uint256 _price
-                ) {
+                try ICurveStableSwapPool(pool).price_oracle() returns (uint256 _price) {
                     require(_price > 0, InvalidPrice());
                     noArgument = true;
                 } catch {
@@ -312,7 +298,7 @@ via the hop chain: wBTC → BTC → USD → USDC.
       token0ToUsdFeeds       = [USDS/USD feed] // Principal token feed
       token0ToUsdHeartbeats  = [23 hours]
       loanAssetFeed          = USDC/USD feed
-      loanAssetHeartbeat     = 1 days   
+      loanAssetHeartbeat     = 1 days
 
 The coins0 is an appreciating token, so the first feed must price the principal token, not the wrapper token!
 The oracle uses Curve's minimum price (sUSDS vs USDT) and converts USDS to USDC via the hop chain: USDS → USDC.

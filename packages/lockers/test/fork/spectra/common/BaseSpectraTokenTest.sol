@@ -58,34 +58,36 @@ abstract contract BaseSpectraTokenTest is BaseSpectraTest {
         _locker = address(SafeLibrary.deploySafe({_owners: owners, _threshold: 1, _saltNonce: salt}));
 
         vm.prank(GOVERNANCE);
-        ISafeLocker(_locker).execTransaction(
-            address(spectraToken),
-            0,
-            abi.encodeWithSelector(IERC20.approve.selector, address(veSpectra), type(uint256).max),
-            Enum.Operation.Call,
-            0,
-            0,
-            0,
-            address(0),
-            payable(0),
-            abi.encodePacked(uint256(uint160(GOVERNANCE)), uint8(0), uint256(1))
-        );
+        ISafeLocker(_locker)
+            .execTransaction(
+                address(spectraToken),
+                0,
+                abi.encodeWithSelector(IERC20.approve.selector, address(veSpectra), type(uint256).max),
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(0),
+                abi.encodePacked(uint256(uint160(GOVERNANCE)), uint8(0), uint256(1))
+            );
     }
 
     function _enableModule(address _module) internal {
         vm.prank(GOVERNANCE);
-        ISafeLocker(locker).execTransaction(
-            locker,
-            0,
-            abi.encodeWithSelector(ISafe.enableModule.selector, _module),
-            Enum.Operation.Call,
-            0,
-            0,
-            0,
-            address(0),
-            payable(0),
-            abi.encodePacked(uint256(uint160(GOVERNANCE)), uint8(0), uint256(1))
-        );
+        ISafeLocker(locker)
+            .execTransaction(
+                locker,
+                0,
+                abi.encodeWithSelector(ISafe.enableModule.selector, _module),
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(0),
+                abi.encodePacked(uint256(uint160(GOVERNANCE)), uint8(0), uint256(1))
+            );
     }
 
     function _deployDepositor() internal returns (address _depositor) {

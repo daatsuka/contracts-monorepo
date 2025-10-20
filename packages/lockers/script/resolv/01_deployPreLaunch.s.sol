@@ -12,11 +12,7 @@ import {PreLaunchDeploy} from "script/common/PreLaunch/01_deploy.s.sol";
 ///      - Private key: forge script ResolvPreLaunchDeploy --rpc-url <RPC_URL> --private-key <KEY> --broadcast
 /// @custom:contact contact@stakedao.org
 contract ResolvPreLaunchDeploy is PreLaunchDeploy {
-    function run()
-        external
-        override
-        returns (address sdToken, address gauge, address preLaunchLocker, address locker)
-    {
+    function run() external override returns (address sdToken, address gauge, address preLaunchLocker, address locker) {
         vm.createSelectFork("mainnet");
         vm.startBroadcast(CommonUniversal.DEPLOYER_1);
         // Use the Resolv token address from the address book

@@ -14,11 +14,7 @@ contract RewardVault__getRewardsDistributor is RewardVaultBaseTest {
         RewardVaultHarness rewardVaultHarness = RewardVaultHarness(address(rewardVault));
 
         RewardVault.RewardData memory rewardData = RewardVault.RewardData({
-            rewardsDistributor: distributor,
-            lastUpdateTime: 0,
-            periodFinish: 0,
-            rewardRate: 0,
-            rewardPerTokenStored: 0
+            rewardsDistributor: distributor, lastUpdateTime: 0, periodFinish: 0, rewardRate: 0, rewardPerTokenStored: 0
         });
 
         rewardVaultHarness._cheat_override_reward_data(token, rewardData);

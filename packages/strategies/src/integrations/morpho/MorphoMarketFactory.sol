@@ -100,48 +100,29 @@ contract MorphoMarketFactory is ILendingFactory {
         });
         id = MarketParamsLib.id(morphoMarketParams);
         // prevent a DoS attack that would prevent us for deploying the market
-        if (MORPHO_BLUE.market(id).lastUpdate == 0)
+        if (MORPHO_BLUE.market(id).lastUpdate == 0) {
             MORPHO_BLUE.createMarket(morphoMarketParams);
+        }
 
         // 2. Initialize the collateral by setting the approved market ID
         collateral.initialize(Id.unwrap(id));
 
-        emit LendingMarketDeployed(
-            address(MORPHO_BLUE),
-            address(collateral),
-            address(loan),
-            address(oracle),
-            lltv,
-            irm
-        );
+        emit LendingMarketDeployed(address(MORPHO_BLUE), address(collateral), address(loan), address(oracle), lltv, irm);
 
         // 3. Pre-seed the market if needed
-        if (initialLoanSupply != 0)
+        if (initialLoanSupply != 0) {
             _preSeedMarket(initialLoanSupply, morphoMarketParams);
+        }
     }
 
     /// @notice Pre-seeds the market with the given amount of loan token
     /// @dev Prevent Zero Utilization Rate Decay at Deployment by supplying and borrowing
-    function _preSeedMarket(
-        uint256 initialLoanSupply,
-        MarketParams memory morphoMarketParams
-    ) internal {
+    function _preSeedMarket(uint256 initialLoanSupply, MarketParams memory morphoMarketParams) internal {
         // Provide initial loan token liquidity to the freshly created market
-        IERC20Metadata(morphoMarketParams.loanToken).safeTransferFrom(
-            msg.sender,
-            address(this),
-            initialLoanSupply
-        );
-        IERC20Metadata(morphoMarketParams.loanToken).forceApprove(
-            address(MORPHO_BLUE),
-            initialLoanSupply
-        );
+        IERC20Metadata(morphoMarketParams.loanToken).safeTransferFrom(msg.sender, address(this), initialLoanSupply);
+        IERC20Metadata(morphoMarketParams.loanToken).forceApprove(address(MORPHO_BLUE), initialLoanSupply);
         MORPHO_BLUE.supply({
-            marketParams: morphoMarketParams,
-            assets: initialLoanSupply,
-            shares: 0,
-            onBehalf: msg.sender,
-            data: hex""
+            marketParams: morphoMarketParams, assets: initialLoanSupply, shares: 0, onBehalf: msg.sender, data: hex""
         });
 
         // Provide initial collateral to the market
@@ -158,16 +139,12 @@ contract MorphoMarketFactory is ILendingFactory {
             Math.Rounding.Ceil
         );
 
-        IRewardVault vault = IStrategyWrapper(
-            morphoMarketParams.collateralToken
-        ).REWARD_VAULT();
+        IRewardVault vault = IStrategyWrapper(morphoMarketParams.collateralToken).REWARD_VAULT();
         vault.safeTransferFrom(msg.sender, address(this), collateralToSupply);
         vault.approve(morphoMarketParams.collateralToken, collateralToSupply);
 
         // Bootstrap utilisation: post enough collateral to reach 95 % of LLTV
-        IStrategyWrapper(morphoMarketParams.collateralToken).depositShares(
-            collateralToSupply
-        );
+        IStrategyWrapper(morphoMarketParams.collateralToken).depositShares(collateralToSupply);
 
         // Bootstrap utilisation: borrow 90 % of that
         MORPHO_BLUE.borrow({

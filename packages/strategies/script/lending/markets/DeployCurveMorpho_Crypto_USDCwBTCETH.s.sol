@@ -6,9 +6,7 @@ import {CurveLendingMarketFactory} from "src/integrations/curve/lending/CurveLen
 import {CurveMorphoMarketDeployer} from "script/lending/CurveMorphoMarketDeployer.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
 
-contract DeployCurveMorpho_Crypto_USDCwBTCETHScript is
-    CurveMorphoMarketDeployer
-{
+contract DeployCurveMorpho_Crypto_USDCwBTCETHScript is CurveMorphoMarketDeployer {
     function run() external override returns (bytes memory) {
         Inputs memory inputs;
 

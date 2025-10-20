@@ -62,9 +62,10 @@ contract ZeroLendAccumulator is AccumulatorBase {
 
         // Claim rewards from the locker.
         bool _success;
-        (_success,) = ISafeLocker(locker).execTransactionFromModuleReturnData(
-            ZERO_VP, 0, abi.encodeWithSelector(IZeroVp.getReward.selector), Enum.Operation.Call
-        );
+        (_success,) = ISafeLocker(locker)
+            .execTransactionFromModuleReturnData(
+                ZERO_VP, 0, abi.encodeWithSelector(IZeroVp.getReward.selector), Enum.Operation.Call
+            );
 
         if (!_success) revert ExecFromSafeModuleFailed();
 
@@ -74,24 +75,26 @@ contract ZeroLendAccumulator is AccumulatorBase {
 
         // Transfer rewards to the accumulator.
         if (zeroReward > 0) {
-            (_success,) = ISafeLocker(locker).execTransactionFromModuleReturnData(
-                ZERO,
-                0,
-                abi.encodeWithSelector(IERC20.transfer.selector, address(this), zeroReward),
-                Enum.Operation.Call
-            );
+            (_success,) = ISafeLocker(locker)
+                .execTransactionFromModuleReturnData(
+                    ZERO,
+                    0,
+                    abi.encodeWithSelector(IERC20.transfer.selector, address(this), zeroReward),
+                    Enum.Operation.Call
+                );
             if (!_success) revert ExecFromSafeModuleFailed();
 
             notifyReward(ZERO);
         }
 
         if (wethReward > 0) {
-            (_success,) = ISafeLocker(locker).execTransactionFromModuleReturnData(
-                WETH,
-                0,
-                abi.encodeWithSelector(IERC20.transfer.selector, address(this), wethReward),
-                Enum.Operation.Call
-            );
+            (_success,) = ISafeLocker(locker)
+                .execTransactionFromModuleReturnData(
+                    WETH,
+                    0,
+                    abi.encodeWithSelector(IERC20.transfer.selector, address(this), wethReward),
+                    Enum.Operation.Call
+                );
             if (!_success) revert ExecFromSafeModuleFailed();
 
             notifyReward(WETH);

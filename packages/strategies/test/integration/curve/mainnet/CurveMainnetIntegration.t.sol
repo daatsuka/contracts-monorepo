@@ -242,10 +242,7 @@ contract CurveMainnetIntegrationTest is CurveIntegration {
     }
 
     /// @notice Simulate extra rewards for mainnet
-    function _simulateExtraRewardForToken(RewardVault, address gauge, address token, uint256 amount)
-        internal
-        override
-    {
+    function _simulateExtraRewardForToken(RewardVault, address gauge, address token, uint256 amount) internal override {
         address rewardReceiver = protocolController.rewardReceiver(gauge);
 
         // Deal tokens to the gauge

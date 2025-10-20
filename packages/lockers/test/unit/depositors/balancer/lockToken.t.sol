@@ -33,8 +33,9 @@ contract BalancerDepositor__lockToken is DepositorTest {
         }
 
         // check if the unlock time shall be increased
-        bool willIncreaseUnlockTime = (block.timestamp + BalancerDepositor(depositor).MAX_LOCK_DURATION()) / 1 weeks
-            * 1 weeks > lockedEndTimestamp;
+        bool willIncreaseUnlockTime =
+            (block.timestamp + BalancerDepositor(depositor).MAX_LOCK_DURATION()) / 1 weeks * 1 weeks
+                > lockedEndTimestamp;
 
         // expect the `increase_unlock_time` function to be called if the unlock time shall be increased
         if (willIncreaseUnlockTime) {

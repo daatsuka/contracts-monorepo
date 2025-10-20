@@ -37,7 +37,6 @@ contract VoterPermissionManager is Governance {
         PROPOSALS_ONLY, // 1: Can interact with proposals (e.g., {CurveVoter} functions)
         GAUGES_ONLY, // 2: Can interact with gauges (e.g., {VoterBase-voteGauges})
         ALL // 3: Can interact with all permissioned functions
-
     }
 
     ////////////////////////////////////////////////////////////////
@@ -99,10 +98,7 @@ contract VoterPermissionManager is Governance {
     /// @notice Sets the permissions for a list of addresses
     /// @param _addresses The addresses of the accounts
     /// @param _permissions The permissions
-    function setPermissions(address[] calldata _addresses, Permission[] calldata _permissions)
-        external
-        onlyGovernance
-    {
+    function setPermissions(address[] calldata _addresses, Permission[] calldata _permissions) external onlyGovernance {
         require(_addresses.length == _permissions.length, INVALID_LENGTH());
 
         for (uint256 i; i < _addresses.length; i++) {

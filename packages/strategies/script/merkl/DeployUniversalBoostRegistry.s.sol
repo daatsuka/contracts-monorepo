@@ -25,9 +25,10 @@ contract DeployUniversalBoostRegistry is Script {
     /// @notice Salt for CREATE3 deployment
     /// @dev Following the pattern: STAKEDAO.STRATEGIES.V1.{contractName}.{seed}
     function getSalt() public returns (bytes32) {
-        return keccak256(
-            abi.encodePacked("STAKEDAO.STRATEGIES.V1.", type(UniversalBoostRegistry).name, ".", vm.randomUint())
-        );
+        return
+            keccak256(
+                abi.encodePacked("STAKEDAO.STRATEGIES.V1.", type(UniversalBoostRegistry).name, ".", vm.randomUint())
+            );
     }
 
     /// @notice Main deployment function that deploys on all specified chains

@@ -91,7 +91,6 @@ contract ProtocolTimelock is TimelockController {
         protocolController = IProtocolController(_protocolController);
     }
 
-
     /// @notice Initializes the timelock by accepting ownership of the protocol controller.
     /// @dev    Only callable by addresses with DEFAULT_ADMIN_ROLE.
     ///         Requires the protocol controller to be owned by the timelock.

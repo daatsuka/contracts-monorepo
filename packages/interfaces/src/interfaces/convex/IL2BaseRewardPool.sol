@@ -2,7 +2,6 @@
 pragma solidity ^0.8.19;
 
 interface IL2BaseRewardPool {
-
     struct EarnedData {
         address rewardToken;
         uint256 earnedAmount;

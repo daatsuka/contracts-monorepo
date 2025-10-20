@@ -82,10 +82,7 @@ abstract contract Recipient {
     }
 
     /// @notice Withdraw ETH or ERC20 tokens from the contract.
-    function withdraw(address[] calldata _tokens, uint256[] calldata _amount, address _recipient)
-        external
-        onlyAllowed
-    {
+    function withdraw(address[] calldata _tokens, uint256[] calldata _amount, address _recipient) external onlyAllowed {
         if (_tokens.length != _amount.length) revert WRONG_LENGTH();
 
         for (uint256 i = 0; i < _tokens.length; i++) {

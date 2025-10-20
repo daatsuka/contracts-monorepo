@@ -6,8 +6,9 @@ import {SYASDPENDLE} from "src/integrations/pendle/SYASDPENDLE.sol";
 import {PendleLocker} from "@address-book/src/PendleEthereum.sol";
 import {SYASDPENDLEAdapter} from "src/integrations/pendle/SYASDPENDLEAdapter.sol";
 import {SYASDPENDLETest} from "test/fork/pendle/SYASDPENDLE.t.sol";
-import {PendleERC4626WithAdapterSY} from
-    "@pendle/v2-sy/StandardizedYield/implementations/Adapter/extensions/PendleERC4626WithAdapterSY.sol";
+import {
+    PendleERC4626WithAdapterSY
+} from "@pendle/v2-sy/StandardizedYield/implementations/Adapter/extensions/PendleERC4626WithAdapterSY.sol";
 
 interface IProxyAdmin {
     function owner() external view returns (address);

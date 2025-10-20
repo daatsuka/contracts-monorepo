@@ -296,11 +296,7 @@ contract RewardVault__depositRewards is RewardVaultBaseTest {
 
         // generate plausible fake reward data for a vault
         RewardVault.RewardData memory rewardData = RewardVault.RewardData({
-            rewardsDistributor: distributor,
-            lastUpdateTime: 1,
-            periodFinish: 1,
-            rewardRate: 1,
-            rewardPerTokenStored: 1
+            rewardsDistributor: distributor, lastUpdateTime: 1, periodFinish: 1, rewardRate: 1, rewardPerTokenStored: 1
         });
         rewardVaultHarness._cheat_override_reward_data(token, rewardData);
 

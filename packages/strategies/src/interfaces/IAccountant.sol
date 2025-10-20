@@ -28,8 +28,7 @@ interface IAccountant {
 
     function claim(address[] calldata _gauges, bytes[] calldata harvestData) external;
     function claim(address[] calldata _gauges, bytes[] calldata harvestData, address receiver) external;
-    function claim(address[] calldata _gauges, address account, bytes[] calldata harvestData, address receiver)
-        external;
+    function claim(address[] calldata _gauges, address account, bytes[] calldata harvestData, address receiver) external;
 
     function claimProtocolFees() external;
     function harvest(address[] calldata _gauges, bytes[] calldata _harvestData, address _receiver) external;

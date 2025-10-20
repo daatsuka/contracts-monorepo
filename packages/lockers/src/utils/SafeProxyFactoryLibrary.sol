@@ -42,17 +42,18 @@ library SafeProxyFactoryLibrary {
     }
 
     function safeEnableModule(address locker, address module, bytes memory signature) internal {
-        ISafeLocker(locker).execTransaction(
-            locker,
-            0,
-            abi.encodeWithSelector(ISafe.enableModule.selector, module),
-            Enum.Operation.Call,
-            0,
-            0,
-            0,
-            address(0),
-            payable(0),
-            signature
-        );
+        ISafeLocker(locker)
+            .execTransaction(
+                locker,
+                0,
+                abi.encodeWithSelector(ISafe.enableModule.selector, module),
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(0),
+                signature
+            );
     }
 }

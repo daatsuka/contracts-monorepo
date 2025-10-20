@@ -49,8 +49,8 @@ contract SpectraGaugeVoterTest is BaseTest {
             ISpectraVoter(spectraVoter.VOTER()).usedWeights(spectraVoter.VE_SPECTRA(), spectraVoter.TOKEN_ID());
         uint256 totalWeightUsed;
         for (uint256 i; i < nbGauges; i++) {
-            totalWeightUsed +=
-                ISpectraVoter(spectraVoter.VOTER()).votes(spectraVoter.VE_SPECTRA(), spectraVoter.TOKEN_ID(), pools[i]);
+            totalWeightUsed += ISpectraVoter(spectraVoter.VOTER())
+                .votes(spectraVoter.VE_SPECTRA(), spectraVoter.TOKEN_ID(), pools[i]);
         }
 
         assertTrue(totalWeightUsed == usedWeights);
@@ -63,17 +63,18 @@ contract SpectraGaugeVoterTest is BaseTest {
     /// @notice Enable a module in the Gateway.
     function _enableModule(address _locker, address _module) internal {
         vm.prank(DAO.GOVERNANCE);
-        ISafeLocker(_locker).execTransaction(
-            _locker,
-            0,
-            abi.encodeWithSelector(ISafe.enableModule.selector, _module),
-            Enum.Operation.Call,
-            0,
-            0,
-            0,
-            address(0),
-            payable(0),
-            abi.encodePacked(uint256(uint160(DAO.GOVERNANCE)), uint8(0), uint256(1))
-        );
+        ISafeLocker(_locker)
+            .execTransaction(
+                _locker,
+                0,
+                abi.encodeWithSelector(ISafe.enableModule.selector, _module),
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(0),
+                abi.encodePacked(uint256(uint160(DAO.GOVERNANCE)), uint8(0), uint256(1))
+            );
     }
 }

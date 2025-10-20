@@ -99,10 +99,12 @@ library Create3 {
     /// Furthermore, we strongly recommend implementing a permissioned deploy protection by setting
     /// the first 20 bytes equal to `msg.sender` in the `salt` to prevent maliciously intended frontrun
     /// proxy deployments on other chains.
-    function deployCreate3AndInit(bytes32 salt, bytes memory initCode, bytes memory data, ICreateX.Values memory values)
-        internal
-        returns (address newContract)
-    {
+    function deployCreate3AndInit(
+        bytes32 salt,
+        bytes memory initCode,
+        bytes memory data,
+        ICreateX.Values memory values
+    ) internal returns (address newContract) {
         newContract = CREATEX_FACTORY.deployCreate3AndInit(salt, initCode, data, values);
     }
 

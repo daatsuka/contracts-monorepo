@@ -76,9 +76,7 @@ abstract contract CurveL2Integration is BaseIntegrationTest {
         /// 2. Deploy the Curve Strategy contract.
         strategy = address(
             new CurveStrategyL2({
-                _registry: address(protocolController),
-                _locker: config.base.locker,
-                _gateway: address(gateway)
+                _registry: address(protocolController), _locker: config.base.locker, _gateway: address(gateway)
             })
         );
 

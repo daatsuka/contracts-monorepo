@@ -98,12 +98,13 @@ contract ProtocolContext {
         } else {
             // Mainnet pattern: Gateway instructs locker (which holds funds) to execute
             // The locker contract has the necessary approvals and balances
-            success = IModuleManager(GATEWAY).execTransactionFromModule(
-                LOCKER,
-                0,
-                abi.encodeWithSignature("execute(address,uint256,bytes)", target, 0, data),
-                IModuleManager.Operation.Call
-            );
+            success = IModuleManager(GATEWAY)
+                .execTransactionFromModule(
+                    LOCKER,
+                    0,
+                    abi.encodeWithSignature("execute(address,uint256,bytes)", target, 0, data),
+                    IModuleManager.Operation.Call
+                );
         }
     }
 
@@ -120,18 +121,18 @@ contract ProtocolContext {
     {
         if (LOCKER == GATEWAY) {
             // L2 pattern: Gateway holds funds and executes directly
-            (success, returnData) = IModuleManager(GATEWAY).execTransactionFromModuleReturnData(
-                target, 0, data, IModuleManager.Operation.Call
-            );
+            (success, returnData) = IModuleManager(GATEWAY)
+                .execTransactionFromModuleReturnData(target, 0, data, IModuleManager.Operation.Call);
         } else {
             // Mainnet pattern: Gateway instructs locker (which holds funds) to execute
             // The locker contract has the necessary approvals and balances
-            (success, returnData) = IModuleManager(GATEWAY).execTransactionFromModuleReturnData(
-                LOCKER,
-                0,
-                abi.encodeWithSignature("execute(address,uint256,bytes)", target, 0, data),
-                IModuleManager.Operation.Call
-            );
+            (success, returnData) = IModuleManager(GATEWAY)
+                .execTransactionFromModuleReturnData(
+                    LOCKER,
+                    0,
+                    abi.encodeWithSignature("execute(address,uint256,bytes)", target, 0, data),
+                    IModuleManager.Operation.Call
+                );
         }
     }
 }

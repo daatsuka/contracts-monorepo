@@ -13,9 +13,9 @@ contract Deploy is DeployAccumulator {
     }
 
     function _deployAccumulator() internal override returns (address payable) {
-        return payable(
-            new PendleAccumulator(address(PendleLocker.GAUGE), PendleLocker.LOCKER, msg.sender, PendleLocker.LOCKER)
-        );
+        return payable(new PendleAccumulator(
+                address(PendleLocker.GAUGE), PendleLocker.LOCKER, msg.sender, PendleLocker.LOCKER
+            ));
     }
 
     function _afterDeploy() internal virtual override {

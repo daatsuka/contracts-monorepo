@@ -52,11 +52,7 @@ contract Deploy is Base {
         vm.startBroadcast();
 
         _run({
-            _deployer: msg.sender,
-            _rewardToken: CRV,
-            _locker: LOCKER,
-            _protocolId: PROTOCOL_ID,
-            _harvested: HARVESTED
+            _deployer: msg.sender, _rewardToken: CRV, _locker: LOCKER, _protocolId: PROTOCOL_ID, _harvested: HARVESTED
         });
 
         /// 1. Deploy the Curve Strategy contract.

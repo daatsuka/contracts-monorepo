@@ -266,7 +266,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
     /// @param amount Amount of wrapped tokens put in collateral to withdraw
     /// @custom:reverts NotAuthorizedToWithdrawCollateral if this contract is not authorized to withdraw
     ///                 from the lending protocol on behalf of the caller
-    ///                 The caller must call `setAuthorization` on the lending protocol to authorize this 
+    ///                 The caller must call `setAuthorization` on the lending protocol to authorize this
     ///                 contract to withdraw on behalf of the caller
     function withdrawCollateral(uint256 amount) external virtual {
         // Withdraw the collateral from the lending protocol for the caller
@@ -606,14 +606,14 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGua
     function decimals() public view override(IERC20Metadata, ERC20) returns (uint8) {
         return REWARD_VAULT.decimals();
     }
-    
+
     ///////////////////////////////////////////////////////////////
     // --- VIRTUAL FUNCTIONS
     ///////////////////////////////////////////////////////////////
 
-    function _supplyLendingProtocol(address account, uint256 amount) virtual internal {}
-    function _withdrawLendingProtocol(address account, uint256 amount) virtual internal {}
-    function _getWorkingBalance(address account) virtual internal view returns (uint256) {}
+    function _supplyLendingProtocol(address account, uint256 amount) internal virtual {}
+    function _withdrawLendingProtocol(address account, uint256 amount) internal virtual {}
+    function _getWorkingBalance(address account) internal view virtual returns (uint256) {}
     function name() public view virtual override(IERC20Metadata, ERC20) onlyInitialized returns (string memory) {}
     function symbol() public view virtual override(IERC20Metadata, ERC20) onlyInitialized returns (string memory) {}
 }

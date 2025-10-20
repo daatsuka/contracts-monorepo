@@ -79,7 +79,16 @@ contract PendleStrategy is Strategy {
     /// @notice Deposit hook. Intentionally empty
     /// @dev    Holding the LP token inside the Locker is sufficient for it to start accruing rewards
     ///         because the token itself is a Gauge share. No on-chain interaction is necessary here.
-    function _deposit(address, /* asset */ address, /* gauge */ uint256 /* amount */ ) internal override {}
+    function _deposit(
+        address,
+        /* asset */
+        address,
+        /* gauge */
+        uint256 /* amount */
+    )
+        internal
+        override
+    {}
 
     /// @notice Sends LP tokens from Locker to receiver
     /// @param asset     The LP token address

@@ -13,9 +13,10 @@ contract Deploy is DeployAccumulator {
     }
 
     function _deployAccumulator() internal override returns (address payable) {
-        return payable(
-            new YearnAccumulator(address(YearnLocker.GAUGE), YearnLocker.LOCKER, msg.sender, YearnLocker.LOCKER)
-        );
+        return
+            payable(new YearnAccumulator(
+                    address(YearnLocker.GAUGE), YearnLocker.LOCKER, msg.sender, YearnLocker.LOCKER
+                ));
     }
 
     function _afterDeploy() internal virtual override {}

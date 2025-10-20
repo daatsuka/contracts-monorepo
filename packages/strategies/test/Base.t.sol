@@ -67,14 +67,12 @@ abstract contract BaseTest is Test {
         vm.assume(bytes10(bytes(vm.getLabel(fuzzedAddress))) == bytes10(bytes("unlabeled:")));
     }
 
-
     /// @notice Utility function to ensure a fuzzed address is not the zero address, not a precompile, and not already labeled
     function _assumeFreshValidAddress(address fuzzedAddress) internal view {
         vm.assume(fuzzedAddress != address(0));
         assumeNotPrecompile(fuzzedAddress);
         _assumeUnlabeledAddress(fuzzedAddress);
     }
-
 
     /// @notice Helper to deploy code to a specific address (for harness contracts)
     function _deployHarnessCode(string memory artifactPath, bytes memory constructorArgs, address target) internal {
