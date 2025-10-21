@@ -3,12 +3,12 @@ pragma solidity 0.8.28;
 
 import {IChainlinkFeed} from "src/interfaces/IChainlinkFeed.sol";
 
-/// @title CurveOracleChainlinkAdapter
+/// @title CurvePriceFeedChainlinkAdapter
 /// @notice Wraps a Curve oracle so it can be consumed through the Chainlink price feed interface.
 /// @author Stake DAO
 /// @custom:github @stake-dao
 /// @custom:contact contact@stakedao.org
-contract CurveOracleChainlinkAdapter is IChainlinkFeed {
+contract CurvePriceFeedChainlinkAdapter is IChainlinkFeed {
     /// @notice Immutable reference to the underlying Curve oracle.
     ICurveOracle internal immutable CURVE_ORACLE;
 
