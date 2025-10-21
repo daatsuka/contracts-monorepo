@@ -107,7 +107,8 @@ contract CurveLendingMarketFactory is Ownable2Step {
         require(oracleType != OracleType.UNKNOWN, InvalidOracleType());
 
         // 2. Deploy the oracle
-        IOracle oracle = _deployOracle(curvePool, oracleType, oracleParams);
+        uint256 oracleBaseExponent = lendingFactory.oracleExpectedBaseExponent();
+        IOracle oracle = _deployOracle(curvePool, oracleType, oracleParams, oracleBaseExponent);
 
         // 3. Create the lending market
         data = _createLendingMarket(collateral, oracle, oracleParams.loanAsset, lendingFactory, marketParams);
@@ -123,10 +124,12 @@ contract CurveLendingMarketFactory is Ownable2Step {
     // --- INTERNAL FUNCTIONS
     ///////////////////////////////////////////////////////////////
 
-    function _deployOracle(address curvePool, OracleType oracleType, OracleParams calldata oracleParams)
-        internal
-        returns (IOracle oracle)
-    {
+    function _deployOracle(
+        address curvePool,
+        OracleType oracleType,
+        OracleParams calldata oracleParams,
+        uint256 oracleBaseExponent
+    ) internal returns (IOracle oracle) {
         if (oracleType == OracleType.CRYPTOSWAP) {
             oracle = new CurveCryptoswapOracle(
                 curvePool,
@@ -134,7 +137,8 @@ contract CurveLendingMarketFactory is Ownable2Step {
                 oracleParams.loanAssetFeed,
                 oracleParams.loanAssetFeedHeartbeat,
                 oracleParams.priceFeeds,
-                oracleParams.priceFeedsHeartbeats
+                oracleParams.priceFeedsHeartbeats,
+                oracleBaseExponent
             );
         } else if (oracleType == OracleType.STABLESWAP) {
             oracle = new CurveStableswapOracle(
@@ -143,7 +147,8 @@ contract CurveLendingMarketFactory is Ownable2Step {
                 oracleParams.loanAssetFeed,
                 oracleParams.loanAssetFeedHeartbeat,
                 oracleParams.priceFeeds,
-                oracleParams.priceFeedsHeartbeats
+                oracleParams.priceFeedsHeartbeats,
+                oracleBaseExponent
             );
         } else {
             revert InvalidOracleType();

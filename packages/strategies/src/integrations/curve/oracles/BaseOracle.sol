@@ -32,21 +32,11 @@ abstract contract BaseOracle is IOracle {
     // by `ORACLE_BASE_EXPONENT` and adjusted for the difference in token decimals between
     // the loan asset (debt unit) and the collateral asset (wrapped Curve LP token).
     //
-    // The scale factor calculation follows Morpho's official Chainlink oracle approach:
-    // SCALE_FACTOR = 1e(36 + loanDecimals + loanFeedDecimals - collateralDecimals - sum(token0FeedDecimals))
-    //
-    // This matches Morpho's formula: 1e(36 + dQ1 + fpQ1 + fpQ2 - dB1 - fpB1 - fpB2)
-    // Where in our case:
-    // - dQ1 = loan asset decimals
-    // - fpQ1 = loan asset feed decimals (only one quote feed)
-    // - fpQ2 = 0 (no second quote feed)
-    // - dB1 = collateral token decimals
-    // - fpB1, fpB2, etc. = token0ToUsdFeeds decimals (base feeds)
-    //
-    // This ensures proper precision handling and matches Morpho's expected format exactly.
+    // The scale factor calculation follows this exact approach:
+    // SCALE_FACTOR = 1e(baseExponent + loanDecimals + loanFeedDecimals - collateralDecimals - sum(token0FeedDecimals))
     // ---------------------------------------------------------------------
     uint256 public immutable SCALE_FACTOR;
-    uint256 public constant ORACLE_BASE_EXPONENT = 36;
+    uint256 public immutable ORACLE_BASE_EXPONENT;
 
     // Feeds that turn token0 into USD (ordered hops).
     IChainlinkFeed[] public token0ToUsdFeeds;
@@ -73,6 +63,7 @@ abstract contract BaseOracle is IOracle {
     /// @param _loanAssetFeedHeartbeat Max seconds between two updates of the loan asset feed.
     /// @param _token0ToUsdFeeds Ordered feeds to convert token0 to USD.
     /// @param _token0ToUsdHeartbeats Max seconds between two updates of each feed.
+    /// @param _baseExponent Base exponent used to scale the price. Protocol specific.
     /// @custom:reverts ZeroAddress if `_curvePool`, `_loanAsset` is the zero address.
     /// @custom:reverts ZeroUint256 if `_loanAssetFeedHeartbeat` is zero.
     /// @custom:reverts ArrayLengthMismatch if `_token0ToUsdFeeds` and `_token0ToUsdHeartbeats` have different lengths.
@@ -84,7 +75,8 @@ abstract contract BaseOracle is IOracle {
         address _loanAssetFeed,
         uint256 _loanAssetFeedHeartbeat,
         address[] memory _token0ToUsdFeeds,
-        uint256[] memory _token0ToUsdHeartbeats
+        uint256[] memory _token0ToUsdHeartbeats,
+        uint256 _baseExponent
     ) {
         require(_curvePool != address(0), ZeroAddress());
         require(_loanAsset != address(0), ZeroAddress());
@@ -111,8 +103,8 @@ abstract contract BaseOracle is IOracle {
         uint256 loanDecimals = IERC20Metadata(_loanAsset).decimals();
         require(loanDecimals > 0, InvalidDecimals());
 
-        // Scale factor calculation following Morpho's exact approach:
-        // Morpho's formula: SCALE_FACTOR = 1e(36 + dQ1 + fpQ1 + fpQ2 - dB1 - fpB1 - fpB2)
+        // Scale factor calculation following this exact approach:
+        // SCALE_FACTOR = 1e(baseExponent + dQ1 + fpQ1 + fpQ2 - dB1 - fpB1 - fpB2)
         //
         // In our case:
         // - dQ1 = loan asset decimals
@@ -121,9 +113,10 @@ abstract contract BaseOracle is IOracle {
         // - dB1 = collateral token decimals (always 18 for Curve LP tokens)
         // - fpB1, fpB2, etc. = token0ToUsdFeeds decimals (base feeds)
         //
-        // SCALE_FACTOR = 1e(36 + loanDecimals + loanFeedDecimals - collateralDecimals)
+        // SCALE_FACTOR = 1e(baseExponent + loanDecimals + loanFeedDecimals - collateralDecimals)
         uint256 collateralDecimals = 18;
-        SCALE_FACTOR = 10 ** (ORACLE_BASE_EXPONENT + loanDecimals + LOAN_ASSET_FEED_DECIMALS - collateralDecimals);
+        ORACLE_BASE_EXPONENT = _baseExponent;
+        SCALE_FACTOR = 10 ** (_baseExponent + loanDecimals + LOAN_ASSET_FEED_DECIMALS - collateralDecimals);
 
         // Set the conversion feeds required to denominate token0 in loan asset (hop-by-hop) if needed
         for (uint256 i; i < _token0ToUsdFeeds.length; i++) {

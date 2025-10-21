@@ -115,10 +115,17 @@ contract CurveStableswapOracle is BaseOracle {
         address _loanAssetFeed,
         uint256 _loanAssetFeedHeartbeat,
         address[] memory _token0ToUsdFeeds,
-        uint256[] memory _token0ToUsdHeartbeats
+        uint256[] memory _token0ToUsdHeartbeats,
+        uint256 _baseExponent
     )
         BaseOracle(
-            _curvePool, _loanAsset, _loanAssetFeed, _loanAssetFeedHeartbeat, _token0ToUsdFeeds, _token0ToUsdHeartbeats
+            _curvePool,
+            _loanAsset,
+            _loanAssetFeed,
+            _loanAssetFeedHeartbeat,
+            _token0ToUsdFeeds,
+            _token0ToUsdHeartbeats,
+            _baseExponent
         )
     {
         (N_COINS, NO_ARGUMENT) = _detectPoolConfiguration(_curvePool);

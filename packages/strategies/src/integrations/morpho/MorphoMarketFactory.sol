@@ -167,6 +167,12 @@ contract MorphoMarketFactory is ILendingFactory {
         return address(MORPHO_BLUE);
     }
 
+    /// @return _ The base exponent the oracle must use to scale the price.
+    ///           This value is protocol specific. In the case of Morpho Blue, it is 36.
+    function oracleExpectedBaseExponent() external view returns (uint256) {
+        return 36;
+    }
+
     /// @return version The version of the factory.
     function version() external pure returns (string memory) {
         return "1.0.0";
