@@ -2,6 +2,6 @@
 pragma solidity >=0.8.0;
 
 library YieldBasisProtocol {
-    address internal constant YB = 0x0bc529c00C6401aEF6D220BE8C6Ea1667F6Ad93e;
-    address internal constant VE_YB = 0x90c1f9220d90d3966FbeE24045EDd73E1d588aD5;
+    address internal constant YB = 0x01791F726B4103694969820be083196cC7c045fF;
+    address internal constant VE_YB = 0x8235c179E9e84688FBd8B12295EfC26834dAC211;
 }
