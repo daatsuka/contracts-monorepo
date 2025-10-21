@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {IRouterModule} from "src/interfaces/IRouterModule.sol";
+import {IFeeDistributor} from "@interfaces/curve/IFeeDistributor.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -145,7 +146,7 @@ contract RouterModuleSDToken is IRouterModule {
     }
 
     ////////////////////////////////////////////////////////////////
-    /// --- CLAIM REWARDS
+    /// --- CLAIM GAUGE REWARDS
     ///////////////////////////////////////////////////////////////
 
     /// @notice Claim rewards from the liquidity gauge
@@ -183,6 +184,16 @@ contract RouterModuleSDToken is IRouterModule {
             ILiquidityGauge(gauges[i]).claim_rewards_for(account, address(this));
         }
     }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- CLAIM veSDT REWARDS
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Claim rewards from the veSDTFeeDistributor
+    /// @param veSDTFeeDistributor Address of the veSDTFeeDistributor
+    function claimVeSDT(address veSDTFeeDistributor) external {
+        IFeeDistributor(veSDTFeeDistributor).claim(msg.sender);
+    }
 }
 
 interface IDepositor {
@@ -199,3 +210,4 @@ interface ILiquidityGauge {
     function admin() external view returns (address);
     function set_claimer(address) external;
 }
+

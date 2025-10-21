@@ -11,6 +11,7 @@ import {DeployRouter} from "script/router/01_DeployRouter.s.sol";
 import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";
 import {Permit2TestLibrary, ISignatureTransfer} from "@shared/test/permit2/Permit2TestLibrary.sol";
 import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
+import {IFeeDistributor} from "@interfaces/curve/IFeeDistributor.sol";
 
 contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
     Router internal router;
@@ -346,5 +347,34 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
             assertEq(IERC20(rewardToken).balanceOf(address(router)), balances[i][1]); // claimed user's rewards
             assertEq(IERC20(rewardToken).balanceOf(account), balances[i][0]); // claimed nothing
         }
+    }
+
+    function test_fork_claimVeSDT() external {
+        // random holder
+        address account = 0x188B6264a706a55E59eFDaEBe0aB99d7ADF773C7;
+        vm.label({account: account, newLabel: "holder"});
+
+        // veSDTFeeDistributor and its associated token
+        address veSDTFeeDistributor = 0x29f3dd38dB24d3935CF1bf841e6b2B461A3E5D92;
+        vm.label({account: veSDTFeeDistributor, newLabel: "veSDTFeeDistributor"});
+        address sdFRAX3CRV = IFeeDistributor(veSDTFeeDistributor).token();
+        vm.label({account: sdFRAX3CRV, newLabel: "sdFRAX3CRV"});
+
+        uint256 initialBalance = IERC20(sdFRAX3CRV).balanceOf(account);
+
+        // Construct the data to call the claimFor router module
+        bytes memory dataModule = bytes.concat(
+            bytes1(RouterIdentifierMapping.SD_TOKEN),
+            abi.encodeWithSelector(bytes4(keccak256("claimVeSDT(address)")), veSDTFeeDistributor)
+        );
+        bytes[] memory calls = new bytes[](1);
+        calls[0] = dataModule;
+
+        // Test when the caller is the router owner
+        vm.startPrank(account);
+        router.execute(calls);
+        vm.stopPrank();
+
+        assertGt(IERC20(sdFRAX3CRV).balanceOf(account), initialBalance);
     }
 }
