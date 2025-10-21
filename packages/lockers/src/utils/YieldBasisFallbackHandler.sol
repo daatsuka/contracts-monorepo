@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 pragma solidity 0.8.28;
 
-import {console} from "forge-std/src/Test.sol";
-
 import "@safe-global/safe-smart-account/contracts/handler/CompatibilityFallbackHandler.sol";
 
 interface IYieldBasisReceiver {

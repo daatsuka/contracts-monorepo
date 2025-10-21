@@ -4,15 +4,18 @@ pragma solidity 0.8.28;
 import "solady/src/utils/SafeTransferLib.sol";
 import "src/DepositorBase.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
+import {SafeModule} from "src/utils/SafeModule.sol";
 import {IVeToken} from "src/interfaces/IVeToken.sol";
 import {ITokenMinter} from "src/interfaces/ITokenMinter.sol";
-import {SafeModule} from "src/utils/SafeModule.sol";
+
+import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 
 /// @title YieldBasisDepositor
 /// @notice Contract that accepts tokens and locks them in the Yield Basis Voting Escrow via a Safe module
 /// @author StakeDAO
 /// @custom:contact contact@stakedao.org
 contract YieldBasisDepositor is DepositorBase, SafeModule {
+
     ///////////////////////////////////////////////////////////////
     /// --- IMMUTABLES
     ///////////////////////////////////////////////////////////////
@@ -102,21 +105,12 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
     /// @notice Locks (or relocks) the tokens held by the locker in the voting escrow
     /// @dev Uses Safe module execution to call the Yield Basis voting escrow contract
     function _lockToken(uint256 _amount) internal override {
-        if (_lockedAmount(locker) == 0) revert LockNotInitialized();
-
-        if (IVeToken(VE_YB).locked__end(locker) != type(uint256).max) revert LockerNotInfinite();
-
         uint256 _lockable = _getLockableAmount(_amount);
         if (_lockable != 0) {
             _execute_increaseAmount(_lockable);
         }
 
         _syncLockerAmount();
-    }
-
-    /// @notice Expose the locking logic so keepers can push buffered tokens to the ve contract.
-    function lockToken() external onlyActive {
-        _lockToken(0);
     }
 
     /// @notice Callback used by the Safe fallback handler when the locker receives a veNFT.
@@ -168,7 +162,7 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
     function _lockedAmount(address account) internal view returns (uint256) {
         IVeToken.LockedBalance memory lockInfo = IVeToken(VE_YB).locked(account);
         if (lockInfo.amount <= 0) return 0;
-        return uint256(uint128(lockInfo.amount));
+        return SafeCast.toUint256(lockInfo.amount);
     }
 
     function _getLockableAmount(uint256 addedAmount) internal returns (uint256 _lockable) {
