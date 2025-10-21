@@ -27,8 +27,31 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
     /// @notice Amount of tokens sitting in the Safe but not yet locked due to ve rounding.
     uint256 public lockBuffer;
 
+    /// @notice Snapshot of the locker's ve balance used to compute incremental gains.
+    uint256 public lastSyncedLockAmount;
+
+    /// @notice Throws when the caller is not the locker.
+    error NotLocker();
+
+    /// @notice Throws when the provided token identifier does not match the sender address.
+    error InvalidTokenId();
+
+    /// @notice Throws when attempting to create the lock more than once.
+    error LockAlreadyInitialized();
+
+    /// @notice Throws when attempting to operate before the locker position exists.
+    error LockNotInitialized();
+
     /// @notice Throws when there is no lockable amount available for a `createLock` call.
     error InsufficientLockableAmount();
+
+    /// @notice Throws when the locker is expected to be in infinite mode but is not.
+    error LockerNotInfinite();
+
+    /// @notice Throws when amounts observed during a transfer do not match expectations.
+    error AmountMismatch();
+
+    event VePositionReceived(address indexed from, uint256 amount);
 
     ////////////////////////////////////////////////////////////////
     /// --- CONSTRUCTOR
@@ -51,6 +74,7 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
     /// @notice Creates the initial lock by calling the ve contract through the Safe module
     function createLock(uint256 _amount) external override onlyActive {
         if (_amount == 0) revert AMOUNT_ZERO();
+        if (_lockedAmount(locker) != 0) revert LockAlreadyInitialized();
 
         SafeTransferLib.safeTransferFrom(token, msg.sender, locker, _amount);
 
@@ -62,26 +86,51 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
         _execute_approveToken(type(uint256).max);
         _execute_createLock(_lockable, _unlockTime);
 
+        _execute_infiniteLockToggle();
+
+        _syncLockerAmount();
+
         ITokenMinter(minter).mint(msg.sender, _amount);
     }
 
     /// @notice Locks (or relocks) the tokens held by the locker in the voting escrow
     /// @dev Uses Safe module execution to call the Yield Basis voting escrow contract
     function _lockToken(uint256 _amount) internal override {
+        if (_lockedAmount(locker) == 0) revert LockNotInitialized();
+
+        if (IVeToken(VE_YB).locked__end(locker) != type(uint256).max) revert LockerNotInfinite();
+
         uint256 _lockable = _getLockableAmount(_amount);
-        if (_lockable == 0) return;
-
-        _execute_increaseAmount(_lockable);
-
-        uint256 _unlockTime = _roundedUnlockTime(block.timestamp + MAX_LOCK_DURATION);
-        if (_unlockTime > IVeToken(VE_YB).locked__end(locker)) {
-            _execute_increaseUnlockTime(_unlockTime);
+        if (_lockable != 0) {
+            _execute_increaseAmount(_lockable);
         }
+
+        _syncLockerAmount();
     }
 
-    /// @notice Expose the locking logic so keepers can extend the unlock time when needed
+    /// @notice Expose the locking logic so keepers can push buffered tokens to the ve contract.
     function lockToken() external onlyActive {
         _lockToken(0);
+    }
+
+    /// @notice Callback used by the Safe fallback handler when the locker receives a veNFT.
+    /// @param owner The address that previously owned the veNFT.
+    /// @param tokenId The veNFT identifier (equal to the owner's address cast to uint256).
+    function onYieldBasisVeReceived(address owner, uint256 tokenId) external {
+        if (msg.sender != locker) revert NotLocker();
+        if (owner == address(0)) revert ADDRESS_ZERO();
+        if (tokenId != uint256(uint160(owner))) revert InvalidTokenId();
+
+        uint256 previous = lastSyncedLockAmount;
+        uint256 current = _lockedAmount(locker);
+        if (current <= previous) revert AmountMismatch();
+
+        lastSyncedLockAmount = current;
+
+        uint256 gained = current - previous;
+        ITokenMinter(minter).mint(owner, gained);
+
+        emit VePositionReceived(owner, gained);
     }
 
     /// @notice Creates the lock in the Yield Basis voting escrow
@@ -103,10 +152,21 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
         _executeTransaction(VE_YB, abi.encodeWithSelector(IVeToken.increase_amount.selector, amount));
     }
 
-    /// @notice Extends the lock duration for the Safe wallet
-    /// @param unlockTime The new unlock timestamp
-    function _execute_increaseUnlockTime(uint256 unlockTime) internal virtual {
-        _executeTransaction(VE_YB, abi.encodeWithSelector(IVeToken.increase_unlock_time.selector, unlockTime));
+    /// @notice Toggle the locker lock between finite and infinite mode.
+    function _execute_infiniteLockToggle() internal virtual {
+        _executeTransaction(VE_YB, abi.encodeWithSelector(IVeToken.infinite_lock_toggle.selector));
+    }
+
+    /// @notice Refresh the cached locker amount from the voting escrow.
+    function _syncLockerAmount() internal {
+        lastSyncedLockAmount = _lockedAmount(locker);
+    }
+
+    /// @notice Fetch the current locked amount for an account.
+    function _lockedAmount(address account) internal view returns (uint256) {
+        IVeToken.LockedBalance memory lockInfo = IVeToken(VE_YB).locked(account);
+        if (lockInfo.amount <= 0) return 0;
+        return uint256(uint128(lockInfo.amount));
     }
 
     function _getLockableAmount(uint256 addedAmount) internal returns (uint256 _lockable) {
@@ -133,7 +193,7 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
     ///////////////////////////////////////////////////////////////
 
     function version() external pure virtual override returns (string memory) {
-        return "1.0.0";
+        return "1.1.0";
     }
 
     function name() external view virtual override returns (string memory) {

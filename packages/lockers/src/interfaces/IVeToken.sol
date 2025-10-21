@@ -19,5 +19,7 @@ interface IVeToken {
 
     function balanceOf(address) external view returns (uint256);
 
-    function locked(address) external returns (LockedBalance memory);
+    function locked(address) external view returns (LockedBalance memory);
+
+    function infinite_lock_toggle() external;
 }
