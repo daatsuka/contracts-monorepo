@@ -3,6 +3,7 @@ pragma solidity 0.8.28;
 
 import {IRouterModule} from "src/interfaces/IRouterModule.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Permit2} from "@shared/src/permit2/Permit2.sol";
 
@@ -13,6 +14,9 @@ contract RouterModuleSDToken is IRouterModule {
 
     string public constant name = type(RouterModuleSDToken).name;
     string public constant version = "1.0.0";
+
+    /// @notice Thrown when the caller is not the router owner
+    error NotAuthorized();
 
     ////////////////////////////////////////////////////////////////
     /// --- DEPOSIT (token -> sdToken)
@@ -142,6 +146,17 @@ contract RouterModuleSDToken is IRouterModule {
     function claim(address gauge) public {
         ILiquidityGauge(gauge).claim_rewards(msg.sender);
     }
+
+    /// @notice Claim account's reward tokens to the router for composition
+    /// @param gauge Address of the liquidity gauge
+    /// @param account Address to claim for
+    /// @dev This function is expected to be chain with another module's function in order to
+    ///      put the claimed rewards on work
+    /// @custom:throws NotAuthorized if the caller is not the admin of the liquidity gauge
+    function claimFor(address gauge, address account) external {
+        require(Ownable(address(this)).owner() == msg.sender, NotAuthorized());
+        ILiquidityGauge(gauge).claim_rewards_for(account, address(this));
+    }
 }
 
 interface IDepositor {
@@ -154,4 +169,7 @@ interface ILiquidityGauge {
     function deposit(uint256 amount, address receiver) external;
     function withdraw(uint256 amount) external;
     function claim_rewards(address user) external;
+    function claim_rewards_for(address user, address recipient) external;
+    function admin() external view returns (address);
+    function set_claimer(address) external;
 }

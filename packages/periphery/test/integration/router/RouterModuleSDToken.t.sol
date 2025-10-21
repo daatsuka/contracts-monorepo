@@ -297,4 +297,54 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
             assertEq(IERC20(rewardToken).balanceOf(account), initialBalances[i] + rewardAmounts[i]);
         }
     }
+
+    function test_fork_claimFor() external {
+        // random holder
+        address account = 0xb0e83C2D71A991017e0116d58c5765Abc57384af;
+        vm.label({account: account, newLabel: "holder"});
+
+        // sdCRV-gauge token
+        address token = CurveLocker.GAUGE;
+        vm.label({account: token, newLabel: "sdCRV-gauge"});
+
+        // Set the router as the Gauge claimer
+        address gaugeAdmin = ILiquidityGauge(CurveLocker.GAUGE).admin();
+        vm.prank(gaugeAdmin);
+        ILiquidityGauge(CurveLocker.GAUGE).set_claimer(address(router));
+
+        uint256 rewardCount = ILiquidityGauge(CurveLocker.GAUGE).reward_count();
+        assertGt(rewardCount, 0);
+
+        // Get the initial balances and the claimable rewards of the user
+        uint256[][] memory balances = new uint256[][](rewardCount);
+        for (uint256 i; i < rewardCount; i++) {
+            address rewardToken = ILiquidityGauge(CurveLocker.GAUGE).reward_tokens(i);
+            balances[i] = new uint256[](2);
+            balances[i][0] = IERC20(rewardToken).balanceOf(account); // initial user balance
+            balances[i][1] = ILiquidityGauge(CurveLocker.GAUGE).claimable_reward(account, rewardToken); // claimable user rewards
+        }
+
+        // Construct the data to call the claimFor router module
+        bytes memory dataModule = bytes.concat(
+            bytes1(RouterIdentifierMapping.SD_TOKEN),
+            abi.encodeWithSelector(bytes4(keccak256("claimFor(address,address)")), CurveLocker.GAUGE, account)
+        );
+        bytes[] memory calls = new bytes[](1);
+        calls[0] = dataModule;
+
+        // Test when the caller is not the router owner
+        vm.expectRevert(RouterModuleSDToken.NotAuthorized.selector);
+        router.execute(calls);
+
+        // Test when the caller is the router owner
+        vm.startPrank(router.owner());
+        router.execute(calls);
+        vm.stopPrank();
+
+        for (uint256 i; i < rewardCount; i++) {
+            address rewardToken = ILiquidityGauge(CurveLocker.GAUGE).reward_tokens(i);
+            assertEq(IERC20(rewardToken).balanceOf(address(router)), balances[i][1]); // claimed user's rewards
+            assertEq(IERC20(rewardToken).balanceOf(account), balances[i][0]); // claimed nothing
+        }
+    }
 }
