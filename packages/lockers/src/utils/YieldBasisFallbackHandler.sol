@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 pragma solidity 0.8.28;
 
+import {console} from "forge-std/src/Test.sol";
+
 import "@safe-global/safe-smart-account/contracts/handler/CompatibilityFallbackHandler.sol";
 
 interface IYieldBasisReceiver {
-    function onYieldBasisVeReceived(address from, uint256 tokenId) external;
+    function onYieldBasisVeReceived(address from) external;
 }
 
 /// @title YieldBasisFallbackHandler
@@ -13,40 +15,38 @@ contract YieldBasisFallbackHandler is CompatibilityFallbackHandler {
     /// @notice Thrown when the depositor callback reverts.
     error DepositorCallFailed(bytes revertData);
 
+    /// @notice Thrown when a zero address is provided.
+    error ZeroAddress();
+
+    /// @notice Thrown when the caller is not the Safe.
+    error NotSafe();
+
+    /// @notice Address of the Safe contract.
+    address public immutable SAFE;
+
     /// @notice Address of the depositor that should be called on veNFT receptions.
     address public immutable DEPOSITOR;
 
     /// @notice Address of the Yield Basis voting escrow contract.
     address public immutable VE_TOKEN;
 
-    constructor(address depositor, address veToken) {
-        if (depositor == address(0) || veToken == address(0)) {
-            revert("YieldBasisFallbackHandler: zero address");
-        }
+    constructor(address depositor, address veToken, address safe) {
+        require(depositor != address(0) && veToken != address(0), ZeroAddress());
+
         DEPOSITOR = depositor;
         VE_TOKEN = veToken;
+        SAFE = safe;
     }
 
     /// @inheritdoc ERC721TokenReceiver
-    function onERC721Received(address, address from, uint256 tokenId, bytes calldata)
+    function onERC721Received(address, address from, uint, bytes calldata)
         external
         override
         returns (bytes4)
     {
-        if (msg.sender == VE_TOKEN) {
-            bytes memory payload =
-                abi.encodeWithSelector(IYieldBasisReceiver.onYieldBasisVeReceived.selector, from, tokenId);
+        require(msg.sender == SAFE, NotSafe());
 
-            (bool success, bytes memory revertData) = DEPOSITOR.call(payload);
-            if (!success) {
-                if (revertData.length != 0) {
-                    assembly {
-                        revert(add(revertData, 0x20), mload(revertData))
-                    }
-                }
-                revert DepositorCallFailed(revertData);
-            }
-        }
+        IYieldBasisReceiver(DEPOSITOR).onYieldBasisVeReceived(from);
 
         return 0x150b7a02;
     }

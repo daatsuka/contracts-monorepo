@@ -15,6 +15,27 @@ library SafeLibrary {
     /// @notice Fallback handler address. Same address on all chains.
     address public constant FALLBACK_HANDLER = Common.SAFE_FALLBACK_HANDLER;
 
+    function deploySafeWithFallbackHandler(address[] memory _owners, address _fallbackHandler, uint256 _threshold, uint256 _saltNonce) public returns (Safe) {
+        bytes memory initializer = abi.encodeWithSelector(
+            Safe.setup.selector,
+            _owners, // Owners.
+            _threshold, // Threshold. How many owners to confirm a transaction.
+            address(0), // Optional Safe account if already deployed.
+            abi.encodePacked(), // Optional data.
+            _fallbackHandler, // Fallback handler.
+            address(0), // Optional payment token.
+            0, // Optional payment token amount.
+            address(0) // Optional payment receiver.
+        );
+
+        return Safe(
+            payable(SAFE_PROXY_FACTORY.createProxyWithNonce({
+                    _singleton: SAFE_SINGLETON, initializer: initializer, saltNonce: _saltNonce
+                }))
+        );
+    }
+
+
     function deploySafe(address[] memory _owners, uint256 _threshold, uint256 _saltNonce) public returns (Safe) {
         bytes memory initializer = abi.encodeWithSelector(
             Safe.setup.selector,

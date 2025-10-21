@@ -24,17 +24,18 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
     /// --- STATE
     ////////////////////////////////////////////////////////////////
 
+    /// @notice Address of the fallback handler contract.
+    address public fallbackHandler;
+
     /// @notice Amount of tokens sitting in the Safe but not yet locked due to ve rounding.
     uint256 public lockBuffer;
 
     /// @notice Snapshot of the locker's ve balance used to compute incremental gains.
     uint256 public lastSyncedLockAmount;
 
-    /// @notice Throws when the caller is not the locker.
-    error NotLocker();
 
-    /// @notice Throws when the provided token identifier does not match the sender address.
-    error InvalidTokenId();
+    /// @notice Throws when the caller is not the fallback handler.
+    error NotFallbackHandler();
 
     /// @notice Throws when attempting to create the lock more than once.
     error LockAlreadyInitialized();
@@ -52,6 +53,11 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
     error AmountMismatch();
 
     event VePositionReceived(address indexed from, uint256 amount);
+
+    modifier onlyFallbackHandler() {
+        require(msg.sender == fallbackHandler, NotFallbackHandler());
+        _;
+    }
 
     ////////////////////////////////////////////////////////////////
     /// --- CONSTRUCTOR
@@ -115,14 +121,10 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
 
     /// @notice Callback used by the Safe fallback handler when the locker receives a veNFT.
     /// @param owner The address that previously owned the veNFT.
-    /// @param tokenId The veNFT identifier (equal to the owner's address cast to uint256).
-    function onYieldBasisVeReceived(address owner, uint256 tokenId) external {
-        if (msg.sender != locker) revert NotLocker();
-        if (owner == address(0)) revert ADDRESS_ZERO();
-        if (tokenId != uint256(uint160(owner))) revert InvalidTokenId();
-
+    function onYieldBasisVeReceived(address owner) external onlyFallbackHandler {
         uint256 previous = lastSyncedLockAmount;
         uint256 current = _lockedAmount(locker);
+
         if (current <= previous) revert AmountMismatch();
 
         lastSyncedLockAmount = current;
@@ -198,5 +200,9 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
 
     function name() external view virtual override returns (string memory) {
         return type(YieldBasisDepositor).name;
+    }
+
+    function setFallbackHandler(address _fallbackHandler) external onlyGovernance {
+        fallbackHandler = _fallbackHandler;
     }
 }

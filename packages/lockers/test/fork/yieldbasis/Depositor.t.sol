@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
+import {CreateX} from "@shared/src/create/CreateX.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
+
 import {ISafe} from "src/interfaces/ISafe.sol";
 import {IVeToken} from "src/interfaces/IVeToken.sol";
 import {ISdToken} from "src/interfaces/ISdToken.sol";
 import {DepositorBase} from "src/DepositorBase.sol";
 import {YieldBasisDepositor} from "src/integrations/yieldbasis/Depositor.sol";
 import {sdToken as SdToken} from "src/SDToken.sol";
+import {YieldBasisFallbackHandler} from "src/utils/YieldBasisFallbackHandler.sol";
 import {BaseDepositorTest} from "test/fork/BaseDepositorTest.sol";
 import {SafeLibrary} from "test/common/SafeLibrary.sol";
 
@@ -19,6 +23,7 @@ contract YieldBasisDepositorForkTest is BaseDepositorTest {
 
     SdToken internal sdYB;
     ISafe internal safe;
+    YieldBasisFallbackHandler internal fallbackHandler;
 
     constructor() BaseDepositorTest(FORK_BLOCK, "mainnet", address(0), TOKEN, address(0), VE_YB, address(0)) {}
 
@@ -30,14 +35,24 @@ contract YieldBasisDepositorForkTest is BaseDepositorTest {
         // Create fork
         vm.createSelectFork(vm.rpcUrl(chain), blockNumber);
 
-        // Deploy Safe after fork is created
+        // Deploy Safe first
         address[] memory owners = new address[](1);
         owners[0] = address(this);
         safe = ISafe(address(SafeLibrary.deploySafe(owners, 1, 0)));
         locker = address(safe);
 
-        // Deploy DepositorBase Contract
+
+        // Deploy DepositorBase Contract first
         depositor = new YieldBasisDepositor(token, locker, sdToken, address(safe), VE_YB);
+
+        // Now create fallback handler with actual depositor address
+        fallbackHandler = new YieldBasisFallbackHandler(address(depositor), VE_YB, address(safe));
+
+        // Set the fallback handler on the Safe
+        vm.prank(address(safe));
+        safe.setFallbackHandler(address(fallbackHandler));
+
+        YieldBasisDepositor(address(depositor)).setFallbackHandler(address(fallbackHandler));
 
         address operator = ISdToken(sdToken).operator();
 
@@ -49,8 +64,20 @@ contract YieldBasisDepositorForkTest is BaseDepositorTest {
         vm.prank(address(safe));
         safe.enableModule(address(depositor));
 
+
         // Seed initial lock for YieldBasis (required for deposit functionality)
         _seedInitialLock();
+
+        vm.label(locker, "locker");
+        vm.label(VE_YB, "VE_YB");
+        vm.label(address(fallbackHandler), "fallbackHandler");
+        vm.label(address(depositor), "depositor");
+        vm.label(address(sdToken), "sdToken");
+        vm.label(address(token), "token");
+    }
+
+    function test_setup_handler() public {
+        assertEq(YieldBasisFallbackHandler(address(fallbackHandler)).DEPOSITOR(), address(depositor), "Depositor address mismatch");
     }
 
     // Test that verifies YieldBasis deposit behavior (tokens go to veToken, residue stays in locker)
@@ -132,31 +159,49 @@ contract YieldBasisDepositorForkTest is BaseDepositorTest {
         assertEq(IERC20(sdToken).balanceOf(user), depositAmount, "sdToken mint mismatch");
     }
 
-    function test_LockTokenExtendsUnlockTime() public {
+    function test_VeNFTTransferMintsSdTokenThroughFallback() public {
         _seedInitialLock();
 
-        // Get the initial unlock time before any deposits
-        uint256 initialEnd = IVeToken(VE_YB).locked(locker).end;
+        address user = makeAddr("veUser");
+        uint256 amount = 2_000 ether;
+        deal(token, user, amount);
 
-        uint256 newDeposit = MAXTIME;
-        deal(token, address(this), newDeposit);
-        IERC20(token).approve(address(depositor), newDeposit);
+        vm.prank(user);
+        IERC20(token).approve(VE_YB, amount);
 
-        skip(30 days);
-        depositor.deposit(newDeposit, address(this));
+        uint256 unlockTime = ((block.timestamp + MAXTIME) / 1 weeks) * 1 weeks;
 
-        // The deposit should have extended the unlock time
-        uint256 endAfterDeposit = IVeToken(VE_YB).locked(locker).end;
-        assertGt(endAfterDeposit, initialEnd, "Unlock time should increase after deposit");
+        vm.prank(user);
+        IVeToken(VE_YB).create_lock(amount, unlockTime);
 
-        // Now test that lockToken() can further extend the unlock time
-        uint256 endBeforeLockToken = endAfterDeposit;
+        vm.prank(user);
+        IVeToken(VE_YB).infinite_lock_toggle();
 
-        skip(1);
-        YieldBasisDepositor(address(depositor)).lockToken();
+        uint256 userLockedAmount = uint256(uint128(IVeToken(VE_YB).locked(user).amount));
+        uint256 safeLockedBefore = uint256(uint128(IVeToken(VE_YB).locked(locker).amount));
+        uint256 sdBalanceBefore = IERC20(sdToken).balanceOf(user);
 
-        uint256 endAfterLockToken = IVeToken(VE_YB).locked(locker).end;
-        assertGe(endAfterLockToken, endBeforeLockToken, "Unlock time should not decrease after lockToken");
+        vm.prank(user);
+        IERC721(VE_YB).safeTransferFrom(user, locker, uint256(uint160(user)));
+
+        assertEq(uint256(uint128(IVeToken(VE_YB).locked(user).amount)), 0, "Sender lock should be cleared");
+
+        uint256 safeLockedAfter = uint256(uint128(IVeToken(VE_YB).locked(locker).amount));
+        uint256 gained = safeLockedAfter - safeLockedBefore;
+
+        uint256 expected = userLockedAmount;
+        assertEq(gained, expected, "Safe should gain rounded ve amount");
+        assertEq(IERC20(sdToken).balanceOf(user), sdBalanceBefore + gained, "User sdToken mint mismatch");
+        assertEq(
+            YieldBasisDepositor(address(depositor)).lastSyncedLockAmount(),
+            safeLockedAfter,
+            "Last synced lock amount should be updated"
+        );
+        assertEq(
+            IVeToken(VE_YB).locked__end(locker),
+            type(uint256).max,
+            "Locker should remain in infinite lock mode"
+        );
     }
 
     function _seedInitialLock() internal returns (uint256 amount) {
