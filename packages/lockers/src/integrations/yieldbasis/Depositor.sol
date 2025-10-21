@@ -56,6 +56,7 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
     error AmountMismatch();
 
     event VePositionReceived(address indexed from, uint256 amount);
+    event FallbackHandlerUpdated(address indexed handler);
 
     modifier onlyFallbackHandler() {
         require(msg.sender == fallbackHandler, NotFallbackHandler());
@@ -96,6 +97,7 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
         _execute_createLock(_lockable, _unlockTime);
 
         _execute_infiniteLockToggle();
+        require(IVeToken(VE_YB).locked__end(locker) == type(uint256).max, LockerNotInfinite());
 
         _syncLockerAmount();
 
@@ -119,7 +121,7 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
         uint256 previous = lastSyncedLockAmount;
         uint256 current = _lockedAmount(locker);
 
-        if (current <= previous) revert AmountMismatch();
+        require(current > previous, AmountMismatch());
 
         lastSyncedLockAmount = current;
 
@@ -165,6 +167,9 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
         return SafeCast.toUint256(lockInfo.amount);
     }
 
+    /// @notice Aggregates deposits until the ve contract rounding allows locking them.
+    /// @param addedAmount Newly deposited amount to account for.
+    /// @return _lockable Portion of the buffer that can be sent to the ve contract.
     function _getLockableAmount(uint256 addedAmount) internal returns (uint256 _lockable) {
         if (addedAmount != 0) lockBuffer += addedAmount;
 
@@ -197,6 +202,8 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
     }
 
     function setFallbackHandler(address _fallbackHandler) external onlyGovernance {
+        require(_fallbackHandler != address(0), ADDRESS_ZERO());
         fallbackHandler = _fallbackHandler;
+        emit FallbackHandlerUpdated(_fallbackHandler);
     }
 }

@@ -5,6 +5,8 @@ import {CreateX} from "@shared/src/create/CreateX.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 
+import {YieldBasisProtocol} from "@address-book/src/YieldBasisEthereum.sol";
+
 import {ISafe} from "src/interfaces/ISafe.sol";
 import {IVeToken} from "src/interfaces/IVeToken.sol";
 import {ISdToken} from "src/interfaces/ISdToken.sol";
@@ -17,8 +19,10 @@ import {SafeLibrary} from "test/common/SafeLibrary.sol";
 
 contract YieldBasisDepositorForkTest is BaseDepositorTest {
     uint256 internal constant FORK_BLOCK = 23_591_447;
-    address internal constant TOKEN = 0x01791F726B4103694969820be083196cC7c045fF;
-    address internal constant VE_YB = 0x8235c179E9e84688FBd8B12295EfC26834dAC211;
+
+    address internal constant TOKEN = YieldBasisProtocol.YB;
+    address internal constant VE_YB = YieldBasisProtocol.VE_YB;
+
     uint256 internal constant MAXTIME = 4 * 365 days;
 
     SdToken internal sdYB;
@@ -29,7 +33,7 @@ contract YieldBasisDepositorForkTest is BaseDepositorTest {
 
     function setUp() public override {
         // Deploy sdToken before fork is created
-        sdYB = new SdToken("Stake DAO Yield Basis", "sdYB");
+        sdYB = new SdToken("Stake DAO YieldBasis Token", "sdYB");
         sdToken = address(sdYB);
 
         // Create fork
