@@ -18,6 +18,13 @@ contract RouterModuleSDToken is IRouterModule {
     /// @notice Thrown when the caller is not the router owner
     error NotAuthorized();
 
+    /// @notice Modifier to restrict functions to the router owner
+    /// @dev Modules are called in the context of a delegatecall
+    modifier onlyRouterOwner() {
+        require(Ownable(address(this)).owner() == msg.sender, NotAuthorized());
+        _;
+    }
+
     ////////////////////////////////////////////////////////////////
     /// --- DEPOSIT (token -> sdToken)
     ///////////////////////////////////////////////////////////////
@@ -143,8 +150,16 @@ contract RouterModuleSDToken is IRouterModule {
 
     /// @notice Claim rewards from the liquidity gauge
     /// @param gauge Address of the liquidity gauge
-    function claim(address gauge) public {
+    function claim(address gauge) external {
         ILiquidityGauge(gauge).claim_rewards(msg.sender);
+    }
+
+    /// @notice Claim rewards from the liquidity gauges
+    /// @param gauges Addresses of the liquidity gauges
+    function claims(address[] calldata gauges) external {
+        for (uint256 i; i < gauges.length; i++) {
+            ILiquidityGauge(gauges[i]).claim_rewards(msg.sender);
+        }
     }
 
     /// @notice Claim account's reward tokens to the router for composition
@@ -153,9 +168,20 @@ contract RouterModuleSDToken is IRouterModule {
     /// @dev This function is expected to be chain with another module's function in order to
     ///      put the claimed rewards on work
     /// @custom:throws NotAuthorized if the caller is not the admin of the liquidity gauge
-    function claimFor(address gauge, address account) external {
-        require(Ownable(address(this)).owner() == msg.sender, NotAuthorized());
+    function claimFor(address gauge, address account) external onlyRouterOwner {
         ILiquidityGauge(gauge).claim_rewards_for(account, address(this));
+    }
+
+    /// @notice Claim account's reward tokens to the router for composition
+    /// @param gauges Addresses of the liquidity gauges
+    /// @param account Address to claim for
+    /// @dev This function is expected to be chain with another module's function in order to
+    ///      put the claimed rewards on work
+    /// @custom:throws NotAuthorized if the caller is not the router owner
+    function claimsFor(address[] calldata gauges, address account) external onlyRouterOwner {
+        for (uint256 i; i < gauges.length; i++) {
+            ILiquidityGauge(gauges[i]).claim_rewards_for(account, address(this));
+        }
     }
 }
 
