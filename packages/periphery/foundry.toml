@@ -20,6 +20,9 @@ dictionary_weight = 80
 include_storage = true
 include_push_bytes = true
 
+# Temporary for bug fix https://github.com/foundry-rs/foundry/issues/12117
+[lint]
+lint_on_build = false
 
 [etherscan]
 bnb = { key = "${ETHERSCAN_KEY}", chain = 56 }
