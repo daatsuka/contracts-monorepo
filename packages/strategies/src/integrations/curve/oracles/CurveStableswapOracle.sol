@@ -98,7 +98,7 @@ contract CurveStableswapOracle is BaseOracle {
     bool internal immutable NO_ARGUMENT;
     /// @dev Define the number of coins in the pool
     uint256 internal immutable N_COINS;
-    /// @dev Define the rate multiplier of coins0. Used to normalize price of appreciating tokens
+    /// @dev Define the rate multiplier of coin0. Used to normalize price of appreciating tokens
     uint256 internal immutable COINS0_RATE_MULTIPLIER;
 
     ///////////////////////////////////////////////////////////////
@@ -141,7 +141,7 @@ contract CurveStableswapOracle is BaseOracle {
     }
 
     ///////////////////////////////////////////////////////////////
-    // --- OVERRIDED FUNCTIONS
+    // --- OVERRIDDEN FUNCTIONS
     ///////////////////////////////////////////////////////////////
 
     /// @notice Gets the LP token price in coin0 terms using Curve's EMA price oracle
@@ -300,13 +300,13 @@ via the hop chain: wBTC → BTC → USD → USDC.
 • Address: 0x00836Fe54625BE242BcFA286207795405ca4fD10
 • Pool assets: sUSDS, USDT
 • coin0 = sUSDS (≠ loan asset USDC)
-• Need to convert USDS → USDC (because coins0 is an appreciating token, the first feed must price the principal token, not the wrapper token!)
+• Need to convert USDS → USDC (because coin0 is an appreciating token, the first feed must price the principal token, not the wrapper token!)
 
       token0ToUsdFeeds       = [USDS/USD feed] // Principal token feed
       token0ToUsdHeartbeats  = [23 hours]
       loanAssetFeed          = USDC/USD feed
       loanAssetHeartbeat     = 1 days
 
-The coins0 is an appreciating token, so the first feed must price the principal token, not the wrapper token!
+The coin0 is an appreciating token, so the first feed must price the principal token, not the wrapper token!
 The oracle uses Curve's minimum price (sUSDS vs USDT) and converts USDS to USDC via the hop chain: USDS → USDC.
 */

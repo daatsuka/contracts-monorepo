@@ -80,11 +80,11 @@ contract CurveCryptoswapOracle is BaseOracle {
     {}
 
     ///////////////////////////////////////////////////////////////
-    // --- OVERRIDED FUNCTIONS
+    // --- OVERRIDDEN FUNCTIONS
     ///////////////////////////////////////////////////////////////
 
     /// @notice Gets the LP token price in coin0 terms
-    /// @return lpPrice The LP token price in coin0 terms (18 decimals
+    /// @return lpPrice The LP token price in coin0 terms (18 decimals)
     function _getLpPriceInCoin0() internal view override returns (uint256) {
         return ICurveCryptoSwapPool(CURVE_POOL).lp_price();
     }

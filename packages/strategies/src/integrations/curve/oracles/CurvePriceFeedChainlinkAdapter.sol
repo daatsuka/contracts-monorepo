@@ -4,25 +4,25 @@ pragma solidity 0.8.28;
 import {IChainlinkFeed} from "src/interfaces/IChainlinkFeed.sol";
 
 /// @title CurvePriceFeedChainlinkAdapter
-/// @notice Wraps a Curve oracle so it can be consumed through the Chainlink price feed interface.
+/// @notice Wraps a Curve price feed so it can be consumed through the Chainlink price feed interface.
 /// @author Stake DAO
 /// @custom:github @stake-dao
 /// @custom:contact contact@stakedao.org
 contract CurvePriceFeedChainlinkAdapter is IChainlinkFeed {
-    /// @notice Immutable reference to the underlying Curve oracle.
-    ICurveOracle internal immutable CURVE_ORACLE;
+    /// @notice Immutable reference to the underlying Curve price feed.
+    ICurvePriceFeed public immutable CURVE_PRICE_FEED;
 
-    /// @param curveOracle The Curve oracle to expose through the Chainlink interface.
-    constructor(address curveOracle) {
-        CURVE_ORACLE = ICurveOracle(curveOracle);
+    /// @param curvePriceFeed The Curve price feed to expose through the Chainlink interface.
+    constructor(address curvePriceFeed) {
+        CURVE_PRICE_FEED = ICurvePriceFeed(curvePriceFeed);
     }
 
-    /// @notice Get the price from the Curve oracle.
-    /// @dev This function calls the `price()` function of the Curve oracle.
+    /// @notice Get the price from the Curve price feed in the Chainlink expected format.
+    /// @dev This function calls the `price()` function of the Curve price feed.
     /// @return roundId Synthetic round id equal to the current block number.
-    /// @return answer Latest price reported by the Curve oracle, scaled to 18 decimals.
+    /// @return answer Latest price reported by the Curve price feed.
     /// @return startedAt Timestamp for when the observation is considered valid (current block timestamp).
-    /// @return updatedAt Timestamp indicating when the oracle was last updated (current block timestamp).
+    /// @return updatedAt Timestamp indicating when the price feed was last updated (current block timestamp).
     /// @return answeredInRound Round id that produced the answer; mirrors `roundId` for Chainlink compatibility.
     function latestRoundData()
         external
@@ -30,14 +30,14 @@ contract CurvePriceFeedChainlinkAdapter is IChainlinkFeed {
         returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)
     {
         roundId = uint80(block.number);
-        answer = int256(CURVE_ORACLE.price());
+        answer = int256(CURVE_PRICE_FEED.price());
         startedAt = block.timestamp;
         updatedAt = startedAt;
         answeredInRound = roundId; // deprecated by Chainlink
     }
 
     function description() external pure returns (string memory) {
-        return "Wrapped Curve Oracle Price Feed";
+        return "Adapter for Curve Price Feed via Chainlink interface";
     }
 
     /// @return decimals The number of decimals of the price.
@@ -49,19 +49,14 @@ contract CurvePriceFeedChainlinkAdapter is IChainlinkFeed {
     // --- EXTRA FUNCTIONS
     ///////////////////////////////////////////////////////////////
 
-    /// @return the address of the Curve oracle wrapped by this adapter.
-    function curvePriceOracle() external view returns (address) {
-        return address(CURVE_ORACLE);
-    }
-
-    /// @notice This function exposes the main function from the curve oracle interface
-    /// @return price The price from the Curve oracle.
+    /// @notice This function exposes the main function from the curve price feed contract
+    /// @return price The price from the Curve price feed.
     function price() external view returns (uint256) {
-        return CURVE_ORACLE.price();
+        return CURVE_PRICE_FEED.price();
     }
 }
 
-/// @notice Minimal interface required to consume Curve oracle pricing data.
-interface ICurveOracle {
+/// @notice Minimal interface required to consume Curve price feed pricing data.
+interface ICurvePriceFeed {
     function price() external view returns (uint256);
 }

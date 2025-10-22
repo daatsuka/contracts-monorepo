@@ -16,30 +16,32 @@ abstract contract BaseOracle is IOracle {
     // --- IMMUTABLES & STORAGE
     ///////////////////////////////////////////////////////////////
 
-    // Crypto-swap pools
+    /// @notice Address of the Curve pool the LP token belongs to
     address public immutable CURVE_POOL;
 
-    // Loan asset of the lending market (e.g., USDC, crvUSD).
+    /// @notice Loan asset of the lending market (e.g., USDC, crvUSD).
     IERC20Metadata public immutable LOAN_ASSET;
+    /// @notice Price feed for the loan asset.
     IChainlinkFeed public immutable LOAN_ASSET_FEED;
+    /// @notice Decimals of the loan asset price feed.
     uint8 public immutable LOAN_ASSET_FEED_DECIMALS;
+    /// @notice Heartbeat for the loan asset price feed.
     uint256 public immutable LOAN_ASSET_FEED_HEARTBEAT;
 
-    // ---------------------------------------------------------------------
-    // SCALE FACTOR
-    // ---------------------------------------------------------------------
-    // Lending protocols such as Morpho Blue require oracle prices to be scaled
-    // by `ORACLE_BASE_EXPONENT` and adjusted for the difference in token decimals between
-    // the loan asset (debt unit) and the collateral asset (wrapped Curve LP token).
-    //
-    // The scale factor calculation follows this exact approach:
-    // SCALE_FACTOR = 1e(baseExponent + loanDecimals + loanFeedDecimals - collateralDecimals - sum(token0FeedDecimals))
-    // ---------------------------------------------------------------------
+    /// @notice Lending protocols expect the price to be scaled to a specific precision
+    ///         by `ORACLE_BASE_EXPONENT` and adjusted for the difference in token decimals between
+    ///         the loan asset (debt unit) and the collateral asset (wrapped Curve LP token).
+    /// @dev    The scale factor calculation follows this exact approach:
+    ///         SCALE_FACTOR = 1e(baseExponent + loanDecimals + loanFeedDecimals - collateralDecimals)
+    ///         Note: token0→USD hop price feed decimals do not appear here; they cancel out inside the
+    ///     price() computation where each hop multiplies by the feed and immediately divides by 10^feedDecimals.
     uint256 public immutable SCALE_FACTOR;
+    /// @notice Base exponent used to scale the price. Protocol specific.
     uint256 public immutable ORACLE_BASE_EXPONENT;
 
-    // Feeds that turn token0 into USD (ordered hops).
+    /// @notice Feeds that turn token0 into USD (ordered hops).
     IChainlinkFeed[] public token0ToUsdFeeds;
+    /// @notice Heartbeats for each token0 to USD feed.
     uint256[] public token0ToUsdHeartbeats;
 
     ///////////////////////////////////////////////////////////////
@@ -57,8 +59,8 @@ abstract contract BaseOracle is IOracle {
     // --- CONSTRUCTOR
     ///////////////////////////////////////////////////////////////
 
-    /// @param _curvePool Address of the Crypto-swap pool.
-    /// @param _loanAsset Address of the loan asset.
+    /// @param _curvePool Address of the Crypto-swap pool. The LP token of the pool is the base asset of the oracle.
+    /// @param _loanAsset Address of the loan asset. This is the quote asset of the oracle.
     /// @param _loanAssetFeed Chainlink feed for the loan asset if needed (e.g., USDC/USD, crvUSD/USD, USDT/USD, etc.).
     /// @param _loanAssetFeedHeartbeat Max seconds between two updates of the loan asset feed.
     /// @param _token0ToUsdFeeds Ordered feeds to convert token0 to USD.
@@ -67,7 +69,7 @@ abstract contract BaseOracle is IOracle {
     /// @custom:reverts ZeroAddress if `_curvePool`, `_loanAsset` is the zero address.
     /// @custom:reverts ZeroUint256 if `_loanAssetFeedHeartbeat` is zero.
     /// @custom:reverts ArrayLengthMismatch if `_token0ToUsdFeeds` and `_token0ToUsdHeartbeats` have different lengths.
-    /// @dev If `_loanAssetFeed` is the zero address, it means that the loan asset is the coins0 of the pool.
+    /// @dev If `_loanAssetFeed` is the zero address, it means that the loan asset is the coin0 of the pool.
     ///      In this case, there is no need to set up the loan asset feed data (_loanAssetFeed, _loanAssetFeedDecimals, _loanAssetFeedHeartbeat).
     constructor(
         address _curvePool,
@@ -85,8 +87,7 @@ abstract contract BaseOracle is IOracle {
         CURVE_POOL = _curvePool;
         LOAN_ASSET = IERC20Metadata(_loanAsset);
 
-        // Calculate the total decimals of the token0ToUsdFeeds for the calculation of the scale factor
-        // and set up the loan asset feed data if needed
+        // Set up the loan asset feed data if needed
         bool isCoin0LoanAsset = (_loanAssetFeed == address(0) && _loanAssetFeedHeartbeat == 0);
         if (isCoin0LoanAsset) {
             // Validate that coin0 actually equals loan asset. If so, we can avoid setting up the loan asset feed data
@@ -111,7 +112,7 @@ abstract contract BaseOracle is IOracle {
         // - fpQ1 = loan asset feed decimals (only one quote feed)
         // - fpQ2 = 0 (no second quote feed)
         // - dB1 = collateral token decimals (always 18 for Curve LP tokens)
-        // - fpB1, fpB2, etc. = token0ToUsdFeeds decimals (base feeds)
+        // - fpB1, fpB2, etc. = token0ToUsdFeeds decimals (base feeds). These cancel within price().
         //
         // SCALE_FACTOR = 1e(baseExponent + loanDecimals + loanFeedDecimals - collateralDecimals)
         uint256 collateralDecimals = 18;
@@ -129,7 +130,8 @@ abstract contract BaseOracle is IOracle {
         }
     }
 
-    /// @notice Price of 1 LP token in the loan asset, scaled to 1e36.
+    /// @notice Price of 1 LP token in the loan asset.
+    /// @dev Returned decimals = ORACLE_BASE_EXPONENT + decimals(loanAsset) − 18 (Curve LPs use 18 decimals).
     function price() external view returns (uint256) {
         uint256 lpInCoin0 = _getLpPriceInCoin0();
         //      (18 decimals)            └─ raw LP price in token0 terms
@@ -154,8 +156,8 @@ abstract contract BaseOracle is IOracle {
 
         // Apply scale factor and cancel lpInCoin0's 1e18
         // lpInCoin0 is 18-decimal; SCALE_FACTOR already normalizes feed precisions to the
-        // 36 + loanDecimals − collateralDecimals target. Divide by 1e18 to remove lpInCoin0's
-        // extra 18-dec so the final result matches Morpho's expected scaling.
+        // baseExponent + loanDecimals − collateralDecimals target. Divide by 1e18 to remove lpInCoin0's
+        // extra 18-dec so the final result matches the expected scaling.
         return Math.mulDiv(numerator, SCALE_FACTOR, denominator) / 1e18;
     }
 
@@ -175,7 +177,7 @@ abstract contract BaseOracle is IOracle {
     ///////////////////////////////////////////////////////////////
 
     /// @notice Gets the LP token price in token0 terms
-    /// @return lpPrice The LP token price in token0 terms (18 decimals
+    /// @return lpPrice The LP token price in token0 terms (18 decimals)
     function _getLpPriceInCoin0() internal view virtual returns (uint256);
 }
 

@@ -14,7 +14,7 @@ contract DeployCurvePriceFeedChainlinkAdapterScript is Script {
         vm.stopBroadcast();
 
         require(
-            curvePriceFeedChainlinkAdapter.curvePriceOracle() == curveOracle,
+            address(curvePriceFeedChainlinkAdapter.CURVE_PRICE_FEED()) == curveOracle,
             "CurvePriceFeedChainlinkAdapter not deployed"
         );
 
