@@ -21,7 +21,7 @@ contract PendleBSCIntegrationTest is PendleIntegration {
     Config public _config = Config({
         base: BaseConfig({
             chain: "bnb",
-            blockNumber: 55_283_138,
+            blockNumber: 65_524_537,
             rewardToken: PendleProtocol.PENDLE,
             locker: address(0),
             protocolId: bytes4(keccak256("PENDLE")),

@@ -59,7 +59,7 @@ contract RewardReceiver is IRewardReceiver {
 
     /// @notice Modifier to restrict functions to the reward router.
     modifier onlyRewardRouter() {
-        require(msg.sender == rewardRouter(), OnlyRewardRouter());
+        require(rewardRouter() == address(0) || msg.sender == rewardRouter(), OnlyRewardRouter());
         _;
     }
 

@@ -80,7 +80,7 @@ abstract contract PendleIntegration is BaseIntegrationTest {
                 config.base.oldStrategy,
                 address(protocolController),
                 address(rewardVaultImplementation),
-                address(rewardReceiverImplementation),
+                block.chainid != 1 ? address(rewardReceiverL2Implementation) : address(rewardReceiverImplementation),
                 address(0),
                 config.base.locker,
                 address(gateway)

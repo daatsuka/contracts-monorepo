@@ -116,7 +116,7 @@ abstract contract CurveL2Integration is BaseIntegrationTest {
                 admin,
                 address(protocolController),
                 address(rewardVaultImplementation),
-                address(rewardReceiverImplementation),
+                address(rewardReceiverL2Implementation),
                 config.base.locker,
                 address(gateway),
                 config.convex.booster,

@@ -55,11 +55,11 @@ contract CurveFactory is Factory {
         address protocolController,
         address vaultImplementation,
         address rewardReceiverImplementation,
+        address rewardReceiverMigrationModule,
         address rewardRouter,
         address locker,
         address gateway,
-        address convexSidecarFactory,
-        address rewardReceiverMigrationModule
+        address convexSidecarFactory
     )
         Factory(protocolController, vaultImplementation, rewardReceiverImplementation, rewardReceiverMigrationModule,rewardRouter, CURVE_PROTOCOL_ID, locker, gateway)
     {

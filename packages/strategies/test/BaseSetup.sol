@@ -11,6 +11,7 @@ import {Accountant, Math} from "src/Accountant.sol";
 import {ProtocolController} from "src/ProtocolController.sol";
 
 import {RewardReceiver} from "src/RewardReceiver.sol";
+import {RewardReceiverL2} from "src/RewardReceiverL2.sol";
 import {Safe, SafeLibrary} from "test/utils/SafeLibrary.sol";
 import {RewardVault, IERC20, IStrategy} from "src/RewardVault.sol";
 
@@ -37,6 +38,7 @@ abstract contract BaseSetup is Test {
     address public factory;
     RewardVault public rewardVaultImplementation;
     RewardReceiver public rewardReceiverImplementation;
+    RewardReceiverL2 public rewardReceiverL2Implementation;
 
     address public sidecarFactory;
     address public sidecarImplementation;
@@ -98,6 +100,7 @@ abstract contract BaseSetup is Test {
 
         /// 5. Deploy Reward Receiver Implementation.
         rewardReceiverImplementation = new RewardReceiver();
+        rewardReceiverL2Implementation = new RewardReceiverL2();
 
         owners = new address[](1);
         owners[0] = admin;
