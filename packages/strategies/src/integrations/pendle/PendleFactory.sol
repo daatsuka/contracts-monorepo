@@ -30,9 +30,7 @@ contract PendleFactory is Factory {
         address locker,
         address gateway
     )
-        Factory(
-            protocolController, vaultImplementation, rewardReceiverImplementation, PENDLE_PROTOCOL_ID, locker, gateway
-        )
+        Factory(protocolController, vaultImplementation, rewardReceiverImplementation, address(0), PENDLE_PROTOCOL_ID, locker, gateway)
     {
         GAUGE_CONTROLLER = gaugeController;
         OLD_STRATEGY = oldStrategy;

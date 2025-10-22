@@ -4,9 +4,10 @@ pragma solidity 0.8.28;
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
 
-import {IStrategy} from "src/interfaces/IStrategy.sol";
 import {ProtocolContext} from "src/ProtocolContext.sol";
-import {CurveFactory} from "src/integrations/curve/CurveFactory.sol";
+
+import {IStrategy} from "src/interfaces/IStrategy.sol";
+import {ICurveFactory} from "src/interfaces/IFactoryWithSidecar.sol";
 import {ConvexSidecar} from "src/integrations/curve/ConvexSidecar.sol";
 import {OnlyBoostAllocator} from "src/integrations/curve/OnlyBoostAllocator.sol";
 import {ConvexSidecarFactory} from "src/integrations/curve/ConvexSidecarFactory.sol";
@@ -38,7 +39,7 @@ contract RewardReceiverMigrationModule is ProtocolContext {
 
         address asset = PROTOCOL_CONTROLLER.asset(gauge);
         address factory = PROTOCOL_CONTROLLER.factory(PROTOCOL_ID);
-        address newRewardReceiperImplementation = CurveFactory(factory).REWARD_RECEIVER_IMPLEMENTATION();
+        address newRewardReceiperImplementation = ICurveFactory(factory).REWARD_RECEIVER_IMPLEMENTATION();
 
         // 0. Check if the migration is possible.
         if(_isAlreadyMigrated(asset, gauge, factory, newRewardReceiperImplementation)) return;
@@ -47,7 +48,7 @@ contract RewardReceiverMigrationModule is ProtocolContext {
         address vault = PROTOCOL_CONTROLLER.vault(gauge);
         address strategy = PROTOCOL_CONTROLLER.strategy(PROTOCOL_ID);
         address allocator = PROTOCOL_CONTROLLER.allocator(PROTOCOL_ID);
-        address sidecarFactory = CurveFactory(factory).CONVEX_SIDECAR_FACTORY();
+        address sidecarFactory = ICurveFactory(factory).CONVEX_SIDECAR_FACTORY();
         address sidecar = ConvexSidecarFactory(OLD_CONVEX_SIDECAR_FACTORY).sidecar(gauge);
 
         /// 1a. Flush residual rewards if the old sidecar is not zero address.

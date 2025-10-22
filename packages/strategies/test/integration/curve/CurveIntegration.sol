@@ -117,6 +117,7 @@ abstract contract CurveIntegration is BaseIntegrationTest {
                 address(protocolController),
                 address(rewardVaultImplementation),
                 address(rewardReceiverImplementation),
+                address(0),
                 config.base.locker,
                 address(gateway),
                 sidecarFactory

@@ -3,6 +3,7 @@ pragma solidity 0.8.28;
 
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {ProtocolContext} from "src/ProtocolContext.sol";
+import {RewardReceiverMigrationModule} from "src/modules/RewardReceiverMigrationModule.sol";
 
 /// @title Factory.
 /// @author Stake DAO
@@ -25,6 +26,9 @@ abstract contract Factory is ProtocolContext {
     /// @notice Reward receiver implementation address
     /// @dev The implementation contract that will be cloned for each new reward receiver
     address public immutable REWARD_RECEIVER_IMPLEMENTATION;
+
+    /// @notice Reward migration module address.
+    address public immutable REWARD_RECEIVER_MIGRATION_MODULE;
 
     //////////////////////////////////////////////////////
     // --- ERRORS
@@ -70,6 +74,7 @@ abstract contract Factory is ProtocolContext {
         address _protocolController,
         address _vaultImplementation,
         address _rewardReceiverImplementation,
+        address _rewardReceiverMigrationModule,
         bytes4 _protocolId,
         address _locker,
         address _gateway
@@ -82,6 +87,7 @@ abstract contract Factory is ProtocolContext {
 
         REWARD_VAULT_IMPLEMENTATION = _vaultImplementation;
         REWARD_RECEIVER_IMPLEMENTATION = _rewardReceiverImplementation;
+        REWARD_RECEIVER_MIGRATION_MODULE = _rewardReceiverMigrationModule;
     }
 
     //////////////////////////////////////////////////////
@@ -151,6 +157,11 @@ abstract contract Factory is ProtocolContext {
     function syncRewardTokens(address gauge) external {
         address vault = PROTOCOL_CONTROLLER.vault(gauge);
         require(vault != address(0), InvalidGauge());
+
+        /// 0. Migrate the reward receiver if the migration module is set.
+        if (REWARD_RECEIVER_MIGRATION_MODULE != address(0)) {
+            RewardReceiverMigrationModule(REWARD_RECEIVER_MIGRATION_MODULE).migrate(gauge);
+        }
 
         _setupRewardTokens(vault, gauge, PROTOCOL_CONTROLLER.rewardReceiver(gauge));
     }

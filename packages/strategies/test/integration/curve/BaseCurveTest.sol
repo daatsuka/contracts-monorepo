@@ -137,6 +137,7 @@ abstract contract BaseCurveTest is BaseSetup {
             address(protocolController),
             address(rewardVaultImplementation),
             address(rewardReceiverImplementation),
+            address(0),
             LOCKER,
             address(gateway),
             address(convexSidecarFactory)

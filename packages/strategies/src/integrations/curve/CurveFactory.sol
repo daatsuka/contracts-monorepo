@@ -2,10 +2,11 @@
 pragma solidity 0.8.28;
 
 import {IBooster} from "@interfaces/convex/IBooster.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategy.sol";
 import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
 import {IGaugeController} from "@interfaces/curve/IGaugeController.sol";
-import {IStrategy} from "@interfaces/stake-dao/IStrategy.sol";
 import {CurveLocker, CurveProtocol} from "@address-book/src/CurveEthereum.sol";
+
 import {Factory} from "src/Factory.sol";
 import {IRewardVault} from "src/interfaces/IRewardVault.sol";
 import {ISidecarFactory} from "src/interfaces/ISidecarFactory.sol";
@@ -36,6 +37,7 @@ contract CurveFactory is Factory {
     /// @notice Convex Minimal Proxy Factory for Only Boost.
     address public immutable CONVEX_SIDECAR_FACTORY;
 
+
     /// @notice Error thrown when the set reward receiver fails.
     error SetRewardReceiverFailed();
 
@@ -55,11 +57,10 @@ contract CurveFactory is Factory {
         address rewardReceiverImplementation,
         address locker,
         address gateway,
-        address convexSidecarFactory
+        address convexSidecarFactory,
+        address rewardReceiverMigrationModule
     )
-        Factory(
-            protocolController, vaultImplementation, rewardReceiverImplementation, CURVE_PROTOCOL_ID, locker, gateway
-        )
+        Factory(protocolController, vaultImplementation, rewardReceiverImplementation, rewardReceiverMigrationModule, CURVE_PROTOCOL_ID, locker, gateway)
     {
         GAUGE_CONTROLLER = gaugeController;
         CVX = cvx;
