@@ -23,6 +23,9 @@ import {CurveFactory} from "src/integrations/curve/CurveFactory.sol";
 import {CurveStrategy} from "src/integrations/curve/CurveStrategy.sol";
 
 import {OnlyBoostAllocator} from "src/integrations/curve/OnlyBoostAllocator.sol";
+import {IAllocator} from "src/interfaces/IAllocator.sol";
+import {ICurveFactory} from "src/interfaces/IFactoryWithSidecar.sol";
+import {IBalanceProvider} from "src/interfaces/IBalanceProvider.sol";
 
 import {RewardReceiverMigrationModule} from "src/modules/RewardReceiverMigrationModule.sol";
 
@@ -253,6 +256,24 @@ contract RewardReceiverMigrationModuleTest is Test {
             assertEq(sidecarFactory.sidecar(gauge), address(0), "Sidecar unexpectedly deployed on idempotent call");
         }
         assertFalse(allocator.lockerOnly(gauge), "Allocator locker-only flag flipped on idempotent call");
+    }
+
+    function test_migrate_revertsWhenFactorySidecarMismatch() public {
+        address wrongSidecarFactory = address(0xBEEF);
+        MockCurveFactory fakeFactory = new MockCurveFactory(address(rewardReceiverImplementation), wrongSidecarFactory);
+
+        vm.prank(address(protocolTimelock));
+        protocolController.setFactory(PROTOCOL_ID, address(fakeFactory));
+
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                RewardReceiverMigrationModule.UnexpectedSidecarFactory.selector, address(sidecarFactory), wrongSidecarFactory
+            )
+        );
+        module.migrate(TARGET_GAUGE);
+
+        vm.prank(address(protocolTimelock));
+        protocolController.setFactory(PROTOCOL_ID, address(factory));
     }
 
     //////////////////////////////////////////////////////
@@ -487,4 +508,30 @@ contract RewardReceiverMigrationModuleTest is Test {
         );
     }
 
+}
+
+contract MockCurveFactory is ICurveFactory {
+    address public immutable rewardReceiverImplementation;
+    address public immutable sidecarFactory;
+
+    constructor(address rewardReceiverImplementation_, address sidecarFactory_) {
+        rewardReceiverImplementation = rewardReceiverImplementation_;
+        sidecarFactory = sidecarFactory_;
+    }
+
+    function createVault(address) external pure override returns (address vault, address rewardReceiver) {
+        revert("MockCurveFactory: no vault");
+    }
+
+    function syncRewardTokens(address) external pure override {
+        revert("MockCurveFactory: no sync");
+    }
+
+    function REWARD_RECEIVER_IMPLEMENTATION() external view override returns (address) {
+        return rewardReceiverImplementation;
+    }
+
+    function CONVEX_SIDECAR_FACTORY() external view override returns (address) {
+        return sidecarFactory;
+    }
 }
