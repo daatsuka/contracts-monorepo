@@ -35,7 +35,10 @@ abstract contract BaseOracle is IOracle {
     ///         SCALE_FACTOR = 1e(baseExponent + loanDecimals + loanFeedDecimals - collateralDecimals)
     ///         Note: token0→USD hop price feed decimals do not appear here; they cancel out inside the
     ///     price() computation where each hop multiplies by the feed and immediately divides by 10^feedDecimals.
-    uint256 public immutable SCALE_FACTOR;
+    uint256 internal immutable SCALE_FACTOR;
+    /// @notice Decimals of the returned price.
+    /// @dev Equals `ORACLE_BASE_EXPONENT + decimals(loanAsset) - 18` (Curve LPs have 18 decimals).
+    uint8 internal immutable ORACLE_DECIMALS;
     /// @notice Base exponent used to scale the price. Protocol specific.
     uint256 public immutable ORACLE_BASE_EXPONENT;
 
@@ -118,6 +121,7 @@ abstract contract BaseOracle is IOracle {
         uint256 collateralDecimals = 18;
         ORACLE_BASE_EXPONENT = _baseExponent;
         SCALE_FACTOR = 10 ** (_baseExponent + loanDecimals + LOAN_ASSET_FEED_DECIMALS - collateralDecimals);
+        ORACLE_DECIMALS = uint8(_baseExponent + loanDecimals - collateralDecimals);
 
         // Set the conversion feeds required to denominate token0 in loan asset (hop-by-hop) if needed
         for (uint256 i; i < _token0ToUsdFeeds.length; i++) {
@@ -159,6 +163,12 @@ abstract contract BaseOracle is IOracle {
         // baseExponent + loanDecimals − collateralDecimals target. Divide by 1e18 to remove lpInCoin0's
         // extra 18-dec so the final result matches the expected scaling.
         return Math.mulDiv(numerator, SCALE_FACTOR, denominator) / 1e18;
+    }
+
+    /// @notice Decimals of the returned price.
+    /// @dev Equals ORACLE_BASE_EXPONENT + decimals(loanAsset) − 18 (Curve LPs have 18 decimals).
+    function decimals() external view returns (uint8) {
+        return ORACLE_DECIMALS;
     }
 
     /// @notice Fetches the price from a Chainlink feed

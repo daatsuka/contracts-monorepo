@@ -6,6 +6,7 @@ import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IER
 interface IOracle {
     function ORACLE_BASE_EXPONENT() external view returns (uint256);
     function price() external view returns (uint256);
+    function decimals() external view returns (uint8);
     function LOAN_ASSET() external view returns (IERC20Metadata);
     function LOAN_ASSET_FEED_DECIMALS() external view returns (uint8);
 }
