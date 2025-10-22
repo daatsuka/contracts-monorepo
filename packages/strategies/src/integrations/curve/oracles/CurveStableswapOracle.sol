@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
 import {BaseOracle} from "src/integrations/curve/oracles/BaseOracle.sol";
 import {ICurveStableSwapPool} from "src/interfaces/ICurvePool.sol";
 
@@ -129,12 +127,6 @@ contract CurveStableswapOracle is BaseOracle {
         )
     {
         (N_COINS, NO_ARGUMENT) = _detectPoolConfiguration(_curvePool);
-
-        // The rate multiplier of coins0 is needed to normalize price of appreciating tokens
-        // Use 18 decimals as fallback value when ETH is used as coin0
-        address coin0 = ICurveStableSwapPool(_curvePool).coins(0);
-        uint8 coin0Decimals = coin0 == Common.ETH_ERC20_PLACEHOLDER ? 18 : IERC20Metadata(coin0).decimals();
-        COINS0_RATE_MULTIPLIER = 10 ** (36 - coin0Decimals);
 
         // dry-run the internal function to detect any anomalies
         _getLpPriceInCoin0();
