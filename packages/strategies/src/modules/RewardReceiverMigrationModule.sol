@@ -70,8 +70,11 @@ contract RewardReceiverMigrationModule is ProtocolContext {
             newRewardReceiperImplementation: ICurveFactory(factory).REWARD_RECEIVER_IMPLEMENTATION()
         });
 
+        address legacyRewardReceiver = _getLegacyRewardReceiver(cache.rewardReceiver);
+        bytes memory data = abi.encodePacked(cache.vault, legacyRewardReceiver, REWARD_ROUTER);
+
         /// 0b. Check if the migration is possible.
-        if(_isAlreadyMigrated(cache.asset, gauge, cache.factory, cache.newRewardReceiperImplementation)) return;
+        if(_isAlreadyMigrated(gauge, cache.factory, cache.newRewardReceiperImplementation, data)) return;
 
         /// 1a. Flush residual rewards if the old sidecar is not zero address.
         uint pid;
@@ -101,14 +104,11 @@ contract RewardReceiverMigrationModule is ProtocolContext {
             IStrategy(cache.strategy).rebalance(gauge);
         }
 
-        /// 2. Prepare the initialization data for the reward receiver
-        /// The reward receiver needs: vault
-        bytes memory data = abi.encodePacked(cache.vault, cache.rewardReceiver, REWARD_ROUTER);
 
-        /// 2b. Generate a deterministic salt based on the initialization data.
+        /// 2 Generate a deterministic salt based on the initialization data.
         bytes32 salt = keccak256(data);
 
-        /// 2c. Clone the reward receiver implementation with the initialization data.
+        /// 2b. Clone the reward receiver implementation with the initialization data.
         address newRewardReceiver = Clones.cloneDeterministicWithImmutableArgs(cache.newRewardReceiperImplementation, data, salt);
 
         /// 3. Update the reward receiver in the ProtocolController.
@@ -121,18 +121,33 @@ contract RewardReceiverMigrationModule is ProtocolContext {
     /// @notice Checks if the migration is possible.
     /// @dev The migration is onlu possible if the gauge was not already migrated.
     /// It should not revert. This function is used in the Factory to migrate before syncing extra rewards.
-    function _isAlreadyMigrated(address asset, address gauge, address factory, address newRewardReceiperImplementation) internal view returns (bool) {
-        return PROTOCOL_CONTROLLER.rewardReceiver(gauge) == getRewardReceiverAddress(asset, newRewardReceiperImplementation, gauge, factory)
-            || PROTOCOL_CONTROLLER.rewardReceiver(gauge) == getRewardReceiverAddress(asset, newRewardReceiperImplementation,gauge, address(this));
+    function _isAlreadyMigrated(address gauge, address factory, address newRewardReceiperImplementation, bytes memory data) internal view returns (bool) {
+        return PROTOCOL_CONTROLLER.rewardReceiver(gauge) == getRewardReceiverAddress(newRewardReceiperImplementation, factory, data)
+            || PROTOCOL_CONTROLLER.rewardReceiver(gauge) == getRewardReceiverAddress(newRewardReceiperImplementation, address(this), data);
     }
 
-    /// @notice Computes the reward receiver address for a given gauge and deployer.
-    /// @param gauge The gauge to get the reward receiver address for.
+    /// @notice Computes the reward receiver address for a given deployer and data.
     /// @param deployer The deployer of the reward receiver (factory or module).
     /// @return rewardReceiver The address of the reward receiver.
-    function getRewardReceiverAddress(address asset, address newRewardReceiperImplementation, address gauge, address deployer) internal pure returns (address rewardReceiver) {
-        bytes32 salt = keccak256(abi.encodePacked(asset, gauge));
-        return Clones.predictDeterministicAddress(newRewardReceiperImplementation, salt, deployer);
+    function getRewardReceiverAddress(address newRewardReceiperImplementation, address deployer, bytes memory data) internal pure returns (address rewardReceiver) {
+        bytes32 salt = keccak256(data);
+        return Clones.predictDeterministicAddressWithImmutableArgs(newRewardReceiperImplementation, data, salt, deployer);
+    }
+
+    /// @notice Computes the legacy reward receiver address for a given current reward receiver.
+    /// @param current The current reward receiver address.
+    /// @return legacy The legacy reward receiver address.
+    function _getLegacyRewardReceiver(address current) internal view returns (address legacy) {
+        legacy = current;
+        if (current.code.length == 0) return legacy;
+
+        (bool success, bytes memory result) = current.staticcall(abi.encodeWithSignature("legacyRewardReceiver()"));
+        if (success && result.length >= 32) {
+            legacy = abi.decode(result, (address));
+            if (legacy == address(0)) {
+                legacy = current;
+            }
+        }
     }
 
     /// @notice Sets the reward receiver for a gauge.

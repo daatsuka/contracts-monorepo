@@ -31,6 +31,8 @@ contract RewardReceiverMigrationModuleTest is Test {
 
     bytes4 public constant PROTOCOL_ID = bytes4(keccak256("CURVE"));
 
+    address internal constant TARGET_GAUGE = 0xf69Fb60B79E463384b40dbFDFB633AB5a863C9A2;
+
     ProtocolTimelock public protocolTimelock = ProtocolTimelock(payable(CS.PROTOCOL_TIMELOCK));
     ProtocolController public protocolController   = ProtocolController(CS.PROTOCOL_CONTROLLER);
 
@@ -47,6 +49,8 @@ contract RewardReceiverMigrationModuleTest is Test {
     // Cached prevModule values computed at the initial state (before any modifications)
     address private prevModuleForOldStrategy;
     address private prevModuleForOldFactory;
+
+    event LockerOnlyUpdated(address indexed gauge, bool lockerOnly);
 
     function setUp() public {
         vm.createSelectFork("mainnet", 23_633_970);
@@ -169,10 +173,85 @@ contract RewardReceiverMigrationModuleTest is Test {
     }
 
     function test_migrate() public {
-        /// 1. Migrate the reward receiver for a given gauge.
-        module.migrate(0xf69Fb60B79E463384b40dbFDFB633AB5a863C9A2);
+        address gauge = TARGET_GAUGE;
 
-        assertTrue(true);
+        address vault = protocolController.vault(gauge);
+        address asset = protocolController.asset(gauge);
+        address legacyRewardReceiver = protocolController.rewardReceiver(gauge);
+        address legacySidecar = ConvexSidecarFactory(CS.CONVEX_SIDECAR_FACTORY).sidecar(gauge);
+
+        assertNotEq(vault, address(0), "Gauge not registered");
+        assertNotEq(asset, address(0), "Gauge asset missing");
+        assertNotEq(legacyRewardReceiver, address(0), "Legacy reward receiver missing");
+        assertEq(sidecarFactory.sidecar(gauge), address(0), "New sidecar already deployed");
+
+        bool hadLegacySidecar = legacySidecar != address(0);
+        uint256 legacyPid;
+        if (hadLegacySidecar) {
+            legacyPid = ConvexSidecar(legacySidecar).pid();
+            assertTrue(protocolController.isValidAllocationTarget(gauge, legacySidecar), "Legacy sidecar not whitelisted");
+            assertFalse(allocator.lockerOnly(gauge), "Allocator unexpectedly locker-only");
+
+            vm.expectEmit(true, true, true, true, address(allocator));
+            emit LockerOnlyUpdated(gauge, true);
+
+            vm.expectEmit(true, true, true, true, address(allocator));
+            emit LockerOnlyUpdated(gauge, false);
+        }
+
+        bytes memory initData = abi.encodePacked(vault, legacyRewardReceiver, address(rewardRouter));
+        bytes32 salt = keccak256(initData);
+        address expectedNewRewardReceiver = Clones.predictDeterministicAddressWithImmutableArgs(
+            factory.REWARD_RECEIVER_IMPLEMENTATION(),
+            initData,
+            salt,
+            address(module)
+        );
+
+        module.migrate(gauge);
+
+        address newRewardReceiver = protocolController.rewardReceiver(gauge);
+        assertNotEq(newRewardReceiver, legacyRewardReceiver, "Reward receiver not updated");
+        assertEq(newRewardReceiver, expectedNewRewardReceiver, "Reward receiver address mismatch");
+
+        RewardReceiver receiver = RewardReceiver(newRewardReceiver);
+        assertEq(address(receiver.rewardVault()), vault, "Reward vault immutable mismatch");
+        assertEq(receiver.legacyRewardReceiver(), legacyRewardReceiver, "Legacy receiver immutable mismatch");
+        assertEq(receiver.rewardRouter(), address(rewardRouter), "Reward router immutable mismatch");
+
+        vm.expectRevert(RewardReceiver.OnlyRewardRouter.selector);
+        receiver.pullRewards(address(0xdead));
+
+        // Vault metadata must be intact
+        assertEq(protocolController.vault(gauge), vault, "Vault changed unexpectedly");
+        assertEq(protocolController.asset(gauge), asset, "Asset changed unexpectedly");
+        assertTrue(protocolController.isValidAllocationTarget(gauge, CL.LOCKER), "Locker should remain whitelisted");
+
+        address newSidecar = sidecarFactory.sidecar(gauge);
+
+        if (hadLegacySidecar) {
+            assertNotEq(newSidecar, address(0), "New sidecar not created");
+            assertFalse(protocolController.isValidAllocationTarget(gauge, legacySidecar), "Legacy sidecar still whitelisted");
+            assertTrue(protocolController.isValidAllocationTarget(gauge, newSidecar), "New sidecar not whitelisted");
+            assertEq(ConvexSidecar(newSidecar).pid(), legacyPid, "Sidecar PID mismatch");
+        } else {
+            assertEq(newSidecar, address(0), "Unexpected sidecar deployment");
+        }
+
+        assertFalse(allocator.lockerOnly(gauge), "Allocator locker-only flag should be cleared");
+
+        // Re-running the migrate must not alter state or resurrect legacy sidecar
+        module.migrate(gauge);
+
+        assertEq(protocolController.rewardReceiver(gauge), newRewardReceiver, "Reward receiver changed after idempotent call");
+        if (hadLegacySidecar) {
+            assertEq(sidecarFactory.sidecar(gauge), newSidecar, "Sidecar changed after idempotent call");
+            assertFalse(protocolController.isValidAllocationTarget(gauge, legacySidecar), "Legacy sidecar re-whitelisted");
+            assertTrue(protocolController.isValidAllocationTarget(gauge, newSidecar), "New sidecar no longer whitelisted");
+        } else {
+            assertEq(sidecarFactory.sidecar(gauge), address(0), "Sidecar unexpectedly deployed on idempotent call");
+        }
+        assertFalse(allocator.lockerOnly(gauge), "Allocator locker-only flag flipped on idempotent call");
     }
 
     //////////////////////////////////////////////////////
