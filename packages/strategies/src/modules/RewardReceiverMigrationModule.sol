@@ -20,7 +20,7 @@ import {ConvexSidecarFactory} from "src/integrations/curve/ConvexSidecarFactory.
 /// @notice RewardReceiverMigrationModule is a module that migrates the reward receiver from a legacy reward receiver to a new reward receiver.
 contract RewardReceiverMigrationModule is ProtocolContext {
 
-    /// @notice Cache struct for the migration.
+    /// @notice Cache struct to avoid stack too deep errors.
     struct Cache {
         address vault;
         address strategy;
@@ -33,21 +33,25 @@ contract RewardReceiverMigrationModule is ProtocolContext {
         address newRewardReceiperImplementation;
     }
 
-    /// @notice The old Convex sidecar factory address.
-    address public immutable OLD_CONVEX_SIDECAR_FACTORY;
-
-    /// @notice The new Convex sidecar factory address.
-    address public immutable NEW_CONVEX_SIDECAR_FACTORY;
-
     /// @notice The reward router address.
     address public immutable REWARD_ROUTER;
+
+    /// @notice The old Convex sidecar factory address.
+    address public immutable OLD_SIDECAR_FACTORY;
+
+    /// @notice The new Convex sidecar factory address.
+    address public immutable NEW_SIDECAR_FACTORY;
 
     /// @notice Error thrown when the set reward receiver fails.
     error SetRewardReceiverFailed();
 
-    constructor(bytes4 _protocolId, address _protocolController, address _locker, address _gateway)
+    constructor(bytes4 _protocolId, address _protocolController, address _locker, address _gateway, address _rewardRouter, address _oldSidecarFactory, address _newSidecarFactory)
         ProtocolContext(_protocolId, _protocolController, _locker, _gateway)
-    {}
+    {
+        REWARD_ROUTER = _rewardRouter;
+        OLD_SIDECAR_FACTORY = _oldSidecarFactory;
+        NEW_SIDECAR_FACTORY = _newSidecarFactory;
+    }
 
     /// @notice Migrates the reward receiver for a given gauge.
     /// @dev Because the old ConvexSidecar implementation use reward receiver address as immutable argument, we need to migrate sidecar as well.
@@ -60,7 +64,7 @@ contract RewardReceiverMigrationModule is ProtocolContext {
             allocator: PROTOCOL_CONTROLLER.allocator(PROTOCOL_ID),
             rewardReceiver: PROTOCOL_CONTROLLER.rewardReceiver(gauge),
             sidecarFactory: ICurveFactory(factory).CONVEX_SIDECAR_FACTORY(),
-            sidecar: ConvexSidecarFactory(OLD_CONVEX_SIDECAR_FACTORY).sidecar(gauge),
+            sidecar: ConvexSidecarFactory(OLD_SIDECAR_FACTORY).sidecar(gauge),
             asset: PROTOCOL_CONTROLLER.asset(gauge),
             factory: factory,
             newRewardReceiperImplementation: ICurveFactory(factory).REWARD_RECEIVER_IMPLEMENTATION()
