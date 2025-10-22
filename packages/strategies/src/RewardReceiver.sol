@@ -91,7 +91,13 @@ contract RewardReceiver is IRewardReceiver {
             IERC20 token = IERC20(tokens[i]);
             uint128 balance = token.balanceOf(address(this)).toUint128();
 
-            if (balance > 0) _depositRewards(token, balance);
+            if (balance > 0) {
+                if (rewardVault().getRewardsDistributor(address(token)) == address(this)) {
+                    _depositRewards(token, balance);
+                } else {
+                    _depositLegacyRewards(token, balance);
+                }
+            }
         }
     }
 
