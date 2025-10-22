@@ -20,11 +20,27 @@ import {ConvexSidecarFactory} from "src/integrations/curve/ConvexSidecarFactory.
 /// @notice RewardReceiverMigrationModule is a module that migrates the reward receiver from a legacy reward receiver to a new reward receiver.
 contract RewardReceiverMigrationModule is ProtocolContext {
 
+    /// @notice Cache struct for the migration.
+    struct Cache {
+        address vault;
+        address strategy;
+        address allocator;
+        address rewardReceiver;
+        address sidecarFactory;
+        address sidecar;
+        address asset;
+        address factory;
+        address newRewardReceiperImplementation;
+    }
+
     /// @notice The old Convex sidecar factory address.
     address public immutable OLD_CONVEX_SIDECAR_FACTORY;
 
     /// @notice The new Convex sidecar factory address.
     address public immutable NEW_CONVEX_SIDECAR_FACTORY;
+
+    /// @notice The reward router address.
+    address public immutable REWARD_ROUTER;
 
     /// @notice Error thrown when the set reward receiver fails.
     error SetRewardReceiverFailed();
@@ -36,64 +52,66 @@ contract RewardReceiverMigrationModule is ProtocolContext {
     /// @notice Migrates the reward receiver for a given gauge.
     /// @dev Because the old ConvexSidecar implementation use reward receiver address as immutable argument, we need to migrate sidecar as well.
     function migrate(address gauge) external {
-
-        address asset = PROTOCOL_CONTROLLER.asset(gauge);
+        /// 0a. Cache the required addresses to avoid stack too deep errors.
         address factory = PROTOCOL_CONTROLLER.factory(PROTOCOL_ID);
-        address newRewardReceiperImplementation = ICurveFactory(factory).REWARD_RECEIVER_IMPLEMENTATION();
+        Cache memory cache = Cache({
+            vault: PROTOCOL_CONTROLLER.vault(gauge),
+            strategy: PROTOCOL_CONTROLLER.strategy(PROTOCOL_ID),
+            allocator: PROTOCOL_CONTROLLER.allocator(PROTOCOL_ID),
+            rewardReceiver: PROTOCOL_CONTROLLER.rewardReceiver(gauge),
+            sidecarFactory: ICurveFactory(factory).CONVEX_SIDECAR_FACTORY(),
+            sidecar: ConvexSidecarFactory(OLD_CONVEX_SIDECAR_FACTORY).sidecar(gauge),
+            asset: PROTOCOL_CONTROLLER.asset(gauge),
+            factory: factory,
+            newRewardReceiperImplementation: ICurveFactory(factory).REWARD_RECEIVER_IMPLEMENTATION()
+        });
 
-        // 0. Check if the migration is possible.
-        if(_isAlreadyMigrated(asset, gauge, factory, newRewardReceiperImplementation)) return;
-
-        /// Cache required addresses.
-        address vault = PROTOCOL_CONTROLLER.vault(gauge);
-        address strategy = PROTOCOL_CONTROLLER.strategy(PROTOCOL_ID);
-        address allocator = PROTOCOL_CONTROLLER.allocator(PROTOCOL_ID);
-        address sidecarFactory = ICurveFactory(factory).CONVEX_SIDECAR_FACTORY();
-        address sidecar = ConvexSidecarFactory(OLD_CONVEX_SIDECAR_FACTORY).sidecar(gauge);
+        /// 0b. Check if the migration is possible.
+        if(_isAlreadyMigrated(cache.asset, gauge, cache.factory, cache.newRewardReceiperImplementation)) return;
 
         /// 1a. Flush residual rewards if the old sidecar is not zero address.
         uint pid;
-        if(sidecar != address(0)) {
+        if(cache.sidecar != address(0)) {
             /// 1b. Flush residual rewards using `ConvexSidecar.claimExtraRewards()`
-            ConvexSidecar(sidecar).claimExtraRewards();
+            ConvexSidecar(cache.sidecar).claimExtraRewards();
 
             /// 1c. Cache the pid.
-            pid = ConvexSidecar(sidecar).pid();
+            pid = ConvexSidecar(cache.sidecar).pid();
 
             /// 1d. Disable old sidecar in the ProtocolController using `removeValidAllocationTarget(gauge, oldSidecar)` 
-            PROTOCOL_CONTROLLER.removeValidAllocationTarget(gauge, sidecar);
+            PROTOCOL_CONTROLLER.removeValidAllocationTarget(gauge, cache.sidecar);
 
             /// 1e. Freeze Convex allocations using `OnlyBoostAllocator.setLockerOnly(gauge, true)`
-            OnlyBoostAllocator(allocator).setLockerOnly(gauge, true);
+            OnlyBoostAllocator(cache.allocator).setLockerOnly(gauge, true);
 
             /// 1f. Rebalance the strategy to drain the old sidecar.
-            IStrategy(strategy).rebalance(gauge);
+            IStrategy(cache.strategy).rebalance(gauge);
 
             /// 1g. Deploy new sidecar using `ConvexSidecarFactory.create(gauge, abi.encode(pid))` using the new ConvexSidecarFactory contract
-            address newSidecar = ConvexSidecarFactory(sidecarFactory).create(gauge, abi.encode(pid));
+            address newSidecar = ConvexSidecarFactory(cache.sidecarFactory).create(gauge, abi.encode(pid));
 
             /// 1h. Enable new sidecar in the ProtocolController using `setValidAllocationTarget(gauge, newSidecar)`
             PROTOCOL_CONTROLLER.setValidAllocationTarget(gauge, newSidecar);
 
             /// 1i. Reenable Convex allocations using `OnlyBoostAllocator.setLockerOnly(gauge, false)`
-            OnlyBoostAllocator(allocator).setLockerOnly(gauge, false);
+            OnlyBoostAllocator(cache.allocator).setLockerOnly(gauge, false);
 
             /// 1j. Repopulate the new sidecar using `Strategy.rebalance(gauge)`
-            IStrategy(strategy).rebalance(gauge);
+            IStrategy(cache.strategy).rebalance(gauge);
         }
 
         /// 2. Prepare the initialization data for the reward receiver
         /// The reward receiver needs: vault
-        bytes memory data = abi.encodePacked(vault);
+        bytes memory data = abi.encodePacked(cache.vault, cache.rewardReceiver, REWARD_ROUTER);
 
-        /// 2b. Generate a deterministic salt based on the vault
-        bytes32 salt = keccak256(abi.encodePacked(vault));
+        /// 2b. Generate a deterministic salt based on the initialization data.
+        bytes32 salt = keccak256(data);
 
         /// 2c. Clone the reward receiver implementation with the initialization data.
-        address newRewardReceiver = Clones.cloneDeterministicWithImmutableArgs(newRewardReceiperImplementation, data, salt);
+        address newRewardReceiver = Clones.cloneDeterministicWithImmutableArgs(cache.newRewardReceiperImplementation, data, salt);
 
         /// 3. Update the reward receiver in the ProtocolController.
-        PROTOCOL_CONTROLLER.registerVault(gauge, vault, asset, newRewardReceiver, PROTOCOL_ID);
+        PROTOCOL_CONTROLLER.registerVault(gauge, cache.vault, cache.asset, newRewardReceiver, PROTOCOL_ID);
 
         /// 4. Set the reward receiver for the gauge.
         _setRewardReceiver(gauge, newRewardReceiver);

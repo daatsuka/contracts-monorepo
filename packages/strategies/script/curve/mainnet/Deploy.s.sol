@@ -78,6 +78,7 @@ contract Deploy is Base {
             address(rewardVaultImplementation),
             address(rewardReceiverImplementation),
             address(0),
+            address(0),
             locker,
             address(gateway),
             address(convexSidecarFactory)

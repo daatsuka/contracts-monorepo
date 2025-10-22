@@ -136,6 +136,8 @@ contract RewardReceiver is IRewardReceiver {
     /// @param token The reward token to deposit.
     /// @param amount The amount of rewards to deposit.
     function _depositLegacyRewards(IERC20 token, uint128 amount) internal {
+        if (legacyRewardReceiver() == address(0)) return;
+
         /// Approve the legacy reward receiver to spend the reward token.
         token.transfer(legacyRewardReceiver(), amount);
 

@@ -81,6 +81,7 @@ abstract contract PendleIntegration is BaseIntegrationTest {
                 address(protocolController),
                 address(rewardVaultImplementation),
                 address(rewardReceiverImplementation),
+                address(0),
                 config.base.locker,
                 address(gateway)
             )

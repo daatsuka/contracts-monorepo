@@ -30,6 +30,9 @@ abstract contract Factory is ProtocolContext {
     /// @notice Reward migration module address.
     address public immutable REWARD_RECEIVER_MIGRATION_MODULE;
 
+    /// @notice Reward router address.
+    address public immutable REWARD_ROUTER;
+
     //////////////////////////////////////////////////////
     // --- ERRORS
     //////////////////////////////////////////////////////
@@ -75,6 +78,7 @@ abstract contract Factory is ProtocolContext {
         address _vaultImplementation,
         address _rewardReceiverImplementation,
         address _rewardReceiverMigrationModule,
+        address _rewardRouter,
         bytes4 _protocolId,
         address _locker,
         address _gateway
@@ -85,6 +89,7 @@ abstract contract Factory is ProtocolContext {
             ZeroAddress()
         );
 
+        REWARD_ROUTER = _rewardRouter;
         REWARD_VAULT_IMPLEMENTATION = _vaultImplementation;
         REWARD_RECEIVER_IMPLEMENTATION = _rewardReceiverImplementation;
         REWARD_RECEIVER_MIGRATION_MODULE = _rewardReceiverMigrationModule;
@@ -123,10 +128,10 @@ abstract contract Factory is ProtocolContext {
 
         /// Prepare the initialization data for the reward receiver
         /// The reward receiver needs: vault
-        data = abi.encodePacked(vault);
+        data = abi.encodePacked(vault, address(0), REWARD_ROUTER);
 
-        /// Generate a deterministic salt based on the vault
-        salt = keccak256(abi.encodePacked(vault));
+        /// Generate a deterministic salt based on the initialization data.
+        salt = keccak256(data);
 
         /// Deploy Reward Receiver.
         rewardReceiver = Clones.cloneDeterministicWithImmutableArgs(REWARD_RECEIVER_IMPLEMENTATION, data, salt);

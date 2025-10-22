@@ -55,12 +55,13 @@ contract CurveFactory is Factory {
         address protocolController,
         address vaultImplementation,
         address rewardReceiverImplementation,
+        address rewardRouter,
         address locker,
         address gateway,
         address convexSidecarFactory,
         address rewardReceiverMigrationModule
     )
-        Factory(protocolController, vaultImplementation, rewardReceiverImplementation, rewardReceiverMigrationModule, CURVE_PROTOCOL_ID, locker, gateway)
+        Factory(protocolController, vaultImplementation, rewardReceiverImplementation, rewardReceiverMigrationModule,rewardRouter, CURVE_PROTOCOL_ID, locker, gateway)
     {
         GAUGE_CONTROLLER = gaugeController;
         CVX = cvx;
