@@ -29,7 +29,7 @@ contract OnlyBoostAllocator is Allocator {
     mapping(address => bool) public lockerOnly;
 
     /// @notice Emitted when the locker-only override is toggled for a gauge.
-    event SidecarOverrideUpdated(address indexed gauge, bool useSidecar);
+    event LockerOnlyUpdated(address indexed gauge, bool lockerOnly);
 
     /// @notice Initializes the OnlyBoostAllocator contract
     /// @param _locker Address of the Stake DAO Liquidity Locker
@@ -48,11 +48,10 @@ contract OnlyBoostAllocator is Allocator {
     }
 
     /// @notice Enables or disables sidecar allocations for a gauge.
-    /// @dev    Callable by the gateway (same as locker on L2s) to coordinate migrations.
-    function setLockerOnly(address gauge, bool value) external {
-        require(msg.sender == GATEWAY, "OnlyGateway");
+    /// @dev Need to rebalance the allocator to update the allocation targets, else the deposit/withdrawal will fail.
+    function setLockerOnly(address gauge, bool value) external onlyGateway {
         lockerOnly[gauge] = value;
-        emit SidecarOverrideUpdated(gauge, !value);
+        emit LockerOnlyUpdated(gauge, value);
     }
 
     //////////////////////////////////////////////////////
@@ -69,7 +68,6 @@ contract OnlyBoostAllocator is Allocator {
         // 1. Resolve the sidecar for the gauge.
         address sidecar = CONVEX_SIDECAR_FACTORY.sidecar(gauge);
 
-        // 2. If no sidecar exists, delegate to the base allocator.
         if (sidecar == address(0) || lockerOnly[gauge]) {
             return super.getDepositAllocation(asset, gauge, amount);
         }

@@ -47,6 +47,11 @@ contract RewardReceiverL2 is IRewardReceiver {
     // --- EXTERNAL FUNCTIONS
     //////////////////////////////////////////////////////
 
+    /// @notice Pulls rewards from the reward receiver to the reward router.
+    function pullRewards(address) external pure returns (uint128) {
+        revert("Not implemented");
+    }
+
     /// @notice Distributes all rewards to the reward vault.
     /// @dev Iterates through all reward tokens registered in the vault,
     ///      checks balances, and forwards any available rewards.

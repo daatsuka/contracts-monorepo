@@ -22,6 +22,15 @@ contract Allocator is IAllocator {
     /// @notice Error thrown when the gateway is zero address
     error GatewayZeroAddress();
 
+    /// @notice Error thrown when the caller is not the gateway
+    error OnlyGateway();
+
+    /// @notice Modifier to restrict functions to the gateway
+    modifier onlyGateway() {
+        require(msg.sender == GATEWAY, OnlyGateway());
+        _;
+    }
+
     /// @notice Initializes the allocator with locker and gateway addresses
     /// @param _locker Protocol's token holder (pass 0 for L2s where gateway holds tokens)
     /// @param _gateway Safe multisig that executes transactions

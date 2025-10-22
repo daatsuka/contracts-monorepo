@@ -349,7 +349,7 @@ abstract contract Strategy is IStrategy, ProtocolContext {
                     // Direct transfer for HARVEST policy
                     _transferToAccountant(pendingRewardsAmount);
                 }
-            } else if (ISidecar(target).getPendingRewards() > 0) {
+            } else {
                 pendingRewardsAmount = ISidecar(target).claim();
             }
 
