@@ -129,7 +129,7 @@ contract MorphoMarketFactory is ILendingFactory {
         uint256 collateralToSupply = Math.mulDiv(
             Math.mulDiv(
                 borrowAmount,
-                10 ** IOracle(morphoMarketParams.oracle).ORACLE_BASE_EXPONENT(),
+                10 ** IOracle(morphoMarketParams.oracle).ORACLE_SCALING_EXPONENT(),
                 IOracle(morphoMarketParams.oracle).price(),
                 Math.Rounding.Ceil
             ),

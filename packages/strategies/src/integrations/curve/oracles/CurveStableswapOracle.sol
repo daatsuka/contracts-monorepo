@@ -8,11 +8,11 @@ import {ICurveStableSwapPool} from "src/interfaces/ICurvePool.sol";
 /**
  * @title  CurveStableswapOracle
  * @notice Read-only price oracle that returns the value of one Curve
- *         **StableSwap** LP token expressed in an arbitrary **loan
+ *         **StableSwap** LP token expressed in an arbitrary **quote
  *         asset** (USDC, crvUSD, USDT, …).
  *
- *         The oracle is intended for lending markets (Morpho etc.) where the LP token is
- *         used as collateral and the loan asset is the unit in which debts are
+ *         The oracle is intended for lending markets where Curve's LP token (base asset) is
+ *         used as collateral and the loan asset (quote asset) is the unit in which debts are
  *         denominated.
  *
  *         Supported pool families: **StableSwap** pools and **StableSwap-NG** pools
@@ -20,14 +20,15 @@ import {ICurveStableSwapPool} from "src/interfaces/ICurvePool.sol";
  *
  * @dev    Pricing formula
  *         ----------------
- *             Price(LP / Loan) = min(price_oracle(i)) × get_virtual_price()    ⎫ in coin0
- *                               × Π price(hopᵢ)                                ⎬ coin0 → USD
- *                               ÷ price(Loan / USD)                            ⎭ USD    → Loan
+ *             Price(Base / Quote) = min(price_oracle(i)) × get_virtual_price()  ⎫ in coin0
+ *                               × Π price(hopᵢ)                                 ⎬ coin0 → USD
+ *                               ÷ price(Quote / USD)                            ⎭ USD    → Quote
  *
- *         • Uses Curve's EMA price oracle for conservative pricing across all pool assets
- *         • `price_oracle(i)` returns the price of coin[i+1] relative to coin0 (18 decimals)
- *         • `get_virtual_price()` returns the LP token price in coin0 terms (18 decimals)
- *         • `token0ToUsdFeeds` is an ordered array of Chainlink feeds that, hop by hop,
+ *        • The base asset is the LP token itself
+ *        • Uses Curve's EMA price oracle for conservative pricing across all pool assets
+ *        • `price_oracle(i)` returns the price of coin[i+1] relative to coin0 (18 decimals)
+ *        • `get_virtual_price()` returns the LP token price in coin0 terms (18 decimals)
+ *        • `token0ToUsdFeeds` is an ordered array of Chainlink feeds that, hop by hop,
  *           convert coin0 into USD. Each element consumes the output of the previous hop.
  *
  *         Appreciating Token Adjustment
@@ -48,7 +49,7 @@ import {ICurveStableSwapPool} from "src/interfaces/ICurvePool.sol";
  *
  *         Feed availability and adapter pattern
  *         ------------------------------------
- *         When coin0 ≠ loan asset, the oracle requires a hop-chain to convert coin0 to USD.
+ *         When coin0 ≠ quote asset, the oracle requires a hop-chain to convert coin0 to USD.
  *         Each hop in the chain can return prices in any denomination - the chain composition
  *         determines the final USD conversion.
  *
@@ -67,9 +68,9 @@ import {ICurveStableSwapPool} from "src/interfaces/ICurvePool.sol";
  *         • https://www.chainsecurity.com/blog/curve-lp-oracle-manipulation-post-mortem
  *         • https://www.chainsecurity.com/blog/heartbreaks-curve-lp-oracles
  *
- *         Optional Loan Asset Feed
+ *         Optional Quote Asset Feed
  *         ------------------------------------
- *         When coin0 = loan asset, no external feeds are required and the oracle
+ *         When coin0 = quote asset, no external feeds are required and the oracle
  *         provides direct pricing with optimal gas efficiency.
  *
  *         Limitations – Pool Compatibility
@@ -109,18 +110,18 @@ contract CurveStableswapOracle is BaseOracle {
 
     constructor(
         address _curvePool,
-        address _loanAsset,
-        address _loanAssetFeed,
-        uint256 _loanAssetFeedHeartbeat,
+        address _quoteAsset,
+        address _quoteAssetFeed,
+        uint256 _quoteAssetFeedHeartbeat,
         address[] memory _token0ToUsdFeeds,
         uint256[] memory _token0ToUsdHeartbeats,
         uint256 _baseExponent
     )
         BaseOracle(
             _curvePool,
-            _loanAsset,
-            _loanAssetFeed,
-            _loanAssetFeedHeartbeat,
+            _quoteAsset,
+            _quoteAssetFeed,
+            _quoteAssetFeedHeartbeat,
             _token0ToUsdFeeds,
             _token0ToUsdHeartbeats,
             _baseExponent
@@ -137,6 +138,7 @@ contract CurveStableswapOracle is BaseOracle {
     ///////////////////////////////////////////////////////////////
 
     /// @notice Gets the LP token price in coin0 terms using Curve's EMA price oracle
+    /// @dev The base asset is the Curve pool address
     /// @return lpPrice The LP token price in coin0 terms (18 decimals)
     function _getLpPriceInCoin0() internal view override returns (uint256) {
         uint256 minPrice = 1e18;
@@ -144,12 +146,12 @@ contract CurveStableswapOracle is BaseOracle {
         // Get minimum price across all coins (excluding coin0)
         for (uint256 i; i < N_COINS - 1; i++) {
             uint256 _price = NO_ARGUMENT
-                ? ICurveStableSwapPool(CURVE_POOL).price_oracle()
-                : ICurveStableSwapPool(CURVE_POOL).price_oracle(i);
+                ? ICurveStableSwapPool(BASE_ASSET).price_oracle()
+                : ICurveStableSwapPool(BASE_ASSET).price_oracle(i);
             if (_price < minPrice) minPrice = _price;
         }
 
-        uint256 virtualPrice = ICurveStableSwapPool(CURVE_POOL).get_virtual_price();
+        uint256 virtualPrice = ICurveStableSwapPool(BASE_ASSET).get_virtual_price();
 
         // Multiply by virtual price to get LP price in coin0 terms
         return Math.mulDiv(minPrice, virtualPrice, 1e18);
@@ -209,17 +211,18 @@ Constructor signature
 
     CurveStableswapOracle(
         curvePool,
-        loanAsset,                 // USDC in the examples below
-        loanAssetFeed,             // USDC/USD Chainlink feed (not required if coin0 = loan asset)
-        loanAssetHeartbeat,        // Heartbeat for loan asset feed (not required if loanAssetFeed is not set)
-        token0ToUsdFeeds,          // Array of feeds to convert coin0 to USD (not required if coin0 = loan asset)
-        token0ToUsdHeartbeats      // Array of heartbeats for each feed (not required if token0ToUsdFeeds is not set)
+        quoteAsset,                 // USDC in the examples below
+        quoteAssetFeed,             // USDC/USD Chainlink feed (not required if coin0 = quote asset)
+        quoteAssetHeartbeat,        // Heartbeat for quote asset feed (not required if quoteAssetFeed is not set)
+        token0ToUsdFeeds,           // Array of feeds to convert coin0 to USD (not required if coin0 = quote asset)
+        token0ToUsdHeartbeats       // Array of heartbeats for each feed (not required if token0ToUsdFeeds is not set)
+        baseExponent                // Base exponent used to scale the price. Protocol specific.
     )
 
 Each element `token0ToUsdFeeds[i]` converts the *output* of the previous hop into the
 *input* of the next hop, until the value is finally expressed in **USD**. For
 lending markets that borrow **USDC**, you then pass the USDC/USD feed via the
-dedicated `loanAssetFeed` parameter.
+dedicated `quoteAssetFeed` parameter.
 
 IMPORTANT: The oracle uses Curve's EMA price oracle for conservative pricing.
 The minimum price across all pool assets (excluding coin0) is used to prevent
@@ -230,13 +233,13 @@ overvaluation during asset depegs.
 ---------------------------------------------------------------------
 • Address: 0x4f493B7dE8aAC7d55F71853688b1F7C8F0243C85
 • Pool assets: USDC, USDT
-• coin0 = USDC (= loan asset)
+• coin0 = USDC (= quote asset)
 • No conversion needed: direct pricing
 
       token0ToUsdFeeds       = []                    // Empty array
       token0ToUsdHeartbeats  = []                    // Empty array
-      loanAssetFeed          = address(0)            // No feed needed
-      loanAssetHeartbeat     = 0                     // No heartbeat needed
+      quoteAssetFeed          = address(0)            // No feed needed
+      quoteAssetHeartbeat     = 0                     // No heartbeat needed
 
 The oracle fetches the LP price directly from Curve's price oracle and scales it.
 
@@ -245,13 +248,13 @@ The oracle fetches the LP price directly from Curve's price oracle and scales it
 ---------------------------------------------------------------------
 • Address: 0x390f3595bCa2Df7d23783dFd126427CCeb997BF4
 • Pool assets: USDT, crvUSD
-• coin0 = USDT (≠ loan asset USDC)
+• coin0 = USDT (≠ quote asset USDC)
 • Need to convert USDT → USD → USDC
 
       token0ToUsdFeeds       = [USDT/USD feed]
       token0ToUsdHeartbeats  = [1 days]
-      loanAssetFeed          = USDC/USD feed
-      loanAssetHeartbeat     = 1 days
+      quoteAssetFeed          = USDC/USD feed
+      quoteAssetHeartbeat     = 1 days
 
 The oracle uses Curve's minimum price (USDT vs crvUSD) and converts USDT to USDC.
 
@@ -260,13 +263,13 @@ The oracle uses Curve's minimum price (USDT vs crvUSD) and converts USDT to USDC
 ---------------------------------------------------------------------
 • Address: 0x9c3B46C0Ceb5B9e304FCd6D88Fc50f7DD24B31Bc
 • Pool assets: wETH, frxETH
-• coin0 = wETH (≠ loan asset USDC)
+• coin0 = wETH (≠ quote asset USDC)
 • Need to convert ETH → USD → USDC (1 wETH = 1 ETH)
 
       token0ToUsdFeeds       = [ETH/USD feed]
       token0ToUsdHeartbeats  = [1 days]
-      loanAssetFeed          = USDC/USD feed
-      loanAssetHeartbeat     = 1 days
+      quoteAssetFeed          = USDC/USD feed
+      quoteAssetHeartbeat     = 1 days
 
 The oracle uses Curve's minimum price (wETH vs frxETH) and converts wETH to USDC.
 
@@ -275,13 +278,13 @@ The oracle uses Curve's minimum price (wETH vs frxETH) and converts wETH to USDC
 ---------------------------------------------------------------------
 • Address: 0xB7ECB2AA52AA64a717180E030241bC75Cd946726
 • Pool assets: wBTC, tBTC
-• coin0 = wBTC (≠ loan asset USDC)
+• coin0 = wBTC (≠ quote asset USDC)
 • Need to convert wBTC → BTC → USD → USDC (because there is no wBTC/USD feed)
 
       token0ToUsdFeeds       = [wBTC/BTC feed, BTC/USD feed]
       token0ToUsdHeartbeats  = [1 days, 1 days]
-      loanAssetFeed          = USDC/USD feed
-      loanAssetHeartbeat     = 1 days
+      quoteAssetFeed          = USDC/USD feed
+      quoteAssetHeartbeat     = 1 days
 
 The oracle uses Curve's minimum price (wBTC vs tBTC) and converts wBTC to USDC
 via the hop chain: wBTC → BTC → USD → USDC.
@@ -291,13 +294,13 @@ via the hop chain: wBTC → BTC → USD → USDC.
 ---------------------------------------------------------------------
 • Address: 0x00836Fe54625BE242BcFA286207795405ca4fD10
 • Pool assets: sUSDS, USDT
-• coin0 = sUSDS (≠ loan asset USDC)
+• coin0 = sUSDS (≠ quote asset USDC)
 • Need to convert USDS → USDC (because coin0 is an appreciating token, the first feed must price the principal token, not the wrapper token!)
 
       token0ToUsdFeeds       = [USDS/USD feed] // Principal token feed
       token0ToUsdHeartbeats  = [23 hours]
-      loanAssetFeed          = USDC/USD feed
-      loanAssetHeartbeat     = 1 days
+      quoteAssetFeed          = USDC/USD feed
+      quoteAssetHeartbeat     = 1 days
 
 The coin0 is an appreciating token, so the first feed must price the principal token, not the wrapper token!
 The oracle uses Curve's minimum price (sUSDS vs USDT) and converts USDS to USDC via the hop chain: USDS → USDC.

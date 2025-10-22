@@ -174,15 +174,10 @@ abstract contract CurveMorphoMarketDeployer is Script {
         bytes memory data
     ) internal {
         uint256 price = oracle.price();
-        uint256 unscaledPrice = price
-            / (10
-                ** (oracle.ORACLE_BASE_EXPONENT()
-                    - wrapper.decimals()
-                    + IERC20Metadata(oracle.LOAN_ASSET()).decimals()));
 
         string memory prompt = "\n\n\n--------------------------------\n";
         prompt = prompt.append("The LP token is priced ");
-        prompt = prompt.append(vm.toString(unscaledPrice), " ", IERC20Metadata(loanAsset).symbol());
+        prompt = prompt.append(vm.toString(price), " (", IERC20Metadata(loanAsset).symbol(), " decimals)");
 
         prompt = prompt.append("\n\n");
         prompt = prompt.append("Does it make sense to you? (y/n)");
