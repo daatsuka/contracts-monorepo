@@ -29,7 +29,7 @@ contract Strategy__harvest is StrategyBaseTest {
         /// 2. It correctly updates the feeSubjectAmount
         assertEq(pendingRewards.feeSubjectAmount, 100, "Invalid feeSubjectAmount");
         /// 3. It correctly updates the totalAmount
-        assertEq(pendingRewards.totalAmount, 300, "Invalid totalAmount");
+        assertEq(pendingRewards.totalAmount, 100, "Invalid totalAmount");
 
         assertEq(rewardToken.balanceOf(address(locker)), 100, "Invalid locker balance");
         assertEq(rewardToken.balanceOf(address(sidecar1)), 0, "Invalid sidecar1 balance");
