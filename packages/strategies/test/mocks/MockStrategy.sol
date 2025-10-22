@@ -70,6 +70,8 @@ contract MockStrategy is IStrategy {
 
     function shutdown(address) external override {}
 
+    function rebalance(address) external override {}
+
     function balanceOf(address) external pure returns (uint256) {
         return 0;
     }

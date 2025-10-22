@@ -28,4 +28,5 @@ interface IStrategy {
     function flush() external;
 
     function shutdown(address gauge) external;
+    function rebalance(address gauge) external;
 }
