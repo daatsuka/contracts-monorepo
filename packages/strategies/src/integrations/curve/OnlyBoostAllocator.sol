@@ -5,7 +5,8 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {Allocator} from "src/Allocator.sol";
 import {IBalanceProvider} from "src/interfaces/IBalanceProvider.sol";
 import {ISidecar} from "src/interfaces/ISidecar.sol";
-import {ISidecarFactory} from "src/interfaces/ISidecarFactory.sol";
+import {IConvexSidecarFactory} from "src/interfaces/IConvexSidecarFactory.sol";
+
 
 /// @title OnlyBoostAllocator.
 /// @author Stake DAO
@@ -23,7 +24,7 @@ contract OnlyBoostAllocator is Allocator {
     address public immutable CONVEX_BOOST_HOLDER;
 
     /// @notice Address of the Convex Sidecar Factory contract
-    ISidecarFactory public immutable CONVEX_SIDECAR_FACTORY;
+    IConvexSidecarFactory public immutable CONVEX_SIDECAR_FACTORY;
 
     /// @notice Gauges forced to allocate 100% to the locker (used during migrations).
     mapping(address => bool) public lockerOnly;
@@ -44,12 +45,12 @@ contract OnlyBoostAllocator is Allocator {
     ) Allocator(_locker, _gateway) {
         BOOST_PROVIDER = _boostProvider;
         CONVEX_BOOST_HOLDER = _convexBoostHolder;
-        CONVEX_SIDECAR_FACTORY = ISidecarFactory(_convexSidecarFactory);
+        CONVEX_SIDECAR_FACTORY = IConvexSidecarFactory(_convexSidecarFactory);
     }
 
     /// @notice Enables or disables sidecar allocations for a gauge.
     /// @dev Need to rebalance the allocator to update the allocation targets, else the deposit/withdrawal will fail.
-    function setLockerOnly(address gauge, bool value) external onlyGateway {
+    function setLockerOnly(address gauge, bool value) external onlyLocker {
         lockerOnly[gauge] = value;
         emit LockerOnlyUpdated(gauge, value);
     }
@@ -66,7 +67,7 @@ contract OnlyBoostAllocator is Allocator {
         returns (Allocation memory alloc)
     {
         // 1. Resolve the sidecar for the gauge.
-        address sidecar = CONVEX_SIDECAR_FACTORY.sidecar(gauge);
+        address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
 
         if (sidecar == address(0) || lockerOnly[gauge]) {
             return super.getDepositAllocation(asset, gauge, amount);
@@ -104,7 +105,7 @@ contract OnlyBoostAllocator is Allocator {
         returns (Allocation memory alloc)
     {
         // 1. Resolve the sidecar.
-        address sidecar = CONVEX_SIDECAR_FACTORY.sidecar(gauge);
+        address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
 
         // 2. Fallback to base allocator if none.
         if (sidecar == address(0) || lockerOnly[gauge]) {
@@ -161,10 +162,11 @@ contract OnlyBoostAllocator is Allocator {
         returns (Allocation memory alloc)
     {
         // 1. Resolve sidecar.
-        address sidecar = CONVEX_SIDECAR_FACTORY.sidecar(gauge);
-        if (sidecar == address(0) || lockerOnly[gauge]) {
+        address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
+        if (sidecar == address(0)) {
             return super.getRebalancedAllocation(asset, gauge, totalBalance);
         }
+
 
         // 2. Prepare struct.
         alloc.asset = asset;
@@ -172,13 +174,21 @@ contract OnlyBoostAllocator is Allocator {
         alloc.targets = _targets(sidecar);
         alloc.amounts = _pair(0, 0);
 
-        // 3. For rebalancing, we still want to match the optimal balance based on Convex holdings
-        // This ensures we maintain the boost-maximizing ratio
-        uint256 optimalLockerBalance = getOptimalLockerBalance(gauge);
 
-        // Cap the locker amount to the total balance available
-        alloc.amounts[1] = Math.min(optimalLockerBalance, totalBalance);
-        alloc.amounts[0] = totalBalance - alloc.amounts[1];
+        if (lockerOnly[gauge]) {
+            alloc.amounts[0] = totalBalance;
+            alloc.amounts[1] = 0;
+        }
+        else {
+            // 3. For rebalancing, we still want to match the optimal balance based on Convex holdings
+            // This ensures we maintain the boost-maximizing ratio
+            uint256 optimalLockerBalance = getOptimalLockerBalance(gauge);
+
+            // Cap the locker amount to the total balance available
+            alloc.amounts[1] = Math.min(optimalLockerBalance, totalBalance);
+            alloc.amounts[0] = totalBalance - alloc.amounts[1];
+
+        }
     }
 
     //////////////////////////////////////////////////////
@@ -187,7 +197,7 @@ contract OnlyBoostAllocator is Allocator {
 
     /// @inheritdoc Allocator
     function getAllocationTargets(address gauge) public view override returns (address[] memory) {
-        address sidecar = CONVEX_SIDECAR_FACTORY.sidecar(gauge);
+        address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
         if (sidecar == address(0) || lockerOnly[gauge]) {
             return super.getAllocationTargets(gauge);
         }

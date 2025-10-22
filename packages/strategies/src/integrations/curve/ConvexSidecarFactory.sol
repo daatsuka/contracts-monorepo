@@ -20,6 +20,8 @@ contract ConvexSidecarFactory is SidecarFactory {
     /// @notice Convex Booster contract address
     address public immutable BOOSTER;
 
+    address public constant OLD_SIDECAR_FACTORY = 0x7Fa7fDb80b17f502C323D14Fa654a1e56B03C592;
+
     /// @notice Error emitted when the pool is shutdown
     error PoolShutdown();
 
@@ -94,5 +96,13 @@ contract ConvexSidecarFactory is SidecarFactory {
         PROTOCOL_CONTROLLER.setValidAllocationTarget(gauge, sidecarAddress);
 
         return sidecarAddress;
+    }
+
+    function getSidecar(address gauge) public view returns (address _sidecar) {
+        _sidecar = sidecar[gauge];
+
+        if (_sidecar == address(0)) {
+            _sidecar = ConvexSidecarFactory(OLD_SIDECAR_FACTORY).sidecar(gauge);
+        }
     }
 }

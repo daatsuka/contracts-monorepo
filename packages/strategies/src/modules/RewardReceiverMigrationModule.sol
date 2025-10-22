@@ -86,19 +86,16 @@ contract RewardReceiverMigrationModule is ProtocolContext {
             PROTOCOL_CONTROLLER.removeValidAllocationTarget(gauge, cache.sidecar);
 
             /// 1e. Freeze Convex allocations using `OnlyBoostAllocator.setLockerOnly(gauge, true)`
-            OnlyBoostAllocator(cache.allocator).setLockerOnly(gauge, true);
+            _executeTransaction(address(cache.allocator), abi.encodeWithSelector(OnlyBoostAllocator.setLockerOnly.selector, gauge, true));
 
             /// 1f. Rebalance the strategy to drain the old sidecar.
             IStrategy(cache.strategy).rebalance(gauge);
 
             /// 1g. Deploy new sidecar using `ConvexSidecarFactory.create(gauge, abi.encode(pid))` using the new ConvexSidecarFactory contract
-            address newSidecar = ConvexSidecarFactory(cache.sidecarFactory).create(gauge, abi.encode(pid));
-
-            /// 1h. Enable new sidecar in the ProtocolController using `setValidAllocationTarget(gauge, newSidecar)`
-            PROTOCOL_CONTROLLER.setValidAllocationTarget(gauge, newSidecar);
+            ConvexSidecarFactory(cache.sidecarFactory).create(gauge, abi.encode(pid));
 
             /// 1i. Reenable Convex allocations using `OnlyBoostAllocator.setLockerOnly(gauge, false)`
-            OnlyBoostAllocator(cache.allocator).setLockerOnly(gauge, false);
+            _executeTransaction(address(cache.allocator), abi.encodeWithSelector(OnlyBoostAllocator.setLockerOnly.selector, gauge, false));
 
             /// 1j. Repopulate the new sidecar using `Strategy.rebalance(gauge)`
             IStrategy(cache.strategy).rebalance(gauge);

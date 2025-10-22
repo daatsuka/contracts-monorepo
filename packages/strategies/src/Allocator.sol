@@ -22,12 +22,12 @@ contract Allocator is IAllocator {
     /// @notice Error thrown when the gateway is zero address
     error GatewayZeroAddress();
 
-    /// @notice Error thrown when the caller is not the gateway
-    error OnlyGateway();
+    /// @notice Error thrown when the caller is not the locker
+    error OnlyLocker();
 
     /// @notice Modifier to restrict functions to the gateway
-    modifier onlyGateway() {
-        require(msg.sender == GATEWAY, OnlyGateway());
+    modifier onlyLocker() {
+        require(msg.sender == LOCKER, OnlyLocker());
         _;
     }
 

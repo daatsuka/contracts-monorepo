@@ -27,7 +27,6 @@ import {OnlyBoostAllocator} from "src/integrations/curve/OnlyBoostAllocator.sol"
 import {RewardReceiverMigrationModule} from "src/modules/RewardReceiverMigrationModule.sol";
 
 contract RewardReceiverMigrationModuleTest is Test {
-
     address public constant OLD_STRATEGY = 0x69D61428d089C2F35Bf6a472F540D0F82D1EA2cd;
 
     bytes4 public constant PROTOCOL_ID = bytes4(keccak256("CURVE"));
@@ -44,6 +43,10 @@ contract RewardReceiverMigrationModuleTest is Test {
     RewardReceiver public rewardReceiverImplementation;
 
     RewardReceiverMigrationModule module;
+
+    // Cached prevModule values computed at the initial state (before any modifications)
+    address private prevModuleForOldStrategy;
+    address private prevModuleForOldFactory;
 
     function setUp() public {
         vm.createSelectFork("mainnet", 23_633_970);
@@ -116,6 +119,19 @@ contract RewardReceiverMigrationModuleTest is Test {
             convexSidecarFactory: address(sidecarFactory)
         });
 
+        // Compute prevModule values ONCE at the initial state
+        // Both schedule and execute will use these same values
+        prevModuleForOldStrategy = _getPrevModule(CS.STRATEGY);
+
+        // If old factory comes after old strategy in the linked list,
+        // the prevModule for old factory becomes the prevModule of old strategy
+        address tempPrevForFactory = _getPrevModule(CS.FACTORY);
+        if (tempPrevForFactory == CS.STRATEGY) {
+            prevModuleForOldFactory = prevModuleForOldStrategy;
+        } else {
+            prevModuleForOldFactory = tempPrevForFactory;
+        }
+
         _scheduleTimelockTransaction();
 
         /// Skip 2 days + 1 second to ensure the timelock is executed.
@@ -125,9 +141,38 @@ contract RewardReceiverMigrationModuleTest is Test {
     }
 
     function test_setupMigrationModule() public view {
-        assertEq(module.REWARD_ROUTER(), address(rewardRouter));
-        assertEq(module.OLD_SIDECAR_FACTORY(), CS.CONVEX_SIDECAR_FACTORY);
-        assertEq(module.NEW_SIDECAR_FACTORY(), address(sidecarFactory));
+        // Verify module configuration
+        assertEq(module.REWARD_ROUTER(), address(rewardRouter), "Module reward router mismatch");
+        assertEq(module.OLD_SIDECAR_FACTORY(), CS.CONVEX_SIDECAR_FACTORY, "Module old sidecar factory mismatch");
+        assertEq(module.NEW_SIDECAR_FACTORY(), address(sidecarFactory), "Module new sidecar factory mismatch");
+
+        // Group 1: Verify old contract permissions removed
+        assertFalse(protocolController.isRegistrar(CS.FACTORY), "Old factory should not be registrar");
+        assertFalse(protocolController.isRegistrar(CS.CONVEX_SIDECAR_FACTORY), "Old sidecar factory should not be registrar");
+
+        // Group 2: Verify new contract permissions granted
+        assertTrue(protocolController.isRegistrar(address(module)), "Migration module should be registrar");
+        assertTrue(protocolController.isRegistrar(address(factory)), "New factory should be registrar");
+        assertTrue(protocolController.isRegistrar(address(sidecarFactory)), "New sidecar factory should be registrar");
+
+        // Group 3: Verify protocol components updated
+        assertEq(protocolController.factory(PROTOCOL_ID), address(factory), "Protocol factory not updated");
+        assertEq(protocolController.allocator(PROTOCOL_ID), address(allocator), "Protocol allocator not updated");
+        assertEq(protocolController.strategy(PROTOCOL_ID), address(strategy), "Protocol strategy not updated");
+
+        // Group 4: Verify Gateway modules updated
+        assertFalse(IModuleManager(CS.GATEWAY).isModuleEnabled(CS.STRATEGY), "Old strategy should not be enabled");
+        assertTrue(IModuleManager(CS.GATEWAY).isModuleEnabled(address(strategy)), "New strategy should be enabled");
+        assertFalse(IModuleManager(CS.GATEWAY).isModuleEnabled(CS.FACTORY), "Old factory should not be enabled");
+        assertTrue(IModuleManager(CS.GATEWAY).isModuleEnabled(address(factory)), "New factory should be enabled");
+        assertTrue(IModuleManager(CS.GATEWAY).isModuleEnabled(address(module)), "Migration module should be enabled");
+    }
+
+    function test_migrate() public {
+        /// 1. Migrate the reward receiver for a given gauge.
+        module.migrate(0xf69Fb60B79E463384b40dbFDFB633AB5a863C9A2);
+
+        assertTrue(true);
     }
 
     //////////////////////////////////////////////////////
@@ -210,7 +255,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         // 9. Remove old strategy as module in the Gateway
         targets[8] = CS.GATEWAY;
         values[8] = 0;
-        payloads[8] = _buildDisableModulePayload(CS.STRATEGY);
+        payloads[8] = _buildDisableModulePayload(prevModuleForOldStrategy, CS.STRATEGY);
 
         // 10. Add new strategy as module in the Gateway
         targets[9] = CS.GATEWAY;
@@ -220,7 +265,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         // 11. Remove old factory as module in the Gateway
         targets[10] = CS.GATEWAY;
         values[10] = 0;
-        payloads[10] = _buildDisableModulePayload(CS.FACTORY);
+        payloads[10] = _buildDisableModulePayload(prevModuleForOldFactory, CS.FACTORY);
 
         // 12. Add new factory as module in the Gateway
         targets[11] = CS.GATEWAY;
@@ -283,7 +328,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         // Group 4: Update Gateway modules
         targets[8] = CS.GATEWAY;
         values[8] = 0;
-        payloads[8] = _buildDisableModulePayload(CS.STRATEGY);
+        payloads[8] = _buildDisableModulePayload(prevModuleForOldStrategy, CS.STRATEGY);
 
         targets[9] = CS.GATEWAY;
         values[9] = 0;
@@ -291,7 +336,7 @@ contract RewardReceiverMigrationModuleTest is Test {
 
         targets[10] = CS.GATEWAY;
         values[10] = 0;
-        payloads[10] = _buildDisableModulePayload(CS.FACTORY);
+        payloads[10] = _buildDisableModulePayload(prevModuleForOldFactory, CS.FACTORY);
 
         targets[11] = CS.GATEWAY;
         values[11] = 0;
@@ -320,10 +365,10 @@ contract RewardReceiverMigrationModuleTest is Test {
     }
 
     /// @notice Helper to create Safe.execTransaction payload for disabling a module
+    /// @param prevModule The previous module in the linked list
     /// @param moduleToDisable The module address to disable
     /// @return payload The encoded Safe.execTransaction call
-    function _buildDisableModulePayload(address moduleToDisable) internal view returns (bytes memory payload) {
-        address prevModule = _getPrevModule(moduleToDisable);
+    function _buildDisableModulePayload(address prevModule, address moduleToDisable) internal view returns (bytes memory payload) {
         payload = abi.encodeCall(
             Safe.execTransaction,
             (
