@@ -77,7 +77,10 @@ contract CurveCryptoswapOracle is BaseOracle {
             _token0ToUsdHeartbeats,
             _baseExponent
         )
-    {}
+    {
+        // dry-run the internal function to detect any anomalies
+        _getLpPriceInCoin0();
+    }
 
     ///////////////////////////////////////////////////////////////
     // --- OVERRIDDEN FUNCTIONS
