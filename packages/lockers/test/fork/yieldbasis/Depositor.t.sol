@@ -161,6 +161,29 @@ contract YieldBasisDepositorForkTest is BaseDepositorTest {
         assertEq(YieldBasisDepositor(address(depositor)).lockBuffer(), expectedBufferAfter, "Buffer after deposit");
         assertEq(IERC20(token).balanceOf(locker), expectedBufferAfter, "Safe residue after deposit");
         assertEq(IERC20(sdToken).balanceOf(user), depositAmount, "sdToken mint mismatch");
+
+        deal(token, user, depositAmount);
+        vm.prank(user);
+        IERC20(token).approve(address(depositor), depositAmount);
+
+        lockedBefore = uint256(uint128(IVeToken(VE_YB).locked(locker).amount));
+        bufferBefore = YieldBasisDepositor(address(depositor)).lockBuffer();
+
+        vm.prank(user);
+        depositor.deposit(depositAmount, user);
+
+        assertEq(IERC20(token).balanceOf(user), 0, "User token balance should be zero");
+        assertEq(IERC20(sdToken).balanceOf(user), depositAmount * 2, "sdToken mint mismatch");
+
+        expectedNewLock = (bufferBefore + depositAmount) / MAXTIME * MAXTIME;
+        expectedLockedAfter = lockedBefore + expectedNewLock;
+        expectedBufferAfter = bufferBefore + depositAmount - expectedNewLock;
+
+        lockData = IVeToken(VE_YB).locked(locker);
+        assertEq(uint256(uint128(lockData.amount)), expectedLockedAfter, "Lock after deposit mismatch");
+        assertEq(YieldBasisDepositor(address(depositor)).lockBuffer(), expectedBufferAfter, "Buffer after deposit");
+        assertEq(IERC20(token).balanceOf(locker), expectedBufferAfter, "Safe residue after deposit");
+        assertEq(IERC20(sdToken).balanceOf(user), depositAmount * 2, "sdToken mint mismatch");
     }
 
     function test_VeNFTTransferMintsSdTokenThroughFallback() public {
