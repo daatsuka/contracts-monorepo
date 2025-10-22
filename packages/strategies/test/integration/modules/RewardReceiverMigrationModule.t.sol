@@ -7,6 +7,9 @@ import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {CurveStrategy as CS, CurveProtocol as CP, CurveLocker as CL} from "@address-book/src/CurveEthereum.sol";
 
+import {IModuleManager} from "@interfaces/safe/IModuleManager.sol";
+import {Safe, Enum} from "@safe/contracts/Safe.sol";
+
 import {ProtocolController} from "src/ProtocolController.sol";
 import {ProtocolTimelock} from "src/governance/ProtocolTimelock.sol";
 
@@ -18,7 +21,6 @@ import {ConvexSidecarFactory} from "src/integrations/curve/ConvexSidecarFactory.
 
 import {CurveFactory} from "src/integrations/curve/CurveFactory.sol";
 import {CurveStrategy} from "src/integrations/curve/CurveStrategy.sol";
-
 
 import {OnlyBoostAllocator} from "src/integrations/curve/OnlyBoostAllocator.sol";
 
@@ -113,29 +115,251 @@ contract RewardReceiverMigrationModuleTest is Test {
             gateway: CS.GATEWAY,
             convexSidecarFactory: address(sidecarFactory)
         });
+
+        _scheduleTimelockTransaction();
+
+        /// Skip 2 days + 1 second to ensure the timelock is executed.
+        skip(2 days + 1);
+
+        _executeTimelockTransaction();
     }
-
-
-    /// Steps:
-    /// 1. Set module as registrar in the ProtocolController
-    /// 2. Set Factory as registrar in the ProtocolController
-    /// 3. Set Convex Sidecar Factory as registrar in the ProtocolController
-
-    /// 4. Set Factory as factory for PROTOCOL_ID in the ProtocolController
-    /// 5. Set Allocator as allocator for PROTOCOL_ID in the ProtocolController
-    /// 6. Set Strategy as strategy for PROTOCOL_ID in the ProtocolController
-
-    /// 7. Remove current strategy as module in the Gateway
-    /// 8. Add new strategy as module in the Gateway
-
-    /// 9. Remove current factory as module in the Gateway
-    /// 10. Add new factory as module in the Gateway
-    /// 11. Add migration module as module in the Gateway
-    function _scheduleTimelockTransaction() internal {}
 
     function test_setupMigrationModule() public view {
         assertEq(module.REWARD_ROUTER(), address(rewardRouter));
         assertEq(module.OLD_SIDECAR_FACTORY(), CS.CONVEX_SIDECAR_FACTORY);
         assertEq(module.NEW_SIDECAR_FACTORY(), address(sidecarFactory));
     }
+
+    //////////////////////////////////////////////////////
+    // --- INTERNAL FUNCTIONS
+    //////////////////////////////////////////////////////
+
+    /// Steps:
+    ///
+    /// Group 1: Remove old contract permissions
+    /// 1. Remove old Factory as registrar in the ProtocolController
+    /// 2. Remove old Convex Sidecar Factory as registrar in the ProtocolController
+    ///
+    /// Group 2: Set new contract permissions
+    /// 3. Set migration module as registrar in the ProtocolController
+    /// 4. Set new Factory as registrar in the ProtocolController
+    /// 5. Set new Convex Sidecar Factory as registrar in the ProtocolController
+    ///
+    /// Group 3: Set protocol components in ProtocolController
+    /// 6. Set new Factory as factory for PROTOCOL_ID in the ProtocolController
+    /// 7. Set new Allocator as allocator for PROTOCOL_ID in the ProtocolController
+    /// 8. Set new Strategy as strategy for PROTOCOL_ID in the ProtocolController
+    ///
+    /// Group 4: Update Gateway modules
+    /// 9. Remove old strategy as module in the Gateway
+    /// 10. Add new strategy as module in the Gateway
+    /// 11. Remove old factory as module in the Gateway
+    /// 12. Add new factory as module in the Gateway
+    /// 13. Add migration module as module in the Gateway
+    function _scheduleTimelockTransaction() internal {
+        address[] memory targets = new address[](13);
+        uint256[] memory values = new uint256[](13);
+        bytes[] memory payloads = new bytes[](13);
+
+        // Group 1: Remove old contract permissions
+        // 1. Remove old Factory as registrar in the ProtocolController
+        targets[0] = address(protocolController);
+        values[0] = 0;
+        payloads[0] = abi.encodeWithSelector(protocolController.setRegistrar.selector, CS.FACTORY, false);
+
+        // 2. Remove old Convex Sidecar Factory as registrar in the ProtocolController
+        targets[1] = address(protocolController);
+        values[1] = 0;
+        payloads[1] = abi.encodeWithSelector(protocolController.setRegistrar.selector, CS.CONVEX_SIDECAR_FACTORY, false);
+
+        // Group 2: Set new contract permissions
+        // 3. Set migration module as registrar in the ProtocolController
+        targets[2] = address(protocolController);
+        values[2] = 0;
+        payloads[2] = abi.encodeWithSelector(protocolController.setRegistrar.selector, address(module), true);
+
+        // 4. Set new Factory as registrar in the ProtocolController
+        targets[3] = address(protocolController);
+        values[3] = 0;
+        payloads[3] = abi.encodeWithSelector(protocolController.setRegistrar.selector, address(factory), true);
+
+        // 5. Set new Convex Sidecar Factory as registrar in the ProtocolController
+        targets[4] = address(protocolController);
+        values[4] = 0;
+        payloads[4] = abi.encodeWithSelector(protocolController.setRegistrar.selector, address(sidecarFactory), true);
+
+        // Group 3: Set protocol components in ProtocolController
+        // 6. Set new Factory as factory for PROTOCOL_ID in the ProtocolController
+        targets[5] = address(protocolController);
+        values[5] = 0;
+        payloads[5] = abi.encodeWithSelector(protocolController.setFactory.selector, PROTOCOL_ID, address(factory));
+
+        // 7. Set new Allocator as allocator for PROTOCOL_ID in the ProtocolController
+        targets[6] = address(protocolController);
+        values[6] = 0;
+        payloads[6] = abi.encodeWithSelector(protocolController.setAllocator.selector, PROTOCOL_ID, address(allocator));
+
+        // 8. Set new Strategy as strategy for PROTOCOL_ID in the ProtocolController
+        targets[7] = address(protocolController);
+        values[7] = 0;
+        payloads[7] = abi.encodeWithSelector(protocolController.setStrategy.selector, PROTOCOL_ID, address(strategy));
+
+        // Group 4: Update Gateway modules
+        // Note: Gateway Safe is owned by the Timelock, so we wrap calls in Safe.execTransaction
+
+        // 9. Remove old strategy as module in the Gateway
+        targets[8] = CS.GATEWAY;
+        values[8] = 0;
+        payloads[8] = _buildDisableModulePayload(CS.STRATEGY);
+
+        // 10. Add new strategy as module in the Gateway
+        targets[9] = CS.GATEWAY;
+        values[9] = 0;
+        payloads[9] = _buildEnableModulePayload(address(strategy));
+
+        // 11. Remove old factory as module in the Gateway
+        targets[10] = CS.GATEWAY;
+        values[10] = 0;
+        payloads[10] = _buildDisableModulePayload(CS.FACTORY);
+
+        // 12. Add new factory as module in the Gateway
+        targets[11] = CS.GATEWAY;
+        values[11] = 0;
+        payloads[11] = _buildEnableModulePayload(address(factory));
+
+        // 13. Add migration module as module in the Gateway
+        targets[12] = CS.GATEWAY;
+        values[12] = 0;
+        payloads[12] = _buildEnableModulePayload(address(module));
+
+        bytes32 predecessor = bytes32(0);
+        bytes32 salt = keccak256("RewardReceiverMigration");
+        uint256 MIN_DELAY = protocolTimelock.getMinDelay();
+
+        vm.prank(DAO.GOVERNANCE);
+        protocolTimelock.scheduleBatch(targets, values, payloads, predecessor, salt, MIN_DELAY);
+    }
+
+    function _executeTimelockTransaction() internal {
+        address[] memory targets = new address[](13);
+        uint256[] memory values = new uint256[](13);
+        bytes[] memory payloads = new bytes[](13);
+
+        // Group 1: Remove old contract permissions
+        targets[0] = address(protocolController);
+        values[0] = 0;
+        payloads[0] = abi.encodeWithSelector(protocolController.setRegistrar.selector, CS.FACTORY, false);
+
+        targets[1] = address(protocolController);
+        values[1] = 0;
+        payloads[1] = abi.encodeWithSelector(protocolController.setRegistrar.selector, CS.CONVEX_SIDECAR_FACTORY, false);
+
+        // Group 2: Set new contract permissions
+        targets[2] = address(protocolController);
+        values[2] = 0;
+        payloads[2] = abi.encodeWithSelector(protocolController.setRegistrar.selector, address(module), true);
+
+        targets[3] = address(protocolController);
+        values[3] = 0;
+        payloads[3] = abi.encodeWithSelector(protocolController.setRegistrar.selector, address(factory), true);
+
+        targets[4] = address(protocolController);
+        values[4] = 0;
+        payloads[4] = abi.encodeWithSelector(protocolController.setRegistrar.selector, address(sidecarFactory), true);
+
+        // Group 3: Set protocol components in ProtocolController
+        targets[5] = address(protocolController);
+        values[5] = 0;
+        payloads[5] = abi.encodeWithSelector(protocolController.setFactory.selector, PROTOCOL_ID, address(factory));
+
+        targets[6] = address(protocolController);
+        values[6] = 0;
+        payloads[6] = abi.encodeWithSelector(protocolController.setAllocator.selector, PROTOCOL_ID, address(allocator));
+
+        targets[7] = address(protocolController);
+        values[7] = 0;
+        payloads[7] = abi.encodeWithSelector(protocolController.setStrategy.selector, PROTOCOL_ID, address(strategy));
+
+        // Group 4: Update Gateway modules
+        targets[8] = CS.GATEWAY;
+        values[8] = 0;
+        payloads[8] = _buildDisableModulePayload(CS.STRATEGY);
+
+        targets[9] = CS.GATEWAY;
+        values[9] = 0;
+        payloads[9] = _buildEnableModulePayload(address(strategy));
+
+        targets[10] = CS.GATEWAY;
+        values[10] = 0;
+        payloads[10] = _buildDisableModulePayload(CS.FACTORY);
+
+        targets[11] = CS.GATEWAY;
+        values[11] = 0;
+        payloads[11] = _buildEnableModulePayload(address(factory));
+
+        targets[12] = CS.GATEWAY;
+        values[12] = 0;
+        payloads[12] = _buildEnableModulePayload(address(module));
+
+        bytes32 predecessor = bytes32(0);
+        bytes32 salt = keccak256("RewardReceiverMigration");
+
+        vm.prank(DAO.GOVERNANCE);
+        protocolTimelock.executeBatch(targets, values, payloads, predecessor, salt);
+    }
+
+    function _getPrevModule(address moduleToFind) internal view returns (address prevModule) {
+        (address[] memory modules,) = IModuleManager(CS.GATEWAY).getModulesPaginated(address(0x1), 100);
+        prevModule = address(0x1); // sentinel
+        for (uint256 i = 0; i < modules.length; i++) {
+            if (modules[i] == moduleToFind) {
+                break;
+            }
+            prevModule = modules[i];
+        }
+    }
+
+    /// @notice Helper to create Safe.execTransaction payload for disabling a module
+    /// @param moduleToDisable The module address to disable
+    /// @return payload The encoded Safe.execTransaction call
+    function _buildDisableModulePayload(address moduleToDisable) internal view returns (bytes memory payload) {
+        address prevModule = _getPrevModule(moduleToDisable);
+        payload = abi.encodeCall(
+            Safe.execTransaction,
+            (
+                CS.GATEWAY, // to
+                0, // value
+                abi.encodeWithSelector(IModuleManager.disableModule.selector, prevModule, moduleToDisable), // data
+                Enum.Operation.Call, // operation
+                0, // safeTxGas
+                0, // baseGas
+                0, // gasPrice
+                address(0), // gasToken
+                payable(0), // refundReceiver
+                abi.encodePacked(uint256(uint160(address(protocolTimelock))), uint8(0), uint256(1)) // signatures
+            )
+        );
+    }
+
+    /// @notice Helper to create Safe.execTransaction payload for enabling a module
+    /// @param moduleToEnable The module address to enable
+    /// @return payload The encoded Safe.execTransaction call
+    function _buildEnableModulePayload(address moduleToEnable) internal view returns (bytes memory payload) {
+        payload = abi.encodeCall(
+            Safe.execTransaction,
+            (
+                CS.GATEWAY, // to
+                0, // value
+                abi.encodeWithSelector(IModuleManager.enableModule.selector, moduleToEnable), // data
+                Enum.Operation.Call, // operation
+                0, // safeTxGas
+                0, // baseGas
+                0, // gasPrice
+                address(0), // gasToken
+                payable(0), // refundReceiver
+                abi.encodePacked(uint256(uint160(address(protocolTimelock))), uint8(0), uint256(1)) // signatures
+            )
+        );
+    }
+
 }
