@@ -45,6 +45,9 @@ contract RewardReceiverMigrationModule is ProtocolContext {
     /// @notice Error thrown when the set reward receiver fails.
     error SetRewardReceiverFailed();
 
+    /// @notice Error thrown when the curve factory does not point to the expected sidecar factory.
+    error UnexpectedSidecarFactory(address expected, address actual);
+
     constructor(bytes4 _protocolId, address _protocolController, address _locker, address _gateway, address _rewardRouter, address _oldSidecarFactory, address _newSidecarFactory)
         ProtocolContext(_protocolId, _protocolController, _locker, _gateway)
     {
@@ -70,6 +73,8 @@ contract RewardReceiverMigrationModule is ProtocolContext {
             newRewardReceiperImplementation: ICurveFactory(factory).REWARD_RECEIVER_IMPLEMENTATION()
         });
 
+        require (cache.sidecarFactory == NEW_SIDECAR_FACTORY, UnexpectedSidecarFactory(NEW_SIDECAR_FACTORY, cache.sidecarFactory));
+
         address legacyRewardReceiver = _getLegacyRewardReceiver(cache.rewardReceiver);
         bytes memory data = abi.encodePacked(cache.vault, legacyRewardReceiver, REWARD_ROUTER);
 
@@ -85,14 +90,14 @@ contract RewardReceiverMigrationModule is ProtocolContext {
             /// 1c. Cache the pid.
             pid = ConvexSidecar(cache.sidecar).pid();
 
-            /// 1d. Disable old sidecar in the ProtocolController using `removeValidAllocationTarget(gauge, oldSidecar)` 
-            PROTOCOL_CONTROLLER.removeValidAllocationTarget(gauge, cache.sidecar);
-
-            /// 1e. Freeze Convex allocations using `OnlyBoostAllocator.setLockerOnly(gauge, true)`
+            /// 1d. Freeze Convex allocations using `OnlyBoostAllocator.setLockerOnly(gauge, true)`
             _executeTransaction(address(cache.allocator), abi.encodeWithSelector(OnlyBoostAllocator.setLockerOnly.selector, gauge, true));
 
-            /// 1f. Rebalance the strategy to drain the old sidecar.
+            /// 1e. Rebalance the strategy to drain the old sidecar.
             IStrategy(cache.strategy).rebalance(gauge);
+
+            /// 1f. Disable old sidecar in the ProtocolController using `removeValidAllocationTarget(gauge, oldSidecar)` 
+            PROTOCOL_CONTROLLER.removeValidAllocationTarget(gauge, cache.sidecar);
 
             /// 1g. Deploy new sidecar using `ConvexSidecarFactory.create(gauge, abi.encode(pid))` using the new ConvexSidecarFactory contract
             ConvexSidecarFactory(cache.sidecarFactory).create(gauge, abi.encode(pid));

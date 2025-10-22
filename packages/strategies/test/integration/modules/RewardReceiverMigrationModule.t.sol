@@ -230,6 +230,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         address newSidecar = sidecarFactory.sidecar(gauge);
 
         if (hadLegacySidecar) {
+            assertEq(ConvexSidecar(legacySidecar).balanceOf(), 0, "Legacy sidecar not fully drained");
             assertNotEq(newSidecar, address(0), "New sidecar not created");
             assertFalse(protocolController.isValidAllocationTarget(gauge, legacySidecar), "Legacy sidecar still whitelisted");
             assertTrue(protocolController.isValidAllocationTarget(gauge, newSidecar), "New sidecar not whitelisted");

@@ -69,7 +69,7 @@ contract OnlyBoostAllocator is Allocator {
         // 1. Resolve the sidecar for the gauge.
         address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
 
-        if (sidecar == address(0) || lockerOnly[gauge]) {
+        if (sidecar == address(0)) {
             return super.getDepositAllocation(asset, gauge, amount);
         }
 
@@ -78,6 +78,11 @@ contract OnlyBoostAllocator is Allocator {
         alloc.gauge = gauge;
         alloc.targets = _targets(sidecar);
         alloc.amounts = _pair(0, 0);
+
+        if (lockerOnly[gauge]) {
+            alloc.amounts[1] = amount;
+            return alloc;
+        }
 
         // 4. Fetch current balances.
         uint256 balanceOfLocker = IBalanceProvider(gauge).balanceOf(LOCKER);
@@ -108,7 +113,7 @@ contract OnlyBoostAllocator is Allocator {
         address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
 
         // 2. Fallback to base allocator if none.
-        if (sidecar == address(0) || lockerOnly[gauge]) {
+        if (sidecar == address(0)) {
             return super.getWithdrawalAllocation(asset, gauge, amount);
         }
 
@@ -127,6 +132,18 @@ contract OnlyBoostAllocator is Allocator {
 
         // 6. Calculate the total balance.
         uint256 totalBalance = balanceOfSidecar + balanceOfLocker;
+
+        if (lockerOnly[gauge]) {
+            if (totalBalance <= amount) {
+                alloc.amounts[0] = balanceOfSidecar;
+                alloc.amounts[1] = balanceOfLocker;
+            } else {
+                alloc.amounts[0] = Math.min(amount, balanceOfSidecar);
+                uint256 remaining = amount - alloc.amounts[0];
+                alloc.amounts[1] = Math.min(remaining, balanceOfLocker);
+            }
+            return alloc;
+        }
 
         // 7. Adjust the withdrawal based on the optimal amount for Stake DAO
         if (totalBalance <= amount) {
@@ -176,8 +193,8 @@ contract OnlyBoostAllocator is Allocator {
 
 
         if (lockerOnly[gauge]) {
-            alloc.amounts[0] = totalBalance;
-            alloc.amounts[1] = 0;
+            alloc.amounts[0] = 0;
+            alloc.amounts[1] = totalBalance;
         }
         else {
             // 3. For rebalancing, we still want to match the optimal balance based on Convex holdings
@@ -198,7 +215,7 @@ contract OnlyBoostAllocator is Allocator {
     /// @inheritdoc Allocator
     function getAllocationTargets(address gauge) public view override returns (address[] memory) {
         address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
-        if (sidecar == address(0) || lockerOnly[gauge]) {
+        if (sidecar == address(0)) {
             return super.getAllocationTargets(gauge);
         }
 
