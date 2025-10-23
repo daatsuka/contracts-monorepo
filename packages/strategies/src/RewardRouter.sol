@@ -39,8 +39,6 @@
       // --- EVENTS
       //////////////////////////////////////////////////////
 
-      event RewardsRoutedToMerkle(address indexed gauge, address indexed token, uint128 amount);
-      event RewardsRoutedToVault(address indexed gauge, address indexed token, uint128 amount);
       event MerkleDistributorUpdated(address indexed oldDistributor, address indexed newDistributor);
 
       //////////////////////////////////////////////////////
@@ -75,38 +73,23 @@
       /// @return amount Amount of tokens routed
       function routeToMerkle(address gauge, address token) external onlyAllowed returns (uint128 amount) {
           require(merkleDistributor != address(0), InvalidMerkleDistributor());
-
-          // Get the receiver for this gauge
           IRewardReceiver receiver = IRewardReceiver(PROTOCOL_CONTROLLER.rewardReceiver(gauge));
-
-          // Pull rewards from receiver
-          amount = receiver.pullRewards(token);
-          require(amount > 0, NoRewards());
-
-          // Send to Merkle distributor
-          IERC20(token).safeTransfer(merkleDistributor, amount);
-
-          emit RewardsRoutedToMerkle(gauge, token, amount);
+          return _routeToMerkle(receiver, token);
       }
 
       /// @notice Route rewards from a gauge's receiver to its vault (streaming distribution)
       /// @param gauge The gauge address whose receiver to pull from
       /// @param token The reward token to route
-      /// @return amount Amount of tokens routed
-      function routeToVault(address gauge, address token) external onlyAllowed returns (uint128 amount) {
-          // Get the receiver for this gauge
-          IRewardReceiver receiver = IRewardReceiver(PROTOCOL_CONTROLLER.rewardReceiver(gauge));
-
-          // Pull rewards from receiver
-          amount = receiver.pullRewards(token);
-          require(amount > 0, NoRewards());
-
-          // Push back to receiver and trigger vault distribution
-          IERC20(token).safeTransfer(address(receiver), amount);
-          receiver.distributeRewardToken(IERC20(token));
-
-          emit RewardsRoutedToVault(gauge, token, amount);
+      function routeToVault(address gauge, address token) external onlyAllowed {
+        IRewardReceiver receiver = IRewardReceiver(PROTOCOL_CONTROLLER.rewardReceiver(gauge));
+        if(token == address(0)) {
+          receiver.distributeRewards();
+        } else {
+            receiver.distributeRewardToken(IERC20(token));
+        }
       }
+
+
 
       /// @notice Batch route multiple gauge/token pairs
       /// @param gauges Array of gauge addresses
@@ -127,20 +110,21 @@
                   PROTOCOL_CONTROLLER.rewardReceiver(gauges[i])
               );
 
-              uint128 amount = receiver.pullRewards(tokens[i]);
-              if (amount == 0) continue;
-
               if (toMerkle[i]) {
-                  require(merkleDistributor != address(0), InvalidMerkleDistributor());
-                  IERC20(tokens[i]).safeTransfer(merkleDistributor, amount);
-                  emit RewardsRoutedToMerkle(gauges[i], tokens[i], amount);
+                  _routeToMerkle(receiver, tokens[i]);
               } else {
-                  IERC20(tokens[i]).safeTransfer(address(receiver), amount);
-                  receiver.distributeRewardToken(IERC20(tokens[i]));
-                  emit RewardsRoutedToVault(gauges[i], tokens[i], amount);
+                receiver.distributeRewardToken(IERC20(tokens[i]));
               }
           }
       }
+
+      function _routeToMerkle(IRewardReceiver receiver, address token) internal returns (uint128 amount) {
+        amount = receiver.pullRewards(token);
+        require(amount > 0, NoRewards());
+
+        IERC20(token).safeTransfer(merkleDistributor, amount);
+      }
+
 
       //////////////////////////////////////////////////////
       // --- ADMIN FUNCTIONS

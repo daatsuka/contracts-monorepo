@@ -152,6 +152,13 @@ contract RewardReceiverMigrationModuleTest is Test {
         skip(2 days + 1);
 
         _executeTimelockTransaction();
+
+        vm.startPrank(DAO.GOVERNANCE);
+        protocolController.setPermission(address(rewardRouter), address(this), RewardRouter.routeToMerkle.selector, true);
+        protocolController.setPermission(address(rewardRouter), address(this), RewardRouter.routeToVault.selector, true);
+        protocolController.setPermission(address(rewardRouter), address(this), RewardRouter.routeBatch.selector, true);
+        protocolController.setPermission(address(rewardRouter), address(this), RewardRouter.setMerkleDistributor.selector, true);
+        vm.stopPrank();
     }
 
     function test_setupMigrationModule() public view {
@@ -274,8 +281,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         /// 1b.1 
         IAccountant(CS.ACCOUNTANT).harvest(gauges, harvestData, msg.sender);
 
-        vm.prank(address(rewardRouter));
-        receiver.distributeRewards();
+        rewardRouter.routeToVault(TARGET_GAUGE, address(0));
     }
 
      //function test_migrate_revertsWhenFactorySidecarMismatch() public {
@@ -324,9 +330,9 @@ contract RewardReceiverMigrationModuleTest is Test {
     /// 12. Add new factory as module in the Gateway
     /// 13. Add migration module as module in the Gateway
     function _scheduleTimelockTransaction() internal {
-        address[] memory targets = new address[](15);
-        uint256[] memory values = new uint256[](15);
-        bytes[] memory payloads = new bytes[](15);
+        address[] memory targets = new address[](16);
+        uint256[] memory values = new uint256[](16);
+        bytes[] memory payloads = new bytes[](16);
 
         // Group 1: Remove old contract permissions
         // 1. Remove old Factory as registrar in the ProtocolController
@@ -413,6 +419,11 @@ contract RewardReceiverMigrationModuleTest is Test {
         payloads[14] =
             _buildLockerExecutePayload(CP.MINTER, abi.encodeWithSignature("toggle_approve_mint(address)", OLD_STRATEGY));
 
+
+        targets[15] = address(protocolController);
+        values[15] = 0;
+        payloads[15] = abi.encodeWithSelector(protocolController.setPermissionSetter.selector, address(DAO.GOVERNANCE), true);
+
         bytes32 predecessor = bytes32(0);
         bytes32 salt = keccak256("RewardReceiverMigration");
         uint256 MIN_DELAY = protocolTimelock.getMinDelay();
@@ -422,9 +433,9 @@ contract RewardReceiverMigrationModuleTest is Test {
     }
 
     function _executeTimelockTransaction() internal {
-        address[] memory targets = new address[](15);
-        uint256[] memory values = new uint256[](15);
-        bytes[] memory payloads = new bytes[](15);
+        address[] memory targets = new address[](16);
+        uint256[] memory values = new uint256[](16);
+        bytes[] memory payloads = new bytes[](16);
 
         // Group 1: Remove old contract permissions
         targets[0] = address(protocolController);
@@ -492,6 +503,10 @@ contract RewardReceiverMigrationModuleTest is Test {
         values[14] = 0;
         payloads[14] =
             _buildLockerExecutePayload(CP.MINTER, abi.encodeWithSignature("toggle_approve_mint(address)", OLD_STRATEGY));
+
+        targets[15] = address(protocolController);
+        values[15] = 0;
+        payloads[15] = abi.encodeWithSelector(protocolController.setPermissionSetter.selector, address(DAO.GOVERNANCE), true);
 
         bytes32 predecessor = bytes32(0);
         bytes32 salt = keccak256("RewardReceiverMigration");
