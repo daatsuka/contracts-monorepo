@@ -35,6 +35,9 @@ contract RewardReceiver is IRewardReceiver {
     /// @notice Throws if the caller is not the reward router.
     error OnlyRewardRouter();
 
+    /// @notice Throws if the reward router is not set.
+    error NoRewardRouterSet();
+
     //////////////////////////////////////////////////////
     // --- IMMUTABLES
     //////////////////////////////////////////////////////
@@ -71,6 +74,8 @@ contract RewardReceiver is IRewardReceiver {
     /// @param token The reward token to pull.
     /// @dev This function is called by the reward router to pull rewards from the reward receiver.
     function pullRewards(address token) external onlyRewardRouter returns (uint128 amount) {
+        require(rewardRouter() != address(0), NoRewardRouterSet());
+
         amount = IERC20(token).balanceOf(address(this)).toUint128();
 
         IERC20(token).safeTransfer(rewardRouter(), amount);
