@@ -150,7 +150,7 @@ contract RewardReceiver is IRewardReceiver {
         if (legacyRewardReceiver() == address(0)) return;
 
         /// Approve the legacy reward receiver to spend the reward token.
-        token.transfer(legacyRewardReceiver(), amount);
+        token.safeTransfer(legacyRewardReceiver(), amount);
 
         // Deposit rewards to the legacy reward receiver.
         IRewardReceiver(legacyRewardReceiver()).distributeRewardToken(token);

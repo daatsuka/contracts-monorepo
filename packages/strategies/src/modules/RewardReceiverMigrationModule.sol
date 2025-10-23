@@ -45,6 +45,9 @@ contract RewardReceiverMigrationModule is ProtocolContext {
     /// @notice Error thrown when the set reward receiver fails.
     error SetRewardReceiverFailed();
 
+    /// @notice Error thrown when the set locker only fails.
+    error SetLockerOnlyFailed();
+
     /// @notice Error thrown when the curve factory does not point to the expected sidecar factory.
     error UnexpectedSidecarFactory(address expected, address actual);
 
@@ -91,7 +94,7 @@ contract RewardReceiverMigrationModule is ProtocolContext {
             pid = ConvexSidecar(cache.sidecar).pid();
 
             /// 1d. Freeze Convex allocations using `OnlyBoostAllocator.setLockerOnly(gauge, true)`
-            _executeTransaction(address(cache.allocator), abi.encodeWithSelector(OnlyBoostAllocator.setLockerOnly.selector, gauge, true));
+            require(_executeTransaction(address(cache.allocator), abi.encodeWithSelector(OnlyBoostAllocator.setLockerOnly.selector, gauge, true)), SetLockerOnlyFailed());
 
             /// 1e. Rebalance the strategy to drain the old sidecar.
             IStrategy(cache.strategy).rebalance(gauge);
@@ -103,7 +106,7 @@ contract RewardReceiverMigrationModule is ProtocolContext {
             ConvexSidecarFactory(cache.sidecarFactory).create(gauge, abi.encode(pid));
 
             /// 1i. Reenable Convex allocations using `OnlyBoostAllocator.setLockerOnly(gauge, false)`
-            _executeTransaction(address(cache.allocator), abi.encodeWithSelector(OnlyBoostAllocator.setLockerOnly.selector, gauge, false));
+            require(_executeTransaction(address(cache.allocator), abi.encodeWithSelector(OnlyBoostAllocator.setLockerOnly.selector, gauge, false)), SetLockerOnlyFailed());
 
             /// 1j. Repopulate the new sidecar using `Strategy.rebalance(gauge)`
             IStrategy(cache.strategy).rebalance(gauge);
