@@ -39,6 +39,9 @@ contract CurveStrategy is Strategy {
     /// @notice Error thrown when the extra rewards claim fails.
     error ClaimExtraRewards();
 
+    /// @notice Error thrown when the reward receiver is not set.
+    error NoRewardReceiverSet();
+
     //////////////////////////////////////////////////////
     // --- CONSTRUCTOR
     //////////////////////////////////////////////////////
@@ -144,6 +147,8 @@ contract CurveStrategy is Strategy {
     /// @dev This function is called after the main rewards have been claimed
     function _claimExtraRewards(address gauge) internal {
         address rewardReceiver = PROTOCOL_CONTROLLER.rewardReceiver(gauge);
+        require(rewardReceiver != address(0), NoRewardReceiverSet());
+
         bytes memory data = abi.encodeWithSignature("claim_rewards(address,address)", address(LOCKER), address(rewardReceiver));
         require(_executeTransaction(gauge, data), ClaimExtraRewards());
     }
