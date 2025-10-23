@@ -70,7 +70,7 @@ contract RewardRouter {
     }
 
     //////////////////////////////////////////////////////
-    // --- ROUTING HELPERS (DELEGATECALL TARGETS)
+    // --- ROUTING HELPERS (CALL TARGETS)
     //////////////////////////////////////////////////////
 
     /// @notice Pulls rewards from the gauge's receiver and forwards them to the Merkle distributor.
