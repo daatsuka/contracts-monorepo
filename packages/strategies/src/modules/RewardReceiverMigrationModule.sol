@@ -52,6 +52,9 @@ contract RewardReceiverMigrationModule is ProtocolContext {
     /// @notice Error thrown when the curve factory does not point to the expected sidecar factory.
     error UnexpectedSidecarFactory(address expected, address actual);
 
+    /// @notice Emitted when the migration is completed.
+    event MigrationCompleted(address indexed vault, address indexed gauge, address newSidecar, address newRewardReceiver);
+
     constructor(bytes4 _protocolId, address _protocolController, address _locker, address _gateway, address _rewardRouter, address _oldSidecarFactory, address _newSidecarFactory)
         ProtocolContext(_protocolId, _protocolController, _locker, _gateway)
     {
@@ -87,6 +90,7 @@ contract RewardReceiverMigrationModule is ProtocolContext {
 
         /// 1a. Flush residual rewards if the old sidecar is not zero address.
         uint pid;
+        address newSidecar;
         if(cache.sidecar != address(0)) {
             /// 1b. Flush residual rewards using `ConvexSidecar.claimExtraRewards()`
             ConvexSidecar(cache.sidecar).claimExtraRewards();
@@ -104,7 +108,7 @@ contract RewardReceiverMigrationModule is ProtocolContext {
             PROTOCOL_CONTROLLER.removeValidAllocationTarget(gauge, cache.sidecar);
 
             /// 1g. Deploy new sidecar using `ConvexSidecarFactory.create(gauge, abi.encode(pid))` using the new ConvexSidecarFactory contract
-            ConvexSidecarFactory(cache.sidecarFactory).create(gauge, abi.encode(pid));
+            newSidecar = ConvexSidecarFactory(cache.sidecarFactory).create(gauge, abi.encode(pid));
 
             /// 1i. Reenable Convex allocations using `OnlyBoostAllocator.setLockerOnly(gauge, false)`
             require(_executeTransaction(address(cache.allocator), abi.encodeWithSelector(OnlyBoostAllocator.setLockerOnly.selector, gauge, false)), SetLockerOnlyFailed());
@@ -125,6 +129,9 @@ contract RewardReceiverMigrationModule is ProtocolContext {
 
         /// 4. Set the reward receiver for the gauge.
         _setRewardReceiver(gauge, newRewardReceiver);
+
+        /// 5. Emit the migration completed event.
+        emit MigrationCompleted(cache.vault, gauge, newSidecar, newRewardReceiver);
     }
 
     /// @notice Checks if the migration is possible.
