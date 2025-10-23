@@ -154,10 +154,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         _executeTimelockTransaction();
 
         vm.startPrank(DAO.GOVERNANCE);
-        protocolController.setPermission(address(rewardRouter), address(this), RewardRouter.routeToMerkle.selector, true);
-        protocolController.setPermission(address(rewardRouter), address(this), RewardRouter.routeToVault.selector, true);
-        protocolController.setPermission(address(rewardRouter), address(this), RewardRouter.routeBatch.selector, true);
-        protocolController.setPermission(address(rewardRouter), address(this), RewardRouter.setMerkleDistributor.selector, true);
+        protocolController.setPermission(address(rewardRouter), address(this), RewardRouter.execute.selector, true);
         vm.stopPrank();
     }
 
@@ -281,27 +278,30 @@ contract RewardReceiverMigrationModuleTest is Test {
         /// 1b.1 
         IAccountant(CS.ACCOUNTANT).harvest(gauges, harvestData, msg.sender);
 
-        rewardRouter.routeToVault(TARGET_GAUGE, address(0));
+        bytes[] memory calls = new bytes[](1);
+        calls[0] = abi.encodeWithSelector(RewardRouter.distributeAll.selector, TARGET_GAUGE);
+
+        rewardRouter.execute(calls);
     }
 
-     function test_migrate_revertsWhenFactorySidecarMismatch() public {
-         address wrongSidecarFactory = address(0xBEEF);
-         MockCurveFactory fakeFactory = new MockCurveFactory(address(rewardReceiverImplementation), wrongSidecarFactory);
+      function test_migrate_revertsWhenFactorySidecarMismatch() public {
+          address wrongSidecarFactory = address(0xBEEF);
+          MockCurveFactory fakeFactory = new MockCurveFactory(address(rewardReceiverImplementation), wrongSidecarFactory);
 
-         vm.prank(address(protocolTimelock));
-         protocolController.setFactory(PROTOCOL_ID, address(fakeFactory));
+          vm.prank(address(protocolTimelock));
+          protocolController.setFactory(PROTOCOL_ID, address(fakeFactory));
 
-         vm.expectRevert(
-             abi.encodeWithSelector(
-                 RewardReceiverMigrationModule.UnexpectedSidecarFactory.selector, address(sidecarFactory), wrongSidecarFactory
-             )
-         );
-         module.migrate(TARGET_GAUGE);
+          vm.expectRevert(
+              abi.encodeWithSelector(
+                  RewardReceiverMigrationModule.UnexpectedSidecarFactory.selector, address(sidecarFactory), wrongSidecarFactory
+              )
+          );
+          module.migrate(TARGET_GAUGE);
 
-         vm.prank(address(protocolTimelock));
-         protocolController.setFactory(PROTOCOL_ID, address(factory));
+          vm.prank(address(protocolTimelock));
+          protocolController.setFactory(PROTOCOL_ID, address(factory));
 
-     }
+      }
 
     //////////////////////////////////////////////////////
     // --- INTERNAL FUNCTIONS
