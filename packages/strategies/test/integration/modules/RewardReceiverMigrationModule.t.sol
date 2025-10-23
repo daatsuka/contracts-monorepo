@@ -60,13 +60,10 @@ contract RewardReceiverMigrationModuleTest is Test {
     event LockerOnlyUpdated(address indexed gauge, bool lockerOnly);
 
     function setUp() public {
-        vm.createSelectFork("mainnet", 23_633_970);
+        vm.createSelectFork("mainnet", 23_640_009);
 
         /// 0. Mock the merkle distributor.
         address merkleDistributor = makeAddr("merkleDistributor");
-
-        ICurveFactory(CS.FACTORY).syncRewardTokens(TARGET_GAUGE);
-
 
         /// 1. Deploy the reward router.
         rewardRouter = new RewardRouter({_protocolController: address(protocolController), _merkleDistributor: merkleDistributor});
@@ -267,7 +264,6 @@ contract RewardReceiverMigrationModuleTest is Test {
             assertEq(sidecarFactory.sidecar(gauge), address(0), "Sidecar unexpectedly deployed on idempotent call");
         }
         assertFalse(allocator.lockerOnly(gauge), "Allocator locker-only flag flipped on idempotent call");
-
 
         bytes[] memory harvestData = new bytes[](1);
         harvestData[0] = "ExtraRewards";
