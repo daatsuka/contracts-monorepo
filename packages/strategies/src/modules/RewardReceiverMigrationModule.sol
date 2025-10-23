@@ -31,7 +31,7 @@ contract RewardReceiverMigrationModule is ProtocolContext {
         address sidecar;
         address asset;
         address factory;
-        address newRewardReceiperImplementation;
+        address newRewardReceiverImplementation;
     }
 
     /// @notice The reward router address.
@@ -74,7 +74,7 @@ contract RewardReceiverMigrationModule is ProtocolContext {
             sidecar: ConvexSidecarFactory(OLD_SIDECAR_FACTORY).sidecar(gauge),
             asset: PROTOCOL_CONTROLLER.asset(gauge),
             factory: factory,
-            newRewardReceiperImplementation: ICurveFactory(factory).REWARD_RECEIVER_IMPLEMENTATION()
+            newRewardReceiverImplementation: ICurveFactory(factory).REWARD_RECEIVER_IMPLEMENTATION()
         });
 
         require (cache.sidecarFactory == NEW_SIDECAR_FACTORY, UnexpectedSidecarFactory(NEW_SIDECAR_FACTORY, cache.sidecarFactory));
@@ -83,7 +83,7 @@ contract RewardReceiverMigrationModule is ProtocolContext {
         bytes memory data = abi.encodePacked(cache.vault, legacyRewardReceiver, REWARD_ROUTER);
 
         /// 0b. Check if the migration is possible.
-        if(_isAlreadyMigrated(gauge, cache.factory, cache.newRewardReceiperImplementation, data)) return;
+        if(_isAlreadyMigrated(gauge, cache.factory, cache.newRewardReceiverImplementation, data)) return;
 
         /// 1a. Flush residual rewards if the old sidecar is not zero address.
         uint pid;
@@ -118,7 +118,7 @@ contract RewardReceiverMigrationModule is ProtocolContext {
         bytes32 salt = keccak256(data);
 
         /// 2b. Clone the reward receiver implementation with the initialization data.
-        address newRewardReceiver = Clones.cloneDeterministicWithImmutableArgs(cache.newRewardReceiperImplementation, data, salt);
+        address newRewardReceiver = Clones.cloneDeterministicWithImmutableArgs(cache.newRewardReceiverImplementation, data, salt);
 
         /// 3. Update the reward receiver in the ProtocolController.
         PROTOCOL_CONTROLLER.registerVault(gauge, cache.vault, cache.asset, newRewardReceiver, PROTOCOL_ID);
@@ -130,17 +130,17 @@ contract RewardReceiverMigrationModule is ProtocolContext {
     /// @notice Checks if the migration is possible.
     /// @dev The migration is onlu possible if the gauge was not already migrated.
     /// It should not revert. This function is used in the Factory to migrate before syncing extra rewards.
-    function _isAlreadyMigrated(address gauge, address factory, address newRewardReceiperImplementation, bytes memory data) internal view returns (bool) {
-        return PROTOCOL_CONTROLLER.rewardReceiver(gauge) == getRewardReceiverAddress(newRewardReceiperImplementation, factory, data)
-            || PROTOCOL_CONTROLLER.rewardReceiver(gauge) == getRewardReceiverAddress(newRewardReceiperImplementation, address(this), data);
+    function _isAlreadyMigrated(address gauge, address factory, address newRewardReceiverImplementation, bytes memory data) internal view returns (bool) {
+        return PROTOCOL_CONTROLLER.rewardReceiver(gauge) == getRewardReceiverAddress(newRewardReceiverImplementation, factory, data)
+            || PROTOCOL_CONTROLLER.rewardReceiver(gauge) == getRewardReceiverAddress(newRewardReceiverImplementation, address(this), data);
     }
 
     /// @notice Computes the reward receiver address for a given deployer and data.
     /// @param deployer The deployer of the reward receiver (factory or module).
     /// @return rewardReceiver The address of the reward receiver.
-    function getRewardReceiverAddress(address newRewardReceiperImplementation, address deployer, bytes memory data) internal pure returns (address rewardReceiver) {
+    function getRewardReceiverAddress(address newRewardReceiverImplementation, address deployer, bytes memory data) internal pure returns (address rewardReceiver) {
         bytes32 salt = keccak256(data);
-        return Clones.predictDeterministicAddressWithImmutableArgs(newRewardReceiperImplementation, data, salt, deployer);
+        return Clones.predictDeterministicAddressWithImmutableArgs(newRewardReceiverImplementation, data, salt, deployer);
     }
 
     /// @notice Computes the legacy reward receiver address for a given current reward receiver.
