@@ -284,24 +284,24 @@ contract RewardReceiverMigrationModuleTest is Test {
         rewardRouter.routeToVault(TARGET_GAUGE, address(0));
     }
 
-     //function test_migrate_revertsWhenFactorySidecarMismatch() public {
-         //address wrongSidecarFactory = address(0xBEEF);
-         //MockCurveFactory fakeFactory = new MockCurveFactory(address(rewardReceiverImplementation), wrongSidecarFactory);
+     function test_migrate_revertsWhenFactorySidecarMismatch() public {
+         address wrongSidecarFactory = address(0xBEEF);
+         MockCurveFactory fakeFactory = new MockCurveFactory(address(rewardReceiverImplementation), wrongSidecarFactory);
 
-         //vm.prank(address(protocolTimelock));
-         //protocolController.setFactory(PROTOCOL_ID, address(fakeFactory));
+         vm.prank(address(protocolTimelock));
+         protocolController.setFactory(PROTOCOL_ID, address(fakeFactory));
 
-         //vm.expectRevert(
-             //abi.encodeWithSelector(
-                 //RewardReceiverMigrationModule.UnexpectedSidecarFactory.selector, address(sidecarFactory), wrongSidecarFactory
-             //)
-         //);
-         //module.migrate(TARGET_GAUGE);
+         vm.expectRevert(
+             abi.encodeWithSelector(
+                 RewardReceiverMigrationModule.UnexpectedSidecarFactory.selector, address(sidecarFactory), wrongSidecarFactory
+             )
+         );
+         module.migrate(TARGET_GAUGE);
 
-         //vm.prank(address(protocolTimelock));
-         //protocolController.setFactory(PROTOCOL_ID, address(factory));
+         vm.prank(address(protocolTimelock));
+         protocolController.setFactory(PROTOCOL_ID, address(factory));
 
-     //}
+     }
 
     //////////////////////////////////////////////////////
     // --- INTERNAL FUNCTIONS
