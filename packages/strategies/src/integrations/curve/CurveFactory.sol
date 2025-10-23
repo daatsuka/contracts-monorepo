@@ -159,10 +159,10 @@ contract CurveFactory is Factory {
             _extraRewardToken = ILiquidityGauge(_gauge).reward_tokens(i);
             (,, periodFinish,,,) = ILiquidityGauge(_gauge).reward_data(_extraRewardToken);
 
-            /// If the reward data is not active, skip. We allow for 30 days of inactivity.
-            if (periodFinish + 30 days < block.timestamp) continue;
             /// If the address is 0, it means there are no more extra reward tokens.
             if (_extraRewardToken == address(0)) break;
+            /// If the reward data is not active, skip. We allow for 30 days of inactivity.
+            if (periodFinish + 30 days < block.timestamp) continue;
             /// If the extra reward token is already in the vault, skip.
             if (IRewardVault(_vault).isRewardToken(_extraRewardToken)) continue;
             /// Performs checks on the extra reward token.

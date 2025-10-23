@@ -7,6 +7,7 @@ import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
 import {ProtocolContext} from "src/ProtocolContext.sol";
 
 import {IStrategy} from "src/interfaces/IStrategy.sol";
+import {IRewardReceiver} from "src/interfaces/IRewardReceiver.sol";
 import {ICurveFactory} from "src/interfaces/IFactoryWithSidecar.sol";
 import {ConvexSidecar} from "src/integrations/curve/ConvexSidecar.sol";
 import {OnlyBoostAllocator} from "src/integrations/curve/OnlyBoostAllocator.sol";
@@ -146,15 +147,12 @@ contract RewardReceiverMigrationModule is ProtocolContext {
     /// @param current The current reward receiver address.
     /// @return legacy The legacy reward receiver address.
     function _getLegacyRewardReceiver(address current) internal view returns (address legacy) {
-        legacy = current;
-        if (current.code.length == 0) return legacy;
+        if (current == address(0)) return current;
 
-        (bool success, bytes memory result) = current.staticcall(abi.encodeWithSignature("legacyRewardReceiver()"));
-        if (success && result.length >= 32) {
-            legacy = abi.decode(result, (address));
-            if (legacy == address(0)) {
-                legacy = current;
-            }
+        try IRewardReceiver(current).legacyRewardReceiver() returns (address _legacy) {
+            legacy = _legacy;
+        } catch {
+            return current;
         }
     }
 

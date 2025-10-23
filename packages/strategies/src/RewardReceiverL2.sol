@@ -52,6 +52,12 @@ contract RewardReceiverL2 is IRewardReceiver {
         revert("Not implemented");
     }
 
+    /// @notice Returns the legacy reward receiver address.
+    /// @dev This is used to claim extra rewards from the legacy reward receiver contract.
+    function legacyRewardReceiver() external pure returns (address) {
+        return address(0);
+    }
+
     /// @notice Distributes all rewards to the reward vault.
     /// @dev Iterates through all reward tokens registered in the vault,
     ///      checks balances, and forwards any available rewards.

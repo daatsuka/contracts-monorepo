@@ -127,8 +127,11 @@ contract ConvexSidecar is Sidecar {
         baseRewardPool().getReward(address(this), false);
 
         rewardTokenAmount = REWARD_TOKEN.balanceOf(address(this));
-        /// Send the reward token to the accountant.
-        REWARD_TOKEN.safeTransfer(ACCOUNTANT, rewardTokenAmount);
+
+        if (rewardTokenAmount > 0) {
+            /// Send the reward token to the accountant.
+            REWARD_TOKEN.safeTransfer(ACCOUNTANT, rewardTokenAmount);
+        }
     }
 
     /// @notice Get the balance of the LP token on Convex held by this contract.

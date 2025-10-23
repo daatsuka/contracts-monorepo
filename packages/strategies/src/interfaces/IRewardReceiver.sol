@@ -7,4 +7,5 @@ interface IRewardReceiver {
     function distributeRewards() external;
     function distributeRewardToken(IERC20 token) external;
     function pullRewards(address token) external returns (uint128 amount);
+    function legacyRewardReceiver() external view returns (address);
 }

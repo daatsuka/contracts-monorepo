@@ -86,8 +86,8 @@ contract RewardRouter {
         emit RewardsPulledToMerkle(gauge, token, amount);
     }
 
-    /// @notice Pulls rewards from the receiver and routes them back for vault streaming.
-    function pullAndDistribute(address gauge, address token) external onlySelf {
+    /// @notice Distributes a specific reward token to the reward vault.
+    function distribute(address gauge, address token) external onlySelf {
         IRewardReceiver receiver = IRewardReceiver(PROTOCOL_CONTROLLER.rewardReceiver(gauge));
         receiver.distributeRewardToken(IERC20(token));
 
