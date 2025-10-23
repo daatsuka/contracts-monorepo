@@ -152,4 +152,9 @@ contract CurveStrategy is Strategy {
         bytes memory data = abi.encodeWithSignature("claim_rewards(address,address)", address(LOCKER), address(rewardReceiver));
         require(_executeTransaction(gauge, data), ClaimExtraRewards());
     }
+
+    /// @notice Claims extra rewards from a Curve gauge
+    function claimExtraRewards(address gauge) external {
+        _claimExtraRewards(gauge);
+    }
 }
