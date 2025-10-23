@@ -4,6 +4,8 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 
+import {IRewardRouter} from "src/interfaces/IRewardRouter.sol";
+
 import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {CurveStrategy as CS, CurveProtocol as CP, CurveLocker as CL} from "@address-book/src/CurveEthereum.sol";
 
@@ -275,7 +277,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         IAccountant(CS.ACCOUNTANT).harvest(gauges, harvestData, msg.sender);
 
         bytes[] memory calls = new bytes[](1);
-        calls[0] = abi.encodeWithSelector(RewardRouter.distributeAll.selector, TARGET_GAUGE);
+        calls[0] = abi.encodeWithSelector(IRewardRouter.distributeAll.selector, TARGET_GAUGE);
 
         rewardRouter.execute(calls);
     }

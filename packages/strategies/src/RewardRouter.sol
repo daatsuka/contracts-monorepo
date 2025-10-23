@@ -3,12 +3,12 @@ pragma solidity 0.8.28;
 
 import {IERC20, SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 
-import {IProtocolController} from "src/interfaces/IProtocolController.sol";
 import {IRewardReceiver} from "src/interfaces/IRewardReceiver.sol";
+import {IProtocolController} from "src/interfaces/IProtocolController.sol";
 
 /// @title RewardRouterV2
 /// @notice Minimal router that never keeps balances: helpers pull from receivers and immediately forward.
-///         Callers batch operations via `execute`, which delegatecalls the helpers below.
+///         Callers batch operations via `execute`, which dispatches to the helpers below.
 contract RewardRouter {
     using SafeERC20 for IERC20;
 
@@ -37,13 +37,12 @@ contract RewardRouter {
     // --- MODIFIERS
     //////////////////////////////////////////////////////
 
+    bytes4 internal constant SELECTOR_DISTRIBUTE_ALL = bytes4(keccak256("distributeAll(address)"));
+    bytes4 internal constant SELECTOR_DISTRIBUTE = bytes4(keccak256("distribute(address,address)"));
+    bytes4 internal constant SELECTOR_PULL_TO_MERKLE = bytes4(keccak256("pullToMerkle(address,address)"));
+
     modifier onlyAllowed() {
         require(PROTOCOL_CONTROLLER.allowed(address(this), msg.sender, msg.sig), Unauthorized());
-        _;
-    }
-
-    modifier onlySelf() {
-        require(msg.sender == address(this), Unauthorized());
         _;
     }
 
@@ -63,9 +62,29 @@ contract RewardRouter {
     /// @notice Execute a batch of routing operations.
     /// @dev Each payload should encode one of the helper selectors below (e.g. `pullToMerkle`, `pullAndDistribute`, `distributeAll`).
     function execute(bytes[] calldata calls) external onlyAllowed {
-        for (uint256 i; i < calls.length; ++i) {
-            (bool ok, ) = address(this).call(calls[i]);
-            require(ok, InvalidCallData());
+        for (uint256 i; i < calls.length; ) {
+            bytes calldata callData = calls[i];
+
+            require(callData.length >= 4, InvalidCallData());
+
+            bytes4 selector = bytes4(callData[:4]);
+
+            if (selector == SELECTOR_PULL_TO_MERKLE) {
+                (address gauge, address token) = abi.decode(callData[4:], (address, address));
+                _pullToMerkle(gauge, token);
+            } else if (selector == SELECTOR_DISTRIBUTE) {
+                (address gauge, address token) = abi.decode(callData[4:], (address, address));
+                _distribute(gauge, token);
+            } else if (selector == SELECTOR_DISTRIBUTE_ALL) {
+                address gauge = abi.decode(callData[4:], (address));
+                _distributeAll(gauge);
+            } else {
+                revert InvalidCallData();
+            }
+
+            unchecked {
+                ++i;
+            }
         }
     }
 
@@ -73,8 +92,7 @@ contract RewardRouter {
     // --- ROUTING HELPERS (CALL TARGETS)
     //////////////////////////////////////////////////////
 
-    /// @notice Pulls rewards from the gauge's receiver and forwards them to the Merkle distributor.
-    function pullToMerkle(address gauge, address token) external onlySelf {
+    function _pullToMerkle(address gauge, address token) internal {
         address distributor = merkleDistributor;
         require(distributor != address(0), InvalidMerkleDistributor());
 
@@ -86,16 +104,15 @@ contract RewardRouter {
         emit RewardsPulledToMerkle(gauge, token, amount);
     }
 
-    /// @notice Distributes a specific reward token to the reward vault.
-    function distribute(address gauge, address token) external onlySelf {
+
+    function _distribute(address gauge, address token) internal {
         IRewardReceiver receiver = IRewardReceiver(PROTOCOL_CONTROLLER.rewardReceiver(gauge));
         receiver.distributeRewardToken(IERC20(token));
 
         emit RewardsPulledToVault(gauge, token);
     }
 
-    /// @notice Triggers the receiver to distribute all tracked tokens (no pull step).
-    function distributeAll(address gauge) external onlySelf {
+    function _distributeAll(address gauge) internal {
         IRewardReceiver receiver = IRewardReceiver(PROTOCOL_CONTROLLER.rewardReceiver(gauge));
         receiver.distributeRewards();
 
