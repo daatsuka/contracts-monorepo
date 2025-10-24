@@ -21,7 +21,7 @@ DEPLOYED_ADDRESSES = {
 
     # New deployed contracts
     "MODULE": "0x2C043dD5aDEE81c93A5B5C2CCda00DE9c4Cbfd46",  # RewardReceiverMigrationModule
-    "FACTORY": "0x0EFFaBedd9C5e26d4c4DEBd5d8E854DdB7d9393B",  # CurveFactory
+    "FACTORY": "0xEf9bef9AB7b578eb0654F0cD2C75519c9A3f7FE1",  # CurveFactory
     "SIDECAR_FACTORY": "0x6DfA6232eC23e029d4322115f491a912dE9CF9e7",  # ConvexSidecarFactory
     "ALLOCATOR": "0xf59f24907d03C9288d884dC2100B739E49e3F507",  # OnlyBoostAllocator
     "STRATEGY": "0x9306EB2C5210085dba34d61F0A911Fa9876962e7",  # CurveStrategy
@@ -387,16 +387,16 @@ def main():
     execute_calldata = generate_execute_calldata(targets, values, payloads)
 
     output = {
-        "timelock": DEPLOYED_ADDRESSES["PROTOCOL_TIMELOCK"],
+        "timelock": to_checksum_address(DEPLOYED_ADDRESSES["PROTOCOL_TIMELOCK"]),
         "operation_id": operation_id,
         "salt": "0x" + SALT.hex(),
         "schedule": {
-            "to": DEPLOYED_ADDRESSES["PROTOCOL_TIMELOCK"],
+            "to": to_checksum_address(DEPLOYED_ADDRESSES["PROTOCOL_TIMELOCK"]),
             "value": "0",
             "data": schedule_calldata
         },
         "execute": {
-            "to": DEPLOYED_ADDRESSES["PROTOCOL_TIMELOCK"],
+            "to": to_checksum_address(DEPLOYED_ADDRESSES["PROTOCOL_TIMELOCK"]),
             "value": "0",
             "data": execute_calldata
         }

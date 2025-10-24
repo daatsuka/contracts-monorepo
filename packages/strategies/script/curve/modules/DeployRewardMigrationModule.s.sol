@@ -60,54 +60,59 @@ contract DeployRewardMigrationModule is Script {
     function run() public {
         vm.startBroadcast();
 
-        /// 1. Deploy the reward router.
-        rewardRouter = new RewardRouter({_protocolController: address(protocolController), _merkleDistributor: address(0)});
-
-        /// 2. Deploy the reward receiver.
-        rewardReceiverImplementation = new RewardReceiver();
-
-        /// 3. Convex Implementation.
-        sidecarImplementation = new ConvexSidecar({
-            _accountant: CS.ACCOUNTANT,
-            _protocolController: address(protocolController),
-            _cvx: CP.CONVEX_TOKEN,
-            _booster: CP.CONVEX_BOOSTER
+        /// 0. Registrar.
+        registrar = new Registrar({
+            _protocolController: address(protocolController)
         });
 
-        /// 4. Convex Sidecar Factory.
-        sidecarFactory = new ConvexSidecarFactory({
-            _implementation: address(sidecarImplementation),
-            _protocolController: address(protocolController),
-            _booster: CP.CONVEX_BOOSTER
-        });
+         /// 1. Deploy the reward router.
+         rewardRouter = new RewardRouter({_protocolController: address(protocolController), _merkleDistributor: address(0)});
 
-        /// 5. Reward Receiver Migration Module.
-        module = new RewardReceiverMigrationModule({
-            _protocolId: PROTOCOL_ID,
-            _protocolController: address(protocolController),
-            _locker: CL.LOCKER,
-            _gateway: CS.GATEWAY,
-            _rewardRouter: address(rewardRouter),
-            _oldSidecarFactory: CS.CONVEX_SIDECAR_FACTORY,
-            _newSidecarFactory: address(sidecarFactory)
-        });
+         /// 2. Deploy the reward receiver.
+         rewardReceiverImplementation = new RewardReceiver();
 
-        /// 5. Only Boost Allocator.
-        allocator = new OnlyBoostAllocator({
-            _locker: CL.LOCKER,
-            _gateway: CS.GATEWAY,
-            _convexSidecarFactory: address(sidecarFactory),
-            _boostProvider: CP.VE_BOOST,
-            _convexBoostHolder: CP.CONVEX_PROXY
-        });
+         /// 3. Convex Implementation.
+         sidecarImplementation = new ConvexSidecar({
+             _accountant: CS.ACCOUNTANT,
+             _protocolController: address(protocolController),
+             _cvx: CP.CONVEX_TOKEN,
+             _booster: CP.CONVEX_BOOSTER
+         });
 
-        /// 6. Curve Strategy.
-        strategy = new CurveStrategy({
-            _registry: address(protocolController),
-            _locker: CL.LOCKER,
-            _gateway: CS.GATEWAY,
-            _minter: CP.MINTER
-        });
+         /// 4. Convex Sidecar Factory.
+         sidecarFactory = new ConvexSidecarFactory({
+             _implementation: address(sidecarImplementation),
+             _protocolController: address(protocolController),
+             _booster: CP.CONVEX_BOOSTER
+         });
+
+         /// 5. Reward Receiver Migration Module.
+         module = new RewardReceiverMigrationModule({
+             _protocolId: PROTOCOL_ID,
+             _protocolController: address(protocolController),
+             _locker: CL.LOCKER,
+             _gateway: CS.GATEWAY,
+             _rewardRouter: address(rewardRouter),
+             _oldSidecarFactory: CS.CONVEX_SIDECAR_FACTORY,
+             _newSidecarFactory: address(sidecarFactory)
+         });
+
+         /// 5. Only Boost Allocator.
+         allocator = new OnlyBoostAllocator({
+             _locker: CL.LOCKER,
+             _gateway: CS.GATEWAY,
+             _convexSidecarFactory: address(sidecarFactory),
+             _boostProvider: CP.VE_BOOST,
+             _convexBoostHolder: CP.CONVEX_PROXY
+         });
+
+         /// 6. Curve Strategy.
+         strategy = new CurveStrategy({
+             _registry: address(protocolController),
+             _locker: CL.LOCKER,
+             _gateway: CS.GATEWAY,
+             _minter: CP.MINTER
+         });
 
         CurveFactory.ConstructorParams memory params = CurveFactory.ConstructorParams({
             gaugeController: CP.GAUGE_CONTROLLER,
