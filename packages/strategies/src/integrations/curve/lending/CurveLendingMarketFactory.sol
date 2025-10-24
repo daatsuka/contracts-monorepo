@@ -107,8 +107,8 @@ contract CurveLendingMarketFactory is Ownable2Step {
         require(oracleType != OracleType.UNKNOWN, InvalidOracleType());
 
         // 2. Deploy the oracle
-        uint256 oracleBaseExponent = lendingFactory.oracleExpectedBaseExponent();
-        IOracle oracle = _deployOracle(curvePool, oracleType, oracleParams, oracleBaseExponent);
+        uint256 protocolScalingExponent = lendingFactory.protocolScalingExponent();
+        IOracle oracle = _deployOracle(curvePool, oracleType, oracleParams, protocolScalingExponent);
 
         // 3. Create the lending market
         data = _createLendingMarket(collateral, oracle, oracleParams.loanAsset, lendingFactory, marketParams);
@@ -128,7 +128,7 @@ contract CurveLendingMarketFactory is Ownable2Step {
         address curvePool,
         OracleType oracleType,
         OracleParams calldata oracleParams,
-        uint256 oracleBaseExponent
+        uint256 protocolScalingExponent
     ) internal returns (IOracle oracle) {
         if (oracleType == OracleType.CRYPTOSWAP) {
             oracle = new CurveCryptoswapOracle(
@@ -138,7 +138,7 @@ contract CurveLendingMarketFactory is Ownable2Step {
                 oracleParams.loanAssetFeedHeartbeat,
                 oracleParams.priceFeeds,
                 oracleParams.priceFeedsHeartbeats,
-                oracleBaseExponent
+                protocolScalingExponent
             );
         } else if (oracleType == OracleType.STABLESWAP) {
             oracle = new CurveStableswapOracle(
@@ -148,7 +148,7 @@ contract CurveLendingMarketFactory is Ownable2Step {
                 oracleParams.loanAssetFeedHeartbeat,
                 oracleParams.priceFeeds,
                 oracleParams.priceFeedsHeartbeats,
-                oracleBaseExponent
+                protocolScalingExponent
             );
         } else {
             revert InvalidOracleType();

@@ -115,7 +115,7 @@ contract CurveStableswapOracle is BaseOracle {
         uint256 _quoteAssetFeedHeartbeat,
         address[] memory _token0ToUsdFeeds,
         uint256[] memory _token0ToUsdHeartbeats,
-        uint256 _baseExponent
+        uint256 _scalingExponent
     )
         BaseOracle(
             _curvePool,
@@ -124,7 +124,7 @@ contract CurveStableswapOracle is BaseOracle {
             _quoteAssetFeedHeartbeat,
             _token0ToUsdFeeds,
             _token0ToUsdHeartbeats,
-            _baseExponent
+            _scalingExponent
         )
     {
         (N_COINS, NO_ARGUMENT) = _detectPoolConfiguration(_curvePool);
@@ -216,7 +216,7 @@ Constructor signature
         quoteAssetHeartbeat,        // Heartbeat for quote asset feed (not required if quoteAssetFeed is not set)
         token0ToUsdFeeds,           // Array of feeds to convert coin0 to USD (not required if coin0 = quote asset)
         token0ToUsdHeartbeats       // Array of heartbeats for each feed (not required if token0ToUsdFeeds is not set)
-        baseExponent                // Base exponent used to scale the price. Protocol specific.
+        scalingExponent                // Base exponent used to scale the price. Protocol specific.
     )
 
 Each element `token0ToUsdFeeds[i]` converts the *output* of the previous hop into the

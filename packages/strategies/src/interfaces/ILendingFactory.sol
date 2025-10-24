@@ -18,5 +18,5 @@ interface ILendingFactory {
         uint256 initialLoanSupply
     ) external returns (Id);
 
-    function oracleExpectedBaseExponent() external view returns (uint256);
+    function protocolScalingExponent() external view returns (uint256);
 }

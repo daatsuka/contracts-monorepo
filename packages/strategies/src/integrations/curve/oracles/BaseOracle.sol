@@ -33,7 +33,7 @@ abstract contract BaseOracle is IOracle {
     ///         by `ORACLE_SCALING_EXPONENT` and adjusted for the difference in token decimals between
     ///         the quote asset (debt unit) and the collateral asset (wrapped Curve LP token).
     /// @dev    The scale factor calculation follows this exact approach:
-    ///         SCALE_FACTOR = 1e(baseExponent + quoteDecimals + quoteFeedDecimals - collateralDecimals)
+    ///         SCALE_FACTOR = 1e(scalingExponent + quoteDecimals + quoteFeedDecimals - collateralDecimals)
     ///         Note: token0→USD hop price feed decimals do not appear here; they cancel out inside the
     ///     price() computation where each hop multiplies by the feed and immediately divides by 10^feedDecimals.
     uint256 internal immutable SCALE_FACTOR;
@@ -66,7 +66,7 @@ abstract contract BaseOracle is IOracle {
     /// @param _quoteAssetFeedHeartbeat Max seconds between two updates of the quote asset feed.
     /// @param _token0ToUsdFeeds Ordered feeds to convert token0 to USD.
     /// @param _token0ToUsdHeartbeats Max seconds between two updates of each feed.
-    /// @param _baseExponent Base exponent used to scale the price. Protocol specific.
+    /// @param _scalingExponent The exponent used to scale the price. Protocol specific.
     /// @custom:reverts ZeroAddress if `_curvePool`, `_quoteAsset` is the zero address.
     /// @custom:reverts ZeroUint256 if `_quoteAssetFeedHeartbeat` is zero.
     /// @custom:reverts ArrayLengthMismatch if `_token0ToUsdFeeds` and `_token0ToUsdHeartbeats` have different lengths.
@@ -79,7 +79,7 @@ abstract contract BaseOracle is IOracle {
         uint256 _quoteAssetFeedHeartbeat,
         address[] memory _token0ToUsdFeeds,
         uint256[] memory _token0ToUsdHeartbeats,
-        uint256 _baseExponent
+        uint256 _scalingExponent
     ) {
         require(_curvePool != address(0), ZeroAddress());
         require(_quoteAsset != address(0), ZeroAddress());
@@ -106,7 +106,7 @@ abstract contract BaseOracle is IOracle {
         require(quoteDecimals > 0, InvalidDecimals());
 
         // Scale factor calculation following this exact approach:
-        // SCALE_FACTOR = 1e(baseExponent + dQ1 + fpQ1 + fpQ2 - dB1 - fpB1 - fpB2)
+        // SCALE_FACTOR = 1e(scalingExponent + dQ1 + fpQ1 + fpQ2 - dB1 - fpB1 - fpB2)
         //
         // In our case:
         // - dQ1 = quote asset decimals
@@ -115,11 +115,11 @@ abstract contract BaseOracle is IOracle {
         // - dB1 = collateral token decimals (always 18 for Curve LP tokens)
         // - fpB1, fpB2, etc. = token0ToUsdFeeds decimals (base feeds). These cancel within price().
         //
-        // SCALE_FACTOR = 1e(baseExponent + quoteDecimals + quoteFeedDecimals - collateralDecimals)
+        // SCALE_FACTOR = 1e(scalingExponent + quoteDecimals + quoteFeedDecimals - collateralDecimals)
         uint256 collateralDecimals = 18;
-        ORACLE_SCALING_EXPONENT = _baseExponent;
-        SCALE_FACTOR = 10 ** (_baseExponent + quoteDecimals + QUOTE_ASSET_FEED_DECIMALS - collateralDecimals);
-        ORACLE_DECIMALS = uint8(_baseExponent + quoteDecimals - collateralDecimals);
+        ORACLE_SCALING_EXPONENT = _scalingExponent;
+        SCALE_FACTOR = 10 ** (_scalingExponent + quoteDecimals + QUOTE_ASSET_FEED_DECIMALS - collateralDecimals);
+        ORACLE_DECIMALS = uint8(_scalingExponent + quoteDecimals - collateralDecimals);
 
         // Set the conversion feeds required to denominate token0 in quote asset (hop-by-hop) if needed
         for (uint256 i; i < _token0ToUsdFeeds.length; i++) {
@@ -158,7 +158,7 @@ abstract contract BaseOracle is IOracle {
 
         // Apply scale factor and cancel lpInCoin0's 1e18
         // lpInCoin0 is 18-decimal; SCALE_FACTOR already normalizes feed precisions to the
-        // baseExponent + quoteDecimals − collateralDecimals target. Divide by 1e18 to remove lpInCoin0's
+        // scalingExponent + quoteDecimals − collateralDecimals target. Divide by 1e18 to remove lpInCoin0's
         // extra 18-dec so the final result matches the expected scaling.
         return Math.mulDiv(numerator, SCALE_FACTOR, denominator) / 1e18;
     }
