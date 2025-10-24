@@ -120,7 +120,8 @@ abstract contract CurveL2Integration is BaseIntegrationTest {
                 config.base.locker,
                 address(gateway),
                 config.convex.booster,
-                sidecarFactory
+                sidecarFactory,
+                address(registrar)
             )
         );
 

@@ -37,6 +37,8 @@ contract CurveFactory is Factory {
     /// @notice Convex Minimal Proxy Factory for Only Boost.
     address public immutable CONVEX_SIDECAR_FACTORY;
 
+   
+
 
     /// @notice Error thrown when the set reward receiver fails.
     error SetRewardReceiverFailed();
@@ -47,27 +49,34 @@ contract CurveFactory is Factory {
     /// @notice Event emitted when a vault is deployed.
     event VaultDeployed(address gauge, address vault, address rewardReceiver, address sidecar);
 
+
+    /// @notice Constructor parameters to avoid stack too deep errors.
+     struct ConstructorParams {
+        address gaugeController;
+        address cvx;
+        address oldStrategy;
+        address booster;
+        address protocolController;
+        address vaultImplementation;
+        address rewardReceiverImplementation;
+        address rewardReceiverMigrationModule;
+        address rewardRouter;
+        address locker;
+        address gateway;
+        address convexSidecarFactory;
+        address registrar;
+    }
+
     constructor(
-        address gaugeController,
-        address cvx,
-        address oldStrategy,
-        address booster,
-        address protocolController,
-        address vaultImplementation,
-        address rewardReceiverImplementation,
-        address rewardReceiverMigrationModule,
-        address rewardRouter,
-        address locker,
-        address gateway,
-        address convexSidecarFactory
+        ConstructorParams memory params
     )
-        Factory(protocolController, vaultImplementation, rewardReceiverImplementation, rewardReceiverMigrationModule,rewardRouter, CURVE_PROTOCOL_ID, locker, gateway)
+        Factory(params.protocolController, params.vaultImplementation, params.rewardReceiverImplementation, params.rewardReceiverMigrationModule,params.rewardRouter, CURVE_PROTOCOL_ID, params.locker, params.gateway, params.registrar)
     {
-        GAUGE_CONTROLLER = gaugeController;
-        CVX = cvx;
-        OLD_STRATEGY = oldStrategy;
-        BOOSTER = booster;
-        CONVEX_SIDECAR_FACTORY = convexSidecarFactory;
+        GAUGE_CONTROLLER = params.gaugeController;
+        CVX = params.cvx;
+        OLD_STRATEGY = params.oldStrategy;
+        BOOSTER = params.booster;
+        CONVEX_SIDECAR_FACTORY = params.convexSidecarFactory;
     }
 
     /// @notice Create a new vault.
@@ -103,24 +112,24 @@ contract CurveFactory is Factory {
     }
 
     function _isValidGauge(address _gauge) internal view virtual override returns (bool) {
-        bool isValid;
-        /// Check if the gauge is a valid candidate and available as an inflation receiver.
-        /// This call always reverts if the gauge is not valid.
+      bool inController = false;
+    bool isKilled = false;
 
-        try IGaugeController(GAUGE_CONTROLLER).gauge_types(_gauge) {
-            isValid = true;
-        } catch {
-            return false;
-        }
+    // Check if gauge is in controller
+    try IGaugeController(GAUGE_CONTROLLER).gauge_types(_gauge) {
+        inController = true;
+    } catch {}
 
-        /// Check if the gauge is not killed.
-        /// Not all the pools, but most of them, have this function.
-        try ILiquidityGauge(_gauge).is_killed() returns (bool isKilled) {
-            if (isKilled) return false;
-        } catch {}
+    // Check if gauge is killed
+    try ILiquidityGauge(_gauge).is_killed() returns (bool _isKilled) {
+        isKilled = _isKilled;
+    } catch {}
 
-        /// If the gauge doesn't support the is_killed function, but is unofficially killed, it can be deployed.
-        return isValid;
+    // Check whitelist
+    bool whitelisted = REGISTRAR.isWhitelisted(PROTOCOL_ID, _gauge);
+
+    // Final condition
+    return !isKilled && (inController || whitelisted);
     }
 
     /// @notice Check if the gauge is shutdown in the old strategy.

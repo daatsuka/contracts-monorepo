@@ -3,6 +3,7 @@ pragma solidity 0.8.28;
 
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {ProtocolContext} from "src/ProtocolContext.sol";
+import {IRegistrar} from "src/interfaces/IRegistrar.sol";
 import {RewardReceiverMigrationModule} from "src/modules/RewardReceiverMigrationModule.sol";
 
 /// @title Factory.
@@ -18,6 +19,9 @@ abstract contract Factory is ProtocolContext {
     //////////////////////////////////////////////////////
     // --- IMMUTABLES
     //////////////////////////////////////////////////////
+
+    /// @notice Registrar address which contains deployable gauges for the factory.
+    IRegistrar public immutable REGISTRAR;
 
     /// @notice Reward vault implementation address
     /// @dev The implementation contract that will be cloned for each new vault
@@ -81,7 +85,8 @@ abstract contract Factory is ProtocolContext {
         address _rewardRouter,
         bytes4 _protocolId,
         address _locker,
-        address _gateway
+        address _gateway,
+        address _registrar
     ) ProtocolContext(_protocolId, _protocolController, _locker, _gateway) {
         require(
             _protocolController != address(0) && _vaultImplementation != address(0)
@@ -90,6 +95,7 @@ abstract contract Factory is ProtocolContext {
         );
 
         REWARD_ROUTER = _rewardRouter;
+        REGISTRAR = IRegistrar(_registrar);
         REWARD_VAULT_IMPLEMENTATION = _vaultImplementation;
         REWARD_RECEIVER_IMPLEMENTATION = _rewardReceiverImplementation;
         REWARD_RECEIVER_MIGRATION_MODULE = _rewardReceiverMigrationModule;

@@ -16,6 +16,7 @@ import {ProtocolController} from "src/ProtocolController.sol";
 import {ProtocolTimelock} from "src/governance/ProtocolTimelock.sol";
 
 
+import {Registrar} from "src/Registrar.sol";
 import {RewardRouter} from "src/RewardRouter.sol";
 import {RewardReceiver} from "src/RewardReceiver.sol";
 
@@ -45,6 +46,7 @@ contract RewardReceiverMigrationModuleTest is Test {
     ProtocolTimelock public protocolTimelock = ProtocolTimelock(payable(CS.PROTOCOL_TIMELOCK));
     ProtocolController public protocolController   = ProtocolController(CS.PROTOCOL_CONTROLLER);
 
+    Registrar public registrar;
     RewardRouter public rewardRouter;
     OnlyBoostAllocator public allocator;
     CurveStrategy public strategy;
@@ -64,8 +66,10 @@ contract RewardReceiverMigrationModuleTest is Test {
     function setUp() public {
         vm.createSelectFork("mainnet", 23_640_009);
 
-        /// 0. Mock the merkle distributor.
         address merkleDistributor = makeAddr("merkleDistributor");
+
+        /// 0. Deploy the registrar.
+        registrar = new Registrar({_protocolController: address(protocolController)});
 
         /// 1. Deploy the reward router.
         rewardRouter = new RewardRouter({_protocolController: address(protocolController), _merkleDistributor: merkleDistributor});
@@ -116,8 +120,7 @@ contract RewardReceiverMigrationModuleTest is Test {
             _minter: CP.MINTER
         });
 
-        /// 7. Curve Factory.
-        factory = new CurveFactory({
+        CurveFactory.ConstructorParams memory params = CurveFactory.ConstructorParams({
             gaugeController: CP.GAUGE_CONTROLLER,
             cvx: CP.CONVEX_TOKEN,
             oldStrategy: OLD_STRATEGY,
@@ -129,8 +132,14 @@ contract RewardReceiverMigrationModuleTest is Test {
             rewardRouter: address(rewardRouter),
             locker: CL.LOCKER,
             gateway: CS.GATEWAY,
-            convexSidecarFactory: address(sidecarFactory)
+            convexSidecarFactory: address(sidecarFactory),
+            registrar: address(registrar)
         });
+
+        /// 7. Curve Factory.
+        factory = new CurveFactory(
+            params
+        );
 
         // Compute prevModule values ONCE at the initial state
         // Both schedule and execute will use these same values

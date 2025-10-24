@@ -68,20 +68,25 @@ contract Deploy is Base {
             address(convexSidecarImplementation), address(protocolController), CurveProtocol.CONVEX_BOOSTER
         );
 
+        CurveFactory.ConstructorParams memory params = CurveFactory.ConstructorParams({
+            gaugeController: CurveProtocol.GAUGE_CONTROLLER,
+            cvx: CurveProtocol.CONVEX_TOKEN,
+            oldStrategy: CurveLocker.STRATEGY,
+            booster: CurveProtocol.CONVEX_BOOSTER,
+            protocolController: address(protocolController),
+            vaultImplementation: address(rewardVaultImplementation),
+            rewardReceiverImplementation: address(rewardReceiverImplementation),
+            rewardReceiverMigrationModule: address(0),
+            rewardRouter: address(0),
+            locker: locker,
+            gateway: address(gateway),
+            convexSidecarFactory: address(convexSidecarFactory),
+            registrar: address(registrar)
+        });
+
         /// 4. Deploy the factory.
         curveFactory = new CurveFactory(
-            CurveProtocol.GAUGE_CONTROLLER,
-            CurveProtocol.CONVEX_TOKEN,
-            CurveLocker.STRATEGY,
-            CurveProtocol.CONVEX_BOOSTER,
-            address(protocolController),
-            address(rewardVaultImplementation),
-            address(rewardReceiverImplementation),
-            address(0),
-            address(0),
-            locker,
-            address(gateway),
-            address(convexSidecarFactory)
+            params
         );
 
         /// 7. Deploy Allocator.

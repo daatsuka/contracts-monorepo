@@ -10,6 +10,7 @@ import {Allocator} from "src/Allocator.sol";
 import {Accountant, Math} from "src/Accountant.sol";
 import {ProtocolController} from "src/ProtocolController.sol";
 
+import {Registrar} from "src/Registrar.sol";
 import {RewardReceiver} from "src/RewardReceiver.sol";
 import {RewardReceiverL2} from "src/RewardReceiverL2.sol";
 import {Safe, SafeLibrary} from "test/utils/SafeLibrary.sol";
@@ -29,6 +30,7 @@ abstract contract BaseSetup is Test {
     address public locker;
     Safe public gateway;
 
+    Registrar public registrar;
     Allocator public allocator;
     Accountant public accountant;
     ProtocolController public protocolController;
@@ -78,6 +80,9 @@ abstract contract BaseSetup is Test {
 
         /// 1. Deploy Protocol Controller.
         protocolController = new ProtocolController(admin);
+
+        /// 3. Deploy Registrar.
+        registrar = new Registrar({_protocolController: address(protocolController)});
 
         /// 2. Set fee receiver.
         protocolController.setFeeReceiver(protocolId, feeReceiver);

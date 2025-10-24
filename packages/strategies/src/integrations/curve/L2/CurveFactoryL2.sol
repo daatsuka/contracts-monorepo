@@ -53,9 +53,10 @@ contract CurveFactoryL2 is Factory, Ownable2Step {
         address locker,
         address gateway,
         address booster,
-        address convexSidecarFactory
+        address convexSidecarFactory,
+        address registrar
     )
-        Factory(protocolController, vaultImplementation, rewardReceiverImplementation, address(0), address(0), CURVE_PROTOCOL_ID, locker, gateway)
+        Factory(protocolController, vaultImplementation, rewardReceiverImplementation, address(0), address(0), CURVE_PROTOCOL_ID, locker, gateway, registrar)
         Ownable(admin)
     {
         BOOSTER = booster;

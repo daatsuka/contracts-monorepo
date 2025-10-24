@@ -25,7 +25,7 @@ abstract contract CurveFactoryTest is BaseCurveTest {
     }
 
     function test_RevertWhenGaugeIsInvalid() public {
-        address invalidGauge = makeAddr("Invalid Gauge");
+        address invalidGauge = address(new MockInvalidGauge());
 
         vm.expectRevert(abi.encodeWithSelector(Factory.InvalidGauge.selector));
         curveFactory.createVault(invalidGauge);
@@ -126,6 +126,16 @@ abstract contract CurveFactoryTest is BaseCurveTest {
         bytes memory data = abi.encodeWithSignature("reward_tokens(uint256)", 0);
 
         (success,) = gauge.call(data);
+    }
+}
+
+contract MockInvalidGauge {
+    function lp_token() external view returns (address) {
+        return address(0);
+    }
+
+    function is_killed() external view returns (bool) {
+        revert("Invalid Gauge");
     }
 }
 

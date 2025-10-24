@@ -108,20 +108,25 @@ abstract contract CurveIntegration is BaseIntegrationTest {
             });
         }
 
+        CurveFactory.ConstructorParams memory params = CurveFactory.ConstructorParams({
+            gaugeController: config.base.gaugeController,
+            cvx: config.convex.cvx,
+            oldStrategy: config.base.oldStrategy,
+            booster: config.convex.booster,
+            protocolController: address(protocolController),
+            vaultImplementation: address(rewardVaultImplementation),
+            rewardReceiverImplementation: address(rewardReceiverImplementation),
+            rewardReceiverMigrationModule: address(0),
+            rewardRouter: address(0),
+            locker: config.base.locker,
+            gateway: address(gateway),
+            convexSidecarFactory: sidecarFactory,
+            registrar: address(registrar)
+        });
+
         factory = address(
             new CurveFactory(
-                config.base.gaugeController,
-                config.convex.cvx,
-                config.base.oldStrategy,
-                config.convex.booster,
-                address(protocolController),
-                address(rewardVaultImplementation),
-                address(rewardReceiverImplementation),
-                address(0),
-                address(0),
-                config.base.locker,
-                address(gateway),
-                sidecarFactory
+                params
             )
         );
 

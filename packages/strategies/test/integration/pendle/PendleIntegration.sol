@@ -83,7 +83,8 @@ abstract contract PendleIntegration is BaseIntegrationTest {
                 block.chainid != 1 ? address(rewardReceiverL2Implementation) : address(rewardReceiverImplementation),
                 address(0),
                 config.base.locker,
-                address(gateway)
+                address(gateway),
+                address(registrar)
             )
         );
 

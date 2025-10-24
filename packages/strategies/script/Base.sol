@@ -4,6 +4,8 @@ pragma solidity 0.8.28;
 import {IModuleManager} from "@interfaces/safe/IModuleManager.sol";
 import {Enum} from "@safe/contracts/common/Enum.sol";
 import "forge-std/src/Script.sol";
+
+import {Registrar} from "src/Registrar.sol";
 import {Accountant} from "src/Accountant.sol";
 import {ProtocolController} from "src/ProtocolController.sol";
 import {RewardReceiver} from "src/RewardReceiver.sol";
@@ -19,6 +21,7 @@ abstract contract Base is Script {
     Accountant public accountant;
     ProtocolController public protocolController;
 
+    Registrar public registrar;
     RewardVault public rewardVault;
     RewardVault public rewardVaultImplementation;
 
@@ -35,6 +38,9 @@ abstract contract Base is Script {
 
         /// 1. Deploy Protocol Controller.
         protocolController = new ProtocolController(deployer);
+
+        /// 2. Deploy Registrar.
+        registrar = new Registrar({_protocolController: address(protocolController)});
 
         /// 2. Deploy Accountant.
         accountant = new Accountant({

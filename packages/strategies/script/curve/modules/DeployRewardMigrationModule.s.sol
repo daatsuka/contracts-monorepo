@@ -19,6 +19,7 @@ import {ProtocolController} from "src/ProtocolController.sol";
 import {ProtocolTimelock} from "src/governance/ProtocolTimelock.sol";
 
 
+import {Registrar} from "src/Registrar.sol";
 import {RewardRouter} from "src/RewardRouter.sol";
 import {RewardReceiver} from "src/RewardReceiver.sol";
 
@@ -54,6 +55,7 @@ contract DeployRewardMigrationModule is Script {
     ConvexSidecar public sidecarImplementation;
     RewardReceiver public rewardReceiverImplementation;
 
+    Registrar public registrar;
     RewardReceiverMigrationModule module;
     function run() public {
         vm.startBroadcast();
@@ -107,8 +109,7 @@ contract DeployRewardMigrationModule is Script {
             _minter: CP.MINTER
         });
 
-        /// 7. Curve Factory.
-        factory = new CurveFactory({
+        CurveFactory.ConstructorParams memory params = CurveFactory.ConstructorParams({
             gaugeController: CP.GAUGE_CONTROLLER,
             cvx: CP.CONVEX_TOKEN,
             oldStrategy: OLD_STRATEGY,
@@ -120,8 +121,14 @@ contract DeployRewardMigrationModule is Script {
             rewardRouter: address(rewardRouter),
             locker: CL.LOCKER,
             gateway: CS.GATEWAY,
-            convexSidecarFactory: address(sidecarFactory)
+            convexSidecarFactory: address(sidecarFactory),
+            registrar: address(registrar)
         });
+
+        /// 7. Curve Factory.
+        factory = new CurveFactory(
+            params
+        );
 
         vm.stopBroadcast();
     }
