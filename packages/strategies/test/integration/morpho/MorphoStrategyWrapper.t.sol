@@ -15,6 +15,7 @@ import {MorphoMarketFactory} from "src/integrations/morpho/MorphoMarketFactory.s
 import {IOracle} from "src/interfaces/IOracle.sol";
 import {IRewardVault} from "src/interfaces/IRewardVault.sol";
 import {MorphoMath} from "@shared/src/morpho/MorphoMath.sol";
+import {MorphoLiquidationModule} from "src/integrations/morpho/MorphoLiquidationModule.sol";
 import {Test} from "forge-std/src/Test.sol";
 
 contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
@@ -424,25 +425,26 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         skip(7 days);
         harvest(); // ??
 
-        address liquidator = address(new MockLiquidator());
+        address liquidator = makeAddr("liquidator");
+        address liquidatorModule = address(new LiquidatorModule(address(this), liquidator));
         {
             // Check balance states
             assertEq(IERC20(marketParams.collateralToken).balanceOf(address(morpho)), position.baseAmount);
             assertEq(IERC20(marketParams.collateralToken).balanceOf(address(user)), 0);
-            assertEq(IERC20(marketParams.collateralToken).balanceOf(address(liquidator)), 0);
+            assertEq(IERC20(marketParams.collateralToken).balanceOf(address(liquidatorModule)), 0);
             assertEq(IERC20(marketParams.collateralToken).totalSupply(), position.baseAmount);
             assertEq(IERC20(marketParams.loanToken).balanceOf(user), borrowAmount);
-            assertEq(IERC20(marketParams.loanToken).balanceOf(liquidator), 0);
+            assertEq(IERC20(marketParams.loanToken).balanceOf(liquidatorModule), 0);
             assertEq(IERC20(wrapper.REWARD_VAULT()).totalSupply(), IERC20(marketParams.collateralToken).totalSupply());
 
             address[] memory rewardTokens = rewardVault.getRewardTokens();
             for (uint256 i; i < rewardTokens.length; i++) {
                 assertEq(IERC20(rewardTokens[i]).balanceOf(user), 0);
-                assertEq(IERC20(rewardTokens[i]).balanceOf(liquidator), 0);
+                assertEq(IERC20(rewardTokens[i]).balanceOf(liquidatorModule), 0);
             }
 
             assertEq(IERC20(CurveProtocol.CRV).balanceOf(user), 0);
-            assertEq(IERC20(CurveProtocol.CRV).balanceOf(liquidator), 0);
+            assertEq(IERC20(CurveProtocol.CRV).balanceOf(liquidatorModule), 0);
         }
 
         uint256 userMainRewards = wrapper.getPendingRewards(user);
@@ -452,32 +454,30 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
             assertGt(userExtraReward, 0, "User: should have some extra rewards");
         }
 
-        // 5. Liquidate user
+        // 5. Liquidate the user using the module
         vm.mockCall(marketParams.oracle, abi.encodeWithSelector(IOracle.price.selector), abi.encode(0));
-        bytes memory data = abi.encode(address(wrapper), liquidator, user, _position.collateral);
         vm.prank(liquidator);
-        morpho.liquidate(marketParams, user, _position.collateral, 0, data);
+        LiquidatorModule(liquidatorModule).liquidate(marketParams, user, uint256(_position.collateral), uint256(0));
 
         // 6. Check the liquidated user received all his due rewards
         {
             assertEq(IERC20(CurveProtocol.CRV).balanceOf(fuzzedPosition.account), userMainRewards);
-            assertEq(IERC20(CurveProtocol.CRV).balanceOf(liquidator), 0);
+            assertEq(IERC20(CurveProtocol.CRV).balanceOf(liquidatorModule), 0);
 
             assertEq(IERC20(Common.WETH).balanceOf(fuzzedPosition.account), userExtraReward);
-            assertEq(IERC20(Common.WETH).balanceOf(liquidator), 0);
+            assertEq(IERC20(Common.WETH).balanceOf(liquidatorModule), 0);
         }
 
         // 7. Check final balances
         assertEq(IERC20(marketParams.collateralToken).balanceOf(address(morpho)), 0);
         assertEq(IERC20(marketParams.collateralToken).balanceOf(address(fuzzedPosition.account)), 0);
-        assertEq(IERC20(marketParams.collateralToken).balanceOf(address(liquidator)), 0);
+        assertEq(IERC20(marketParams.collateralToken).balanceOf(address(liquidatorModule)), 0);
         assertEq(IERC20(marketParams.collateralToken).totalSupply(), 0);
         assertEq(IERC20(marketParams.loanToken).balanceOf(fuzzedPosition.account), borrowAmount);
-        assertEq(IERC20(marketParams.loanToken).balanceOf(liquidator), 0);
-        assertEq(
-            IERC20(wrapper.REWARD_VAULT()).totalSupply(), IERC20(wrapper.REWARD_VAULT()).balanceOf(address(liquidator))
-        );
-        assertGt(IERC20(wrapper.REWARD_VAULT()).totalSupply(), IERC20(marketParams.collateralToken).totalSupply());
+        assertEq(IERC20(marketParams.loanToken).balanceOf(liquidatorModule), 0);
+        assertEq(IERC20(wrapper.REWARD_VAULT()).totalSupply(), 0);
+        assertEq(IERC20(wrapper.REWARD_VAULT()).totalSupply(), IERC20(marketParams.collateralToken).totalSupply());
+        assertGt(IERC20(IRewardVault(wrapper.REWARD_VAULT()).asset()).balanceOf(address(liquidatorModule)), 0);
     }
 
     function test_withdrawCollateral() external {
@@ -676,10 +676,26 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
     }
 }
 
-contract MockLiquidator is Test {
-    function onMorphoLiquidate(uint256, bytes memory data) external {
-        (address asset, address liquidator, address user, uint256 liquidatedAmount) =
-            abi.decode(data, (address, address, address, uint256));
-        MorphoStrategyWrapper(asset).claimLiquidation(liquidator, user, liquidatedAmount);
+contract LiquidatorModule is MorphoLiquidationModule, Test {
+    constructor(address _owner, address liquidator) MorphoLiquidationModule(_owner) {
+        _grantRole(LIQUIDATOR_ROLE, liquidator);
+    }
+
+    function _postLiquidation(
+        address tokenReceived,
+        uint256 amountReceived,
+        address tokenToRepay,
+        uint256 amountToRepay
+    ) internal override {
+        // Withdraw Stake DAO LP tokens to get Curve LP Token
+        IRewardVault(tokenReceived).withdraw(amountReceived, address(this), address(this));
+
+        // For test only: Print the expected loan asset amount
+        // In production, the liquidator will swap the Curve LP Token for the loan asset
+        // using an AMM pool or decide to keep the Curve LP Token and repay the debt
+        // with his own reserve of loan asset value
+        deal(tokenToRepay, address(this), amountToRepay);
+        IERC20(tokenToRepay).approve(address(_morpho()), amountToRepay);
     }
 }
+
