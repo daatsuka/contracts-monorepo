@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {Ownable2Step, Ownable} from "@openzeppelin/contracts/access/Ownable2Step.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
 import {IERC20Metadata} from "@openzeppelin/contracts/interfaces/IERC20Metadata.sol";
@@ -10,7 +10,6 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {IRewardVault} from "src/interfaces/IRewardVault.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {IStrategyWrapper} from "src/interfaces/IStrategyWrapper.sol";
-import {IMorpho, Id} from "@shared/src/interfaces/IMorpho.sol";
 
 interface IAccountant {
     /// @notice Tracks reward and supply data for each vault.
@@ -55,7 +54,7 @@ interface IAccountant {
 /// @author Stake DAO
 /// @custom:contact contact@stakedao.org
 /// @custom:github https://github.com/stake-dao/contracts-monorepo
-contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable2Step, ReentrancyGuardTransient {
+contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTransient {
     using SafeERC20 for IERC20;
 
     ///////////////////////////////////////////////////////////////
