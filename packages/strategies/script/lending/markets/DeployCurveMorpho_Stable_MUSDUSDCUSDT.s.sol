@@ -24,7 +24,7 @@ contract DeployCurveMorpho_Stable_MUSDUSDCUSDTScript is CurveMorphoMarketDeploye
 
         // Prefixed-variables
         inputs.rewardVault = 0x912Ad922be2899c5160bF2cd1Ea62071F387F608;
-        inputs.curvePool = 0xB5571E76693ba60110B5811DD650FFefce1C955f; // USDT/crvUSD
+        inputs.curvePool = 0xB5571E76693ba60110B5811DD650FFefce1C955f; // MUSD/USDC/USDT
         inputs.irm = Common.MORPHO_ADAPTIVE_CURVE_IRM;
         inputs.priceFeeds = new address[](1);
         inputs.priceFeeds[0] = MUSDUSD_PYTH_CHAINLINK_ADAPTER; // MUSD/USD
