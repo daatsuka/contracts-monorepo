@@ -108,7 +108,11 @@ contract RewardReceiverMigrationModule is ProtocolContext {
             PROTOCOL_CONTROLLER.removeValidAllocationTarget(gauge, cache.sidecar);
 
             /// 1g. Deploy new sidecar using `ConvexSidecarFactory.create(gauge, abi.encode(pid))` using the new ConvexSidecarFactory contract
-            newSidecar = ConvexSidecarFactory(cache.sidecarFactory).create(gauge, abi.encode(pid));
+            newSidecar = ConvexSidecarFactory(cache.sidecarFactory).sidecar(gauge);
+
+            if(newSidecar == address(0)) {
+                newSidecar = ConvexSidecarFactory(cache.sidecarFactory).create(gauge, abi.encode(pid));
+            }
 
             /// 1i. Reenable Convex allocations using `OnlyBoostAllocator.setLockerOnly(gauge, false)`
             require(_executeTransaction(address(cache.allocator), abi.encodeWithSelector(OnlyBoostAllocator.setLockerOnly.selector, gauge, false)), SetLockerOnlyFailed());
