@@ -44,14 +44,10 @@ contract MorphoStrategyWrapper is StrategyWrapper {
     ///////////////////////////////////////////////////////////////
 
     function name() public view override onlyInitialized returns (string memory) {
-        IERC20Metadata loanToken =
-            IERC20Metadata(IMorpho(LENDING_PROTOCOL).idToMarketParams(Id.wrap(lendingMarketId)).loanToken);
-        return string.concat(REWARD_VAULT.name(), " wrapped for", loanToken.name());
+        return string.concat("Stake DAO ", IERC20Metadata(REWARD_VAULT.asset()).name());
     }
 
     function symbol() public view override onlyInitialized returns (string memory) {
-        IERC20Metadata loanToken =
-            IERC20Metadata(IMorpho(LENDING_PROTOCOL).idToMarketParams(Id.wrap(lendingMarketId)).loanToken);
-        return string.concat(REWARD_VAULT.symbol(), "-wrapped-", loanToken.symbol());
+        return string.concat("stakedao-", IERC20Metadata(REWARD_VAULT.asset()).symbol());
     }
 }
