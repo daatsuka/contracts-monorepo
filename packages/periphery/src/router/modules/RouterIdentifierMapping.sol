@@ -9,4 +9,5 @@ library RouterIdentifierMapping {
     uint8 internal constant MIGRATION_CURVE = 0x04;
     uint8 internal constant MIGRATION_YEARN = 0x05;
     uint8 internal constant SD_TOKEN = 0x06;
+    uint8 internal constant ERC20_MANAGEMENT = 0x07;
 }
