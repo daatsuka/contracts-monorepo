@@ -5,14 +5,14 @@ import {IRouterModule} from "src/interfaces/IRouterModule.sol";
 import {IERC20, SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Permit2} from "@shared/src/permit2/Permit2.sol";
 
-/// @title RouterModuleERC20Management
+/// @title RouterModuleERC20Manager
 /// @notice A module that allows for the management of ERC20 tokens
 /// @dev    This module is expected to be used in composition with the other modules of the router.
-contract RouterModuleERC20Management is IRouterModule {
+contract RouterModuleERC20Manager is IRouterModule {
     using SafeERC20 for IERC20;
     using Permit2 for IERC20;
 
-    string public constant name = type(RouterModuleERC20Management).name;
+    string public constant name = type(RouterModuleERC20Manager).name;
     string public constant version = "1.0.0";
 
     function approve(IERC20 token, address spender, uint256 amount) public {

@@ -23,9 +23,9 @@ contract RouterModuleEnso is IRouterModule {
     /// @param data The data to call the Enso router with
     /// @return response The response from the Enso router
     /// @dev This module must holds the token to be zapped in and must have approved the Enso router.
-    ///      In order to do so, call the `RouterModuleERC20Management` module beforehand.
+    ///      In order to do so, call the `RouterModuleERC20Manager` module beforehand.
     ///      ```solidity
-    ///      RouterModuleERC20Management.transferFromApprove(tokenIn, msg.sender, address(this), ENSO_ROUTER, amount);
+    ///      RouterModuleERC20Manager.transferFromApprove(tokenIn, msg.sender, address(this), ENSO_ROUTER, amount);
     ///      ```
     function zap(uint256 value, bytes calldata data) external payable returns (bytes memory response) {
         response = Address.functionCallWithValue(ENSO_ROUTER, data, value);

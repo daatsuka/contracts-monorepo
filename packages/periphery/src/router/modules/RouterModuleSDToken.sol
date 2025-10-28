@@ -14,7 +14,7 @@ contract RouterModuleSDToken is IRouterModule {
     using Permit2 for IERC20;
 
     string public constant name = type(RouterModuleSDToken).name;
-    string public constant version = "1.0.0";
+    string public constant version = "2.0.0";
 
     /// @notice Thrown when the caller is not the router owner
     error NotAuthorized();
@@ -33,32 +33,14 @@ contract RouterModuleSDToken is IRouterModule {
     /// @notice Mint sdToken to the caller by depositing the caller's tokens
     /// @param depositor Address of the depositor
     /// @param amount Amount of tokens to deposit
-    function deposit(address depositor, uint256 amount) public {
-        IERC20 token = IERC20(IDepositor(depositor).token());
-        token.safeTransferFrom(msg.sender, address(this), amount);
-
-        _deposit(token, depositor, amount);
-    }
-
-    /// @notice Mint sdToken to the caller by depositing the caller's tokens. Use Permit2
-    /// @dev Call this function to benefit from Permit2
-    /// @param depositor Address of the depositor
-    /// @param amount Amount of tokens to deposit
-    /// @param nonce The nonce of the permit message
-    /// @param deadline The deadline of the permit message
-    /// @param signature The signature to verify
-    function deposit(address depositor, uint256 amount, uint256 nonce, uint256 deadline, bytes calldata signature)
-        public
-    {
-        IERC20 token = IERC20(IDepositor(depositor).token());
-
-        token.permitTransferFrom(msg.sender, address(this), amount, nonce, deadline, signature);
-
-        _deposit(token, depositor, amount);
-    }
-
-    function _deposit(IERC20 token, address depositor, uint256 amount) internal {
-        token.approve(depositor, amount);
+    /// @dev The caller must have transferred the token to the router contract and approved the depositor contract to spend the token.
+    ///      In order to do so, call the `RouterModuleERC20Manager` module beforehand.
+    ///      Example:
+    ///      ```solidity
+    ///      RouterModuleERC20Manager.transferFromApprove(depositor.token(), msg.sender, address(this), depositor, amount);
+    ///      ```
+    ///      Permit2 is supported.
+    function deposit(address depositor, uint256 amount) external {
         IDepositor(depositor).deposit(amount, msg.sender);
     }
 
@@ -69,30 +51,15 @@ contract RouterModuleSDToken is IRouterModule {
     /// @notice Stake the caller's sdToken into the liquidity gauge
     /// @param gauge Address of the liquidity gauge
     /// @param amount Amount of sdToken to stake
+    /// @dev The caller must have transferred the sdToken to the router contract and approved the liquidity gauge to spend the sdToken.
+    ///      In order to do so, call the `RouterModuleERC20Manager` module beforehand.
+    ///      Example:
+    ///      ```solidity
+    ///      RouterModuleERC20Manager.transferFromApprove(sdToken, msg.sender, address(this), gauge, amount);
+    ///      ```
+    ///      Permit2 is supported.
     function stake(address gauge, uint256 amount) external {
-        IERC20 sdToken = IERC20(ILiquidityGauge(gauge).staking_token());
-        sdToken.safeTransferFrom(msg.sender, address(this), amount);
-
-        _stake(sdToken, gauge, amount);
-    }
-
-    /// @notice Stake the caller's sdToken into the liquidity gauge. Use Permit2
-    /// @dev Call this function to benefit from Permit2
-    /// @param gauge Address of the liquidity gauge
-    /// @param amount Amount of sdToken to stake
-    /// @param nonce The nonce of the permit message
-    /// @param deadline The deadline of the permit message
-    /// @param signature The signature to verify
-    function stake(address gauge, uint256 amount, uint256 nonce, uint256 deadline, bytes calldata signature) external {
-        IERC20 sdToken = IERC20(ILiquidityGauge(gauge).staking_token());
-
-        sdToken.permitTransferFrom(msg.sender, address(this), amount, nonce, deadline, signature);
-
-        _stake(sdToken, gauge, amount);
-    }
-
-    function _stake(IERC20 sdToken, address gauge, uint256 amount) internal {
-        sdToken.approve(gauge, amount);
+        // sdToken.approve(gauge, amount);
         ILiquidityGauge(gauge).deposit(amount, msg.sender);
     }
 
@@ -104,39 +71,15 @@ contract RouterModuleSDToken is IRouterModule {
     /// @param depositor Address of the depositor
     /// @param gauge Address of the liquidity gauge
     /// @param amount Amount of tokens to deposit
-    function depositAndStake(address depositor, address gauge, uint256 amount) public {
-        IERC20 token = IERC20(IDepositor(depositor).token());
-        token.safeTransferFrom(msg.sender, address(this), amount);
-
-        _depositAndStake(token, depositor, gauge, amount);
-    }
-
-    /// @notice Deposit and stake the caller's tokens into the liquidity gauge. Use Permit2
-    /// @dev Call this function to benefit from Permit2
-    /// @param depositor Address of the depositor
-    /// @param gauge Address of the liquidity gauge
-    /// @param amount Amount of tokens to deposit
-    /// @param nonce The nonce of the permit message
-    /// @param deadline The deadline of the permit message
-    /// @param signature The signature to verify
-    function depositAndStake(
-        address depositor,
-        address gauge,
-        uint256 amount,
-        uint256 nonce,
-        uint256 deadline,
-        bytes calldata signature
-    ) public {
-        IERC20 token = IERC20(IDepositor(depositor).token());
-
-        token.permitTransferFrom(msg.sender, address(this), amount, nonce, deadline, signature);
-
-        _depositAndStake(token, depositor, gauge, amount);
-    }
-
-    function _depositAndStake(IERC20 token, address depositor, address gauge, uint256 amount) internal {
+    /// @dev The caller must have transferred the token to the router contract and approved the depositor contract to spend the token.
+    ///      In order to do so, call the `RouterModuleERC20Manager` module beforehand.
+    ///      Example:
+    ///      ```solidity
+    ///      RouterModuleERC20Manager.transferFromApprove(depositor.token(), msg.sender, address(this), depositor, amount);
+    ///      ```
+    ///      Permit2 is supported.
+    function depositAndStake(address depositor, address gauge, uint256 amount) external {
         // 1. Mint sdToken using Token
-        token.approve(depositor, amount);
         IDepositor(depositor).deposit(amount, address(this));
 
         // 2. Stake sdToken into the liquidity gauge for the caller
@@ -151,7 +94,7 @@ contract RouterModuleSDToken is IRouterModule {
 
     /// @notice Claim rewards from the liquidity gauge
     /// @param gauge Address of the liquidity gauge
-    function claim(address gauge) external {
+    function claim(address gauge) public {
         ILiquidityGauge(gauge).claim_rewards(msg.sender);
     }
 
@@ -193,6 +136,48 @@ contract RouterModuleSDToken is IRouterModule {
     /// @param veSDTFeeDistributor Address of the veSDTFeeDistributor
     function claimVeSDT(address veSDTFeeDistributor) external {
         IFeeDistributor(veSDTFeeDistributor).claim(msg.sender);
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- WITHDRAW (sdToken-gauge -> sdToken)
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Withdraw the caller's sdToken from the liquidity gauge
+    /// @param gauge Address of the liquidity gauge
+    /// @param amount Amount of sdToken to withdraw
+    /// @dev The caller must have transferred the gauge token to the router contract.
+    ///      In order to do so, call the `RouterModuleERC20Manager` module beforehand.
+    ///      Example:
+    ///      ```solidity
+    ///      RouterModuleERC20Manager.transferFrom(gauge, msg.sender, address(this), amount);
+    ///      ```
+    ///      Permit2 is supported.
+    function withdraw(address gauge, uint256 amount) public {
+        IERC20 sdToken = IERC20(ILiquidityGauge(gauge).staking_token());
+        uint256 sdTokenBalance = sdToken.balanceOf(address(this));
+
+        ILiquidityGauge(gauge).withdraw(amount);
+
+        sdToken.transfer(msg.sender, sdToken.balanceOf(address(this)) - sdTokenBalance);
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- CLAIM & WITHDRAW (sdToken-gauge -> sdToken)
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Claim rewards and withdraw the caller's sdToken from the liquidity gauge
+    /// @param gauge Address of the liquidity gauge
+    /// @param amount Amount of sdToken to withdraw
+    /// @dev The caller must have transferred the gauge token to the router contract.
+    ///      In order to do so, call the `RouterModuleERC20Manager` module beforehand.
+    ///      Example:
+    ///      ```solidity
+    ///      RouterModuleERC20Manager.transferFrom(gauge, msg.sender, address(this), amount);
+    ///      ```
+    ///      Permit2 is supported.
+    function claimAndWithdraw(address gauge, uint256 amount) external {
+        claim(gauge);
+        withdraw(gauge, amount);
     }
 }
 
