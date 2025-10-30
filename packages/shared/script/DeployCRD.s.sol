@@ -12,9 +12,7 @@ interface ImmutableCreate2Factory {
 }
 
 contract DeployCRD is Script, Test {
-    address public USDC_MAINNET = address(0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48);
-    address public SDCRV_CURVE_GAUGE = address(0x26F7786de3E6D9Bd37Fcf47BE6F2bC455a21b74A);
-    address public OWNER = address(0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266);
+    address public OWNER = address(0x428419Ad92317B09FE00675F181ac09c87D16450);
 
     function run() public {
         vm.startBroadcast();
@@ -51,5 +49,8 @@ contract DeployCRD is Script, Test {
         CampaignRewardsDistributor cRD = CampaignRewardsDistributor(address(expectedAddress));
 
         if (address(cRD.owner()) != OWNER) revert("NOPE");
+
+        cRD.setAuthorizedProvider(address(0xF0000058000021003E4754dCA700C766DE7601C2));
+        cRD.setRootUpdater(address(0x0000000a3Fc396B89e4c11841B39D9dff85a5D05), true);
     }
 }
