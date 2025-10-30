@@ -29,7 +29,7 @@ contract Permit2TestLibrary is Test {
     }
 
     function _utils_generatePermit2Payload(
-        address from,
+        address token,
         address to,
         uint256 amount,
         uint256 signerKey,
@@ -41,7 +41,7 @@ contract Permit2TestLibrary is Test {
         returns (ISignatureTransfer.PermitTransferFrom memory permit, bytes memory signature, address signer)
     {
         permit = ISignatureTransfer.PermitTransferFrom({
-            permitted: ISignatureTransfer.TokenPermissions({token: from, amount: amount}),
+            permitted: ISignatureTransfer.TokenPermissions({token: token, amount: amount}),
             nonce: nonce,
             deadline: deadline
         });

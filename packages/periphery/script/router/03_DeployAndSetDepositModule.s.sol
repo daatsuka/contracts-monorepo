@@ -7,8 +7,8 @@ import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMappin
 import {RouterModuleDeposit} from "src/router/modules/RouterModuleDeposit.sol";
 
 contract DeployAndSetDepositModule is Script {
-    function _run(address router) internal {
-        Router(router).setModule(RouterIdentifierMapping.DEPOSIT, address(new RouterModuleDeposit()));
+    function _run(Router router) internal {
+        router.setModule(RouterIdentifierMapping.DEPOSIT, address(new RouterModuleDeposit()));
     }
 
     /// @notice Deploy the RouterModuleDeposit contract and set it in the Router
@@ -16,8 +16,14 @@ contract DeployAndSetDepositModule is Script {
     function run() external {
         vm.startBroadcast();
 
-        address router = vm.envAddress("ROUTER");
+        Router router = Router(vm.envAddress("ROUTER"));
         _run(router);
+
+        require(
+            keccak256(bytes(router.getModuleName(RouterIdentifierMapping.DEPOSIT)))
+                == keccak256(bytes(type(RouterModuleDeposit).name)),
+            "Module incorrectly deployed"
+        );
 
         vm.stopBroadcast();
     }

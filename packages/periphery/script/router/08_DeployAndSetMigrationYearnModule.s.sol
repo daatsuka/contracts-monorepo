@@ -7,8 +7,8 @@ import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMappin
 import {RouterModuleMigrationYearn} from "src/router/modules/RouterModuleMigrationYearn.sol";
 
 contract DeployAndSetMigrationYearnModule is Script {
-    function _run(address router) internal {
-        Router(router).setModule(RouterIdentifierMapping.MIGRATION_YEARN, address(new RouterModuleMigrationYearn()));
+    function _run(Router router) internal {
+        router.setModule(RouterIdentifierMapping.MIGRATION_YEARN, address(new RouterModuleMigrationYearn()));
     }
 
     /// @notice Deploy the RouterModuleMigrationYearn contract and set it in the Router
@@ -16,8 +16,14 @@ contract DeployAndSetMigrationYearnModule is Script {
     function run() external {
         vm.startBroadcast();
 
-        address router = vm.envAddress("ROUTER");
+        Router router = Router(vm.envAddress("ROUTER"));
         _run(router);
+
+        require(
+            keccak256(bytes(router.getModuleName(RouterIdentifierMapping.MIGRATION_YEARN)))
+                == keccak256(bytes(type(RouterModuleMigrationYearn).name)),
+            "Module incorrectly deployed"
+        );
 
         vm.stopBroadcast();
     }

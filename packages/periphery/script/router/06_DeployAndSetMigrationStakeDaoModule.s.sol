@@ -7,9 +7,9 @@ import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMappin
 import {RouterModuleMigrationStakeDAOV1} from "src/router/modules/RouterModuleMigrationStakeDAOV1.sol";
 
 contract DeployAndSetMigrationStakeDaoModule is Script {
-    function _run(address router) internal {
+    function _run(Router router) internal {
         Router(router)
-            .setModule(RouterIdentifierMapping.MIGRATION_STAKE_DAO_V1, address(new RouterModuleMigrationStakeDAOV1()));
+            .setModule(RouterIdentifierMapping.MIGRATION_STAKEDAOV1, address(new RouterModuleMigrationStakeDAOV1()));
     }
 
     /// @notice Deploy the RouterModuleMigrationStakeDAOV1 contract and set it in the Router
@@ -17,8 +17,14 @@ contract DeployAndSetMigrationStakeDaoModule is Script {
     function run() external {
         vm.startBroadcast();
 
-        address router = vm.envAddress("ROUTER");
+        Router router = Router(vm.envAddress("ROUTER"));
         _run(router);
+
+        require(
+            keccak256(bytes(router.getModuleName(RouterIdentifierMapping.MIGRATION_STAKEDAOV1)))
+                == keccak256(bytes(type(RouterModuleMigrationStakeDAOV1).name)),
+            "Module incorrectly deployed"
+        );
 
         vm.stopBroadcast();
     }

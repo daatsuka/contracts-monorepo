@@ -8,14 +8,14 @@ import {IRouterModule} from "src/interfaces/IRouterModule.sol";
 /// @notice A minimalist module that allows for the zapping of tokens using the Enso router
 contract RouterModuleEnso is IRouterModule {
     string public constant name = type(RouterModuleEnso).name;
-    string public constant version = "1.0.0";
-    address public immutable ENSO_ROUTER;
+    string public constant version = "1.1.0";
+    address public immutable ENSO;
 
     error InvalidAddress();
 
     constructor(address ensoRouter) {
         require(ensoRouter != address(0), InvalidAddress());
-        ENSO_ROUTER = ensoRouter;
+        ENSO = ensoRouter;
     }
 
     /// @notice Zaps from one token to another using the Enso router
@@ -25,9 +25,9 @@ contract RouterModuleEnso is IRouterModule {
     /// @dev This module must holds the token to be zapped in and must have approved the Enso router.
     ///      In order to do so, call the `RouterModuleERC20Manager` module beforehand.
     ///      ```solidity
-    ///      RouterModuleERC20Manager.transferFromApprove(tokenIn, msg.sender, address(this), ENSO_ROUTER, amount);
+    ///      RouterModuleERC20Manager.transferFromApprove(tokenIn, msg.sender, address(this), ENSO, amount);
     ///      ```
     function zap(uint256 value, bytes calldata data) external payable returns (bytes memory response) {
-        response = Address.functionCallWithValue(ENSO_ROUTER, data, value);
+        response = Address.functionCallWithValue(ENSO, data, value);
     }
 }

@@ -8,7 +8,7 @@ import {IRouterModule} from "src/interfaces/IRouterModule.sol";
 /// @notice An upgradeable module that allows for the deposit of assets into a given reward vault
 contract RouterModuleDeposit is IRouterModule {
     string public constant name = type(RouterModuleDeposit).name;
-    string public constant version = "1.0.0";
+    string public constant version = "1.1.0";
 
     /// @notice Deposit assets into the reward vault
     /// @param rewardVault The address of the reward vault to call
@@ -29,5 +29,23 @@ contract RouterModuleDeposit is IRouterModule {
     ///                for the reward vault to transfer the assets
     function deposit(address rewardVault, address receiver, uint256 assets, address referrer) public returns (uint256) {
         return IRewardVault(rewardVault).deposit(msg.sender, receiver, assets, referrer);
+    }
+
+    ///////////////////////////////////////////////////////////////
+    // --- DEPOSIT - PERMIT2
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Deposit assets into the reward vault
+    /// @param rewardVault The address of the reward vault to call
+    /// @param assets The amount of assets to deposit
+    function deposit(address rewardVault, uint256 assets) external returns (uint256) {
+        return deposit(rewardVault, assets, address(0));
+    }
+
+    /// @notice Deposit assets into the reward vault
+    /// @param rewardVault The address of the reward vault to call
+    /// @param assets The amount of assets to deposit
+    function deposit(address rewardVault, uint256 assets, address referer) public returns (uint256) {
+        return IRewardVault(rewardVault).deposit(assets, msg.sender, referer);
     }
 }

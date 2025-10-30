@@ -23,4 +23,7 @@ library CommonUniversal {
 
     // Permit2
     address internal constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
+
+    // Enso Router
+    address internal constant ENSO = 0xF75584eF6673aD213a685a1B58Cc0330B8eA22Cf;
 }

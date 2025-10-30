@@ -4,15 +4,15 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {Router} from "src/router/Router.sol";
-import {DeployRouter} from "script/router/01_DeployRouter.s.sol";
+import {DeployRouter as DeployRouterScript} from "script/router/02_DeployRouter.s.sol";
 
-contract RouterDeployFork is Test, DeployRouter {
+contract RouterDeployFork is Test, DeployRouterScript {
     address internal constant EXPECTED_OWNER = DAO.GOVERNANCE;
 
     uint256[] internal forks;
 
     function setUp() public {
-        forks.push(vm.createFork("mainnet", 22_275_265));
+        vm.createSelectFork("mainnet", 23_684_453);
         forks.push(vm.createFork("base", 28026639));
     }
 
@@ -24,11 +24,16 @@ contract RouterDeployFork is Test, DeployRouter {
 
         for (uint256 i; i < forks.length; i++) {
             vm.selectFork(forks[i]);
+
+            vm.startPrank(msg.sender);
             router = _run();
+            vm.stopPrank();
 
             expectedAddresses[i] = address(router);
-            if (i != 0) expectedAddresses[i - 1] = address(router);
-            assertEq(router.owner(), EXPECTED_OWNER);
+            assertEq(router.owner(), EXPECTED_OWNER, "Router owner is not the expected owner");
+
+            if (i == 0) continue;
+            assertEq(expectedAddresses[i - 1], address(router), "Router address is not the expected address");
         }
     }
 }

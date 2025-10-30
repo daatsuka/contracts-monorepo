@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.28;
 
-import {DeployRouter} from "script/router/01_DeployRouter.s.sol";
+import {DeployRouter} from "script/router/02_DeployRouter.s.sol";
 import {Router} from "src/router/Router.sol";
 
 contract DeployRouterAll is DeployRouter {
@@ -19,7 +19,6 @@ contract DeployRouterAll is DeployRouter {
         forks.push(vm.createFork("zksync"));
         forks.push(vm.createFork("polygon"));
         forks.push(vm.createFork("polygonzkevm"));
-
         forks.push(vm.createFork("sepolia"));
     }
 

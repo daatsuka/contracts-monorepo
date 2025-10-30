@@ -13,7 +13,7 @@ contract RouterModuleERC20Manager is IRouterModule {
     using Permit2 for IERC20;
 
     string public constant name = type(RouterModuleERC20Manager).name;
-    string public constant version = "1.0.0";
+    string public constant version = "1.1.0";
 
     function approve(IERC20 token, address spender, uint256 amount) public {
         token.approve(spender, amount);
@@ -51,7 +51,21 @@ contract RouterModuleERC20Manager is IRouterModule {
         uint256 nonce,
         uint256 deadline,
         bytes calldata signature
-    ) external {
+    ) public {
         token.permitTransferFrom(from, to, amount, nonce, deadline, signature);
+    }
+
+    function transferFromPermit2Approve(
+        IERC20 token,
+        address from,
+        address to,
+        address spender,
+        uint256 amount,
+        uint256 nonce,
+        uint256 deadline,
+        bytes calldata signature
+    ) external {
+        transferFromPermit2(token, from, to, amount, nonce, deadline, signature);
+        approve(token, spender, amount);
     }
 }

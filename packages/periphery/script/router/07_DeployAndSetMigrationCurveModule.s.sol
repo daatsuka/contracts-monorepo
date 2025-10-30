@@ -7,8 +7,8 @@ import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMappin
 import {RouterModuleMigrationCurve} from "src/router/modules/RouterModuleMigrationCurve.sol";
 
 contract DeployAndSetMigrationCurveModule is Script {
-    function _run(address router) internal {
-        Router(router).setModule(RouterIdentifierMapping.MIGRATION_CURVE, address(new RouterModuleMigrationCurve()));
+    function _run(Router router) internal {
+        router.setModule(RouterIdentifierMapping.MIGRATION_CURVE, address(new RouterModuleMigrationCurve()));
     }
 
     /// @notice Deploy the RouterModuleMigrationCurve contract and set it in the Router
@@ -16,8 +16,14 @@ contract DeployAndSetMigrationCurveModule is Script {
     function run() external {
         vm.startBroadcast();
 
-        address router = vm.envAddress("ROUTER");
+        Router router = Router(vm.envAddress("ROUTER"));
         _run(router);
+
+        require(
+            keccak256(bytes(router.getModuleName(RouterIdentifierMapping.MIGRATION_CURVE)))
+                == keccak256(bytes(type(RouterModuleMigrationCurve).name)),
+            "Module incorrectly deployed"
+        );
 
         vm.stopBroadcast();
     }

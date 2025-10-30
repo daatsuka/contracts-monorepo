@@ -5,10 +5,10 @@ library RouterIdentifierMapping {
     uint8 internal constant DEPOSIT = 0x00;
     uint8 internal constant WITHDRAW = 0x01;
     uint8 internal constant CLAIM = 0x02;
-    uint8 internal constant MIGRATION_STAKE_DAO_V1 = 0x03;
+    uint8 internal constant MIGRATION_STAKEDAOV1 = 0x03;
     uint8 internal constant MIGRATION_CURVE = 0x04;
     uint8 internal constant MIGRATION_YEARN = 0x05;
     uint8 internal constant SD_TOKEN = 0x06;
-    uint8 internal constant ERC20_MANAGEMENT = 0x07;
-    uint8 internal constant ENSO_ROUTER = 0x08;
+    uint8 internal constant ERC20_MANAGER = 0x07;
+    uint8 internal constant ENSO = 0x08;
 }

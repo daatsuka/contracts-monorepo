@@ -7,8 +7,8 @@ import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMappin
 import {RouterModuleWithdraw} from "src/router/modules/RouterModuleWithdraw.sol";
 
 contract DeployAndSetWithdrawModule is Script {
-    function _run(address router) internal {
-        Router(router).setModule(RouterIdentifierMapping.WITHDRAW, address(new RouterModuleWithdraw()));
+    function _run(Router router) internal {
+        router.setModule(RouterIdentifierMapping.WITHDRAW, address(new RouterModuleWithdraw()));
     }
 
     /// @notice Deploy the RouterModuleWithdraw contract and set it in the Router
@@ -16,8 +16,14 @@ contract DeployAndSetWithdrawModule is Script {
     function run() external {
         vm.startBroadcast();
 
-        address router = vm.envAddress("ROUTER");
+        Router router = Router(vm.envAddress("ROUTER"));
         _run(router);
+
+        require(
+            keccak256(bytes(router.getModuleName(RouterIdentifierMapping.WITHDRAW)))
+                == keccak256(bytes(type(RouterModuleWithdraw).name)),
+            "Module incorrectly deployed"
+        );
 
         vm.stopBroadcast();
     }

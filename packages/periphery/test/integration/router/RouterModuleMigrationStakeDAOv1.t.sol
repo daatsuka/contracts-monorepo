@@ -1,82 +1,129 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
-import {Vm} from "forge-std/src/Vm.sol";
 import {IERC20, IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
-import {
-    RouterModuleMigrationStakeDAOV1__migrate,
-    MockVault as StakeDAOVault
-} from "test/unit/router/RouterModules/RouterModuleMigrationStakeDAOV1/migrate.t.sol";
+import {IERC4626} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
 import {ISignatureTransfer} from "@shared/test/permit2/Permit2TestLibrary.sol";
+import {BaseRouterTest, RouterModules} from "test/integration/router/BaseRouterTest.sol";
+import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";
 
-/// @notice Extends the unit test with integration tests for the forked mainnet parameters
-contract RouterModuleMigrationStakeDAOV1Fork is RouterModuleMigrationStakeDAOV1__migrate {
+contract RouterModuleMigrationStakeDAOV1Fork is BaseRouterTest {
     function setUp() public override {
-        vm.createSelectFork("mainnet", 22_275_265);
-
+        vm.createSelectFork("mainnet", 23_684_453);
         super.setUp();
     }
 
     function test_fork_migratesTheTokenFromTheVaultToTheRewardVault() external {
-        // it migrates the token from the vault to the reward vault
-
         // random holder
-        address account = 0xA585a2096314a6FD183196c5C62B73d1B28656E7;
+        address account = 0xdED856Bbf36A3DcD070c40bB2C8D966Ec727C1a9;
         vm.label({account: account, newLabel: "account"});
 
-        // store the vault
-        from = StakeDAOVault(0x08d0Ce415bE57805209B41d438984ea0814910a8);
-        vm.label({account: address(from), newLabel: "Stake DAO Vault"});
+        // save both vaults
+        ISDVaultV1 from = ISDVaultV1(0x08d0Ce415bE57805209B41d438984ea0814910a8);
+        vm.label({account: address(from), newLabel: "StakeDAOVaultV1"});
+        address to = 0xC5F79C63715cc7F3d65818b6b7B585Eb5b00AA74;
+        vm.label({account: to, newLabel: "StakeDAOVaultV2"});
 
-        // store the asset used by the vault
-        asset = from.token();
+        // save the asset used by the vault
+        address asset = from.token();
         vm.label({account: asset, newLabel: "asset"});
 
-        uint256 balance = IERC20(from.liquidityGauge()).balanceOf(account);
+        // get the balance of the gauge token
+        IERC20 gauge = IERC20(from.liquidityGauge());
+        uint256 amount = gauge.balanceOf(account);
 
-        assertNotEq(balance, 0);
+        vm.prank(account);
+        gauge.approve(address(router), amount);
 
-        // ------------------------------------------------------------
+        // Construct the data to call the deposit router module
+        bytes memory dataERC20ManagerModule = _craftModuleCall(
+            RouterIdentifierMapping.ERC20_MANAGER,
+            abi.encodeWithSelector(
+                RouterModules.ERC20Manager.transferFrom.selector, address(gauge), account, address(router), amount
+            )
+        );
+        bytes memory dataMigrationModule = _craftModuleCall(
+            RouterIdentifierMapping.MIGRATION_STAKEDAOV1,
+            abi.encodeWithSelector(RouterModules.MigrationStakeDAOV1.migrate.selector, address(from), to, amount)
+        );
+        bytes[] memory calls = _craftRouterCall(dataERC20ManagerModule, dataMigrationModule);
 
-        _test_token_migration(account, balance);
+        // execute the calls as the router owner
+        vm.expectEmit(true, true, true, true);
+        emit IERC4626.Deposit(address(router), account, amount, amount);
+
+        vm.prank(account);
+        router.execute(calls);
+
+        assertEq(gauge.balanceOf(account), 0);
+        assertEq(gauge.balanceOf(router.getModule(RouterIdentifierMapping.MIGRATION_STAKEDAOV1)), 0);
     }
 
     function test_fork_migratesUsingPermit2() external {
-        // it migrates the token from the vault to the reward vault
-
         // generate from scratch a new account for the migration
-        Vm.Wallet memory account = vm.createWallet("account");
-        vm.label({account: account.addr, newLabel: "account"});
+        (address account, uint256 accountPrivateKey,,) = _createWallet("account");
+        vm.label({account: account, newLabel: "account"});
 
-        // store the vault
-        from = StakeDAOVault(0x08d0Ce415bE57805209B41d438984ea0814910a8);
-        vm.label({account: address(from), newLabel: "Stake DAO Vault"});
+        // save both vaults
+        ISDVaultV1 from = ISDVaultV1(0x08d0Ce415bE57805209B41d438984ea0814910a8);
+        vm.label({account: address(from), newLabel: "StakeDAOVaultV1"});
+        address to = 0xC5F79C63715cc7F3d65818b6b7B585Eb5b00AA74;
+        vm.label({account: to, newLabel: "StakeDAOVaultV2"});
 
         // store the asset used by the vault
-        asset = from.token();
+        address asset = from.token();
         vm.label({account: asset, newLabel: "asset"});
 
         uint256 balance = 1_000 * IERC20Metadata(asset).decimals();
-        deal(asset, account.addr, balance);
-        vm.startPrank(account.addr);
+        deal(asset, account, balance);
+        vm.startPrank(account);
         IERC20(asset).approve(address(from), balance);
-        IVault(address(from)).deposit(account.addr, balance, false);
+        from.deposit(account, balance, false);
         vm.stopPrank();
 
-        assertNotEq(IERC20(from.liquidityGauge()).balanceOf(account.addr), 0);
-        balance = IERC20(from.liquidityGauge()).balanceOf(account.addr);
-
-        // ------------------------------------------------------------
+        // get the balance of the gauge token
+        IERC20 gauge = IERC20(from.liquidityGauge());
+        assertNotEq(gauge.balanceOf(account), 0);
+        uint256 amount = gauge.balanceOf(account);
 
         // set the infinite allowance for permit2
-        _utils_setInitialPermit2Allowance(address(from.liquidityGauge()), account.addr);
-        (ISignatureTransfer.PermitTransferFrom memory permit, bytes memory sig,) =
-            _utils_generatePermit2Payload(address(from.liquidityGauge()), address(router), balance, account.privateKey);
+        _utils_setInitialPermit2Allowance(address(gauge), account);
+        (ISignatureTransfer.PermitTransferFrom memory permit, bytes memory signature,) =
+            _utils_generatePermit2Payload(address(gauge), address(router), amount, accountPrivateKey);
 
-        _test_token_migrationPermit2(account.addr, balance, permit, sig);
+        // Construct the data to call the deposit router module
+        bytes memory dataERC20ManagerModule = _craftModuleCall(
+            RouterIdentifierMapping.ERC20_MANAGER,
+            abi.encodeWithSelector(
+                RouterModules.ERC20Manager.transferFromPermit2.selector,
+                address(gauge),
+                account,
+                address(router),
+                amount,
+                permit.nonce,
+                permit.deadline,
+                signature
+            )
+        );
+        bytes memory dataMigrationModule = _craftModuleCall(
+            RouterIdentifierMapping.MIGRATION_STAKEDAOV1,
+            abi.encodeWithSelector(RouterModules.MigrationStakeDAOV1.migrate.selector, address(from), to, amount)
+        );
+        bytes[] memory calls = _craftRouterCall(dataERC20ManagerModule, dataMigrationModule);
+
+        vm.expectEmit(true, true, true, true);
+        emit IERC4626.Deposit(address(router), account, amount, amount);
+
+        vm.prank(account);
+        router.execute(calls);
+
+        assertEq(gauge.balanceOf(account), 0);
+        assertEq(gauge.balanceOf(router.getModule(RouterIdentifierMapping.MIGRATION_STAKEDAOV1)), 0);
     }
 }
 
-interface IVault {
+interface ISDVaultV1 {
+    function token() external view returns (address);
+    function liquidityGauge() external view returns (address);
     function deposit(address account, uint256 asset, bool claimRewards) external;
 }

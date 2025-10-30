@@ -7,8 +7,8 @@ import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMappin
 import {RouterModuleSDToken} from "src/router/modules/RouterModuleSDToken.sol";
 
 contract DeployAndSetSDTokenModule is Script {
-    function _run(address router) internal {
-        Router(router).setModule(RouterIdentifierMapping.SD_TOKEN, address(new RouterModuleSDToken()));
+    function _run(Router router) internal {
+        router.setModule(RouterIdentifierMapping.SD_TOKEN, address(new RouterModuleSDToken()));
     }
 
     /// @notice Deploy the RouterModuleSDToken contract and set it in the Router
@@ -16,8 +16,14 @@ contract DeployAndSetSDTokenModule is Script {
     function run() external {
         vm.startBroadcast();
 
-        address router = vm.envAddress("ROUTER");
+        Router router = Router(vm.envAddress("ROUTER"));
         _run(router);
+
+        require(
+            keccak256(bytes(router.getModuleName(RouterIdentifierMapping.SD_TOKEN)))
+                == keccak256(bytes(type(RouterModuleSDToken).name)),
+            "Module incorrectly deployed"
+        );
 
         vm.stopBroadcast();
     }

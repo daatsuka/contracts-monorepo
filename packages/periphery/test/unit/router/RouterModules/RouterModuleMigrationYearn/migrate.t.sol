@@ -9,20 +9,25 @@ import {IProtocolController} from "@strategies/src/interfaces/IProtocolControlle
 import {IStrategy} from "@strategies/src/interfaces/IStrategy.sol";
 import {RewardVaultHarness} from "@strategies/test/RewardVaultBaseTest.sol";
 import {ISignatureTransfer} from "@shared/test/permit2/Permit2TestLibrary.sol";
-
 import {RouterModuleMigrationYearn} from "src/router/modules/RouterModuleMigrationYearn.sol";
 import {ERC20Mock} from "test/mocks/ERC20Mock.sol";
 import {RouterModulesTest} from "test/unit/router/RouterModules/RouterModulesTest.t.sol";
+import {RouterModuleERC20Manager} from "src/router/modules/RouterModuleERC20Manager.sol";
+import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";
 
 contract RouterModuleMigrationYearn__migrate is RouterModulesTest {
     RouterModuleMigrationYearn internal module;
+    RouterModuleERC20Manager internal moduleERC20Manager;
     MockYearnVault internal from;
 
     function setUp() public virtual override {
         super.setUp();
 
         module = new RouterModuleMigrationYearn();
-        _cheat_setModule(uint8(4), address(module));
+        _cheat_setModule(RouterIdentifierMapping.MIGRATION_YEARN, address(module));
+
+        moduleERC20Manager = new RouterModuleERC20Manager();
+        _cheat_setModule(RouterIdentifierMapping.ERC20_MANAGER, address(moduleERC20Manager));
     }
 
     function test_RevertsIfCalledByUnauthorizedAddress(bytes32 randomNonce) external {
@@ -100,14 +105,25 @@ contract RouterModuleMigrationYearn__migrate is RouterModulesTest {
         );
 
         // Construct the data to call the deposit router module
-        bytes memory dataModule = bytes.concat(
-            bytes1(uint8(4)),
+        bytes memory dataERC20ManagerModule = bytes.concat(
+            bytes1(RouterIdentifierMapping.ERC20_MANAGER),
+            abi.encodeWithSelector(
+                bytes4(keccak256("transferFrom(address,address,address,uint256)")),
+                address(from),
+                account,
+                address(router),
+                amount
+            )
+        );
+        bytes memory dataMigrationModule = bytes.concat(
+            bytes1(RouterIdentifierMapping.MIGRATION_YEARN),
             abi.encodeWithSelector(
                 bytes4(keccak256("migrate(address,address,uint256)")), address(from), address(cloneRewardVault), amount
             )
         );
-        bytes[] memory calls = new bytes[](1);
-        calls[0] = dataModule;
+        bytes[] memory calls = new bytes[](2);
+        calls[0] = dataERC20ManagerModule;
+        calls[1] = dataMigrationModule;
 
         // execute the calls as the router owner
         vm.expectEmit(true, true, true, true);
@@ -168,20 +184,28 @@ contract RouterModuleMigrationYearn__migrate is RouterModulesTest {
         );
 
         // Construct the data to call the deposit router module
-        bytes memory dataModule = bytes.concat(
-            bytes1(uint8(4)),
+        bytes memory dataERC20ManagerModule = bytes.concat(
+            bytes1(RouterIdentifierMapping.ERC20_MANAGER),
             abi.encodeWithSelector(
-                bytes4(keccak256("migrate(address,address,uint256,uint256,uint256,bytes)")),
+                bytes4(keccak256("transferFromPermit2(address,address,address,uint256,uint256,uint256,bytes)")),
                 address(from),
-                address(cloneRewardVault),
+                account,
+                address(router),
                 amount,
                 permit.nonce,
                 permit.deadline,
                 signature
             )
         );
-        bytes[] memory calls = new bytes[](1);
-        calls[0] = dataModule;
+        bytes memory dataMigrationModule = bytes.concat(
+            bytes1(RouterIdentifierMapping.MIGRATION_YEARN),
+            abi.encodeWithSelector(
+                bytes4(keccak256("migrate(address,address,uint256)")), address(from), address(cloneRewardVault), amount
+            )
+        );
+        bytes[] memory calls = new bytes[](2);
+        calls[0] = dataERC20ManagerModule;
+        calls[1] = dataMigrationModule;
 
         // execute the calls as the router owner
         vm.expectEmit(true, true, true, true);

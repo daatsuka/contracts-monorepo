@@ -20,4 +20,14 @@ contract RouterModuleWithdraw is IRouterModule {
     function withdraw(address rewardVault, uint256 assets, address receiver) external returns (uint256) {
         return IERC4626(rewardVault).withdraw(assets, receiver, msg.sender);
     }
+
+    /// @notice Withdraws `assets` from the vault to `receiver` by burning shares from `owner`.
+    /// @dev `owner` must allow the `rewardVault` to spend the `assets`
+    /// @param rewardVault The address of the reward vault to call
+    /// @param assets The amount of assets to withdraw.
+    /// @return _ The amount of assets withdrawn.
+    /// @custom:throws NotApproved if the Router is not allowed to withdraw the assets
+    function withdrawPermit2(address rewardVault, uint256 assets) external returns (uint256) {
+        return IERC4626(rewardVault).withdraw(assets, msg.sender, address(this));
+    }
 }

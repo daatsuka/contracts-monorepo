@@ -1,32 +1,19 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
-import {Vm} from "forge-std/src/Vm.sol";
-import {Test} from "forge-std/src/Test.sol";
 import {IERC20, IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {RouterModuleSDToken} from "src/router/modules/RouterModuleSDToken.sol";
+import {ISignatureTransfer} from "@shared/test/permit2/Permit2TestLibrary.sol";
 import {CurveLocker} from "@address-book/src/CurveEthereum.sol";
-import {Router} from "src/router/Router.sol";
-import {DeployRouter} from "script/router/01_DeployRouter.s.sol";
 import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";
-import {Permit2TestLibrary, ISignatureTransfer} from "@shared/test/permit2/Permit2TestLibrary.sol";
 import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
 import {IFeeDistributor} from "@interfaces/curve/IFeeDistributor.sol";
+import {BaseRouterTest, RouterModules} from "test/integration/router/BaseRouterTest.sol";
 
-contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
-    Router internal router;
-
-    function setUp() public {
+contract RouterModuleSDTokenTestFork is BaseRouterTest {
+    function setUp() public override {
         vm.createSelectFork("mainnet", 23_568_850);
-
-        // deploy the router
-        router = _run();
-        vm.label({account: address(router), newLabel: "Router"});
-
-        // deploy/set the tested module
-        RouterModuleSDToken module = new RouterModuleSDToken();
-        vm.prank(router.owner());
-        router.setModule(RouterIdentifierMapping.SD_TOKEN, address(module));
+        super.setUp();
     }
 
     ////////////////////////////////////////////////////////////////
@@ -48,12 +35,22 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
         assertEq(IERC20(CurveLocker.SDTOKEN).balanceOf(account), 0);
 
         // Construct the data to call the deposit router module
-        bytes memory dataModule = bytes.concat(
-            bytes1(RouterIdentifierMapping.SD_TOKEN),
-            abi.encodeWithSelector(bytes4(keccak256("deposit(address,uint256)")), CurveLocker.DEPOSITOR, amount)
+        bytes memory dataERC20ManagerModule = _craftModuleCall(
+            RouterIdentifierMapping.ERC20_MANAGER,
+            abi.encodeWithSelector(
+                RouterModules.ERC20Manager.transferFromApprove.selector,
+                token,
+                account,
+                address(router),
+                CurveLocker.DEPOSITOR,
+                amount
+            )
         );
-        bytes[] memory calls = new bytes[](1);
-        calls[0] = dataModule;
+        bytes memory dataSDTokenModule = _craftModuleCall(
+            RouterIdentifierMapping.SD_TOKEN,
+            abi.encodeWithSelector(RouterModules.SDToken.deposit.selector, CurveLocker.DEPOSITOR, amount)
+        );
+        bytes[] memory calls = _craftRouterCall(dataERC20ManagerModule, dataSDTokenModule);
 
         vm.startPrank(account);
         IERC20(token).approve(address(router), amount);
@@ -66,25 +63,27 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
 
     function test_fork_depositPermit2() external {
         // generate from scratch a new account for the migration
-        Vm.Wallet memory account = vm.createWallet("account");
-        vm.label({account: account.addr, newLabel: "account"});
+        (address account, uint256 accountPrivateKey,,) = _createWallet("account");
 
         // Initialize account CRV balance
         address token = CurveLocker.TOKEN;
         vm.label({account: token, newLabel: "CRV"});
         uint256 amount = 1_000 * 10 ** IERC20Metadata(token).decimals();
-        deal(CurveLocker.TOKEN, account.addr, amount);
+        deal(CurveLocker.TOKEN, account, amount);
 
         // set the infinite allowance for permit2 and generate the payload
-        _utils_setInitialPermit2Allowance(address(CurveLocker.TOKEN), account.addr);
+        _utils_setInitialPermit2Allowance(address(CurveLocker.TOKEN), account);
         (ISignatureTransfer.PermitTransferFrom memory permit, bytes memory signature,) =
-            _utils_generatePermit2Payload(address(CurveLocker.TOKEN), address(router), amount, account.privateKey);
+            _utils_generatePermit2Payload(address(CurveLocker.TOKEN), address(router), amount, accountPrivateKey);
 
         // Construct the data to call the deposit router module
-        bytes memory dataModule = bytes.concat(
-            bytes1(RouterIdentifierMapping.SD_TOKEN),
+        bytes memory dataERC20ManagerModule = _craftModuleCall(
+            RouterIdentifierMapping.ERC20_MANAGER,
             abi.encodeWithSelector(
-                bytes4(keccak256("deposit(address,uint256,uint256,uint256,bytes)")),
+                RouterModules.ERC20Manager.transferFromPermit2Approve.selector,
+                token,
+                account,
+                address(router),
                 CurveLocker.DEPOSITOR,
                 amount,
                 permit.nonce,
@@ -92,14 +91,17 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
                 signature
             )
         );
-        bytes[] memory calls = new bytes[](1);
-        calls[0] = dataModule;
+        bytes memory dataSDTokenModule = _craftModuleCall(
+            RouterIdentifierMapping.SD_TOKEN,
+            abi.encodeWithSelector(RouterModules.SDToken.deposit.selector, CurveLocker.DEPOSITOR, amount)
+        );
+        bytes[] memory calls = _craftRouterCall(dataERC20ManagerModule, dataSDTokenModule);
 
-        vm.prank(account.addr);
+        vm.prank(account);
         router.execute(calls);
 
-        assertEq(IERC20(token).balanceOf(account.addr), 0);
-        assertEq(IERC20(CurveLocker.SDTOKEN).balanceOf(account.addr), amount);
+        assertEq(IERC20(token).balanceOf(account), 0);
+        assertEq(IERC20(CurveLocker.SDTOKEN).balanceOf(account), amount);
     }
 
     ////////////////////////////////////////////////////////////////
@@ -121,12 +123,17 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
         assertEq(IERC20(gauge).balanceOf(account), 0);
 
         // Construct the data to call the deposit router module
-        bytes memory dataModule = bytes.concat(
-            bytes1(RouterIdentifierMapping.SD_TOKEN),
-            abi.encodeWithSelector(bytes4(keccak256("stake(address,uint256)")), gauge, amount)
+        bytes memory dataERC20ManagerModule = _craftModuleCall(
+            RouterIdentifierMapping.ERC20_MANAGER,
+            abi.encodeWithSelector(
+                RouterModules.ERC20Manager.transferFromApprove.selector, token, account, address(router), gauge, amount
+            )
         );
-        bytes[] memory calls = new bytes[](1);
-        calls[0] = dataModule;
+        bytes memory dataSDTokenModule = _craftModuleCall(
+            RouterIdentifierMapping.SD_TOKEN,
+            abi.encodeWithSelector(RouterModules.SDToken.stake.selector, gauge, amount)
+        );
+        bytes[] memory calls = _craftRouterCall(dataERC20ManagerModule, dataSDTokenModule);
 
         vm.startPrank(account);
         IERC20(token).approve(address(router), amount);
@@ -139,26 +146,28 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
 
     function test_fork_stakePermit2() external {
         // generate from scratch a new account for the migration
-        Vm.Wallet memory account = vm.createWallet("account");
-        vm.label({account: account.addr, newLabel: "account"});
+        (address account, uint256 accountPrivateKey,,) = _createWallet("account");
 
         // Initialize account sdCRV balance
         address token = CurveLocker.SDTOKEN;
         vm.label({account: token, newLabel: "sdCRV"});
         uint256 amount = 1_000 * 10 ** IERC20Metadata(token).decimals();
-        deal(token, account.addr, amount);
+        deal(token, account, amount);
 
         // set the infinite allowance for permit2 and generate the payload
-        _utils_setInitialPermit2Allowance(token, account.addr);
+        _utils_setInitialPermit2Allowance(token, account);
         (ISignatureTransfer.PermitTransferFrom memory permit, bytes memory signature,) =
-            _utils_generatePermit2Payload(token, address(router), amount, account.privateKey);
+            _utils_generatePermit2Payload(token, address(router), amount, accountPrivateKey);
 
         // Construct the data to call the deposit router module
         address gauge = CurveLocker.GAUGE;
-        bytes memory dataModule = bytes.concat(
-            bytes1(RouterIdentifierMapping.SD_TOKEN),
+        bytes memory dataERC20ManagerModule = _craftModuleCall(
+            RouterIdentifierMapping.ERC20_MANAGER,
             abi.encodeWithSelector(
-                bytes4(keccak256("stake(address,uint256,uint256,uint256,bytes)")),
+                RouterModules.ERC20Manager.transferFromPermit2Approve.selector,
+                token,
+                account,
+                address(router),
                 gauge,
                 amount,
                 permit.nonce,
@@ -166,14 +175,17 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
                 signature
             )
         );
-        bytes[] memory calls = new bytes[](1);
-        calls[0] = dataModule;
+        bytes memory dataSDTokenModule = _craftModuleCall(
+            RouterIdentifierMapping.SD_TOKEN,
+            abi.encodeWithSelector(RouterModules.SDToken.stake.selector, gauge, amount)
+        );
+        bytes[] memory calls = _craftRouterCall(dataERC20ManagerModule, dataSDTokenModule);
 
-        vm.prank(account.addr);
+        vm.prank(account);
         router.execute(calls);
 
-        assertEq(IERC20(token).balanceOf(account.addr), 0);
-        assertEq(IERC20(gauge).balanceOf(account.addr), amount);
+        assertEq(IERC20(token).balanceOf(account), 0);
+        assertEq(IERC20(gauge).balanceOf(account), amount);
     }
 
     ////////////////////////////////////////////////////////////////
@@ -194,17 +206,24 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
         assertEq(IERC20(CurveLocker.SDTOKEN).balanceOf(account), 0);
 
         // Construct the data to call the deposit router module
-        bytes memory dataModule = bytes.concat(
-            bytes1(RouterIdentifierMapping.SD_TOKEN),
+        bytes memory dataERC20ManagerModule = _craftModuleCall(
+            RouterIdentifierMapping.ERC20_MANAGER,
             abi.encodeWithSelector(
-                bytes4(keccak256("depositAndStake(address,address,uint256)")),
+                RouterModules.ERC20Manager.transferFromApprove.selector,
+                token,
+                account,
+                address(router),
                 CurveLocker.DEPOSITOR,
-                CurveLocker.GAUGE,
                 amount
             )
         );
-        bytes[] memory calls = new bytes[](1);
-        calls[0] = dataModule;
+        bytes memory dataSDTokenModule = _craftModuleCall(
+            RouterIdentifierMapping.SD_TOKEN,
+            abi.encodeWithSelector(
+                RouterModules.SDToken.depositAndStake.selector, CurveLocker.DEPOSITOR, CurveLocker.GAUGE, amount
+            )
+        );
+        bytes[] memory calls = _craftRouterCall(dataERC20ManagerModule, dataSDTokenModule);
 
         vm.startPrank(account);
         IERC20(token).approve(address(router), amount);
@@ -217,43 +236,48 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
     }
 
     function test_fork_depositAndStakePermit2() external {
-        // generate from scratch a new account for the migration
-        Vm.Wallet memory account = vm.createWallet("account");
-        vm.label({account: account.addr, newLabel: "account"});
+        (address account, uint256 accountPrivateKey,,) = _createWallet("account");
 
         // Initialize account CRV balance
         address token = CurveLocker.TOKEN;
         vm.label({account: token, newLabel: "CRV"});
         uint256 amount = 1_000 * 10 ** IERC20Metadata(token).decimals();
-        deal(CurveLocker.TOKEN, account.addr, amount);
+        deal(CurveLocker.TOKEN, account, amount);
 
         // set the infinite allowance for permit2 and generate the payload
-        _utils_setInitialPermit2Allowance(address(CurveLocker.TOKEN), account.addr);
+        _utils_setInitialPermit2Allowance(address(CurveLocker.TOKEN), account);
         (ISignatureTransfer.PermitTransferFrom memory permit, bytes memory signature,) =
-            _utils_generatePermit2Payload(address(CurveLocker.TOKEN), address(router), amount, account.privateKey);
+            _utils_generatePermit2Payload(address(CurveLocker.TOKEN), address(router), amount, accountPrivateKey);
 
         // Construct the data to call the deposit router module
-        bytes memory dataModule = bytes.concat(
-            bytes1(RouterIdentifierMapping.SD_TOKEN),
+        bytes memory dataERC20ManagerModule = _craftModuleCall(
+            RouterIdentifierMapping.ERC20_MANAGER,
             abi.encodeWithSelector(
-                bytes4(keccak256("depositAndStake(address,address,uint256,uint256,uint256,bytes)")),
+                RouterModules.ERC20Manager.transferFromPermit2Approve.selector,
+                token,
+                account,
+                address(router),
                 CurveLocker.DEPOSITOR,
-                CurveLocker.GAUGE,
                 amount,
                 permit.nonce,
                 permit.deadline,
                 signature
             )
         );
-        bytes[] memory calls = new bytes[](1);
-        calls[0] = dataModule;
+        bytes memory dataSDTokenModule = _craftModuleCall(
+            RouterIdentifierMapping.SD_TOKEN,
+            abi.encodeWithSelector(
+                RouterModules.SDToken.depositAndStake.selector, CurveLocker.DEPOSITOR, CurveLocker.GAUGE, amount
+            )
+        );
+        bytes[] memory calls = _craftRouterCall(dataERC20ManagerModule, dataSDTokenModule);
 
-        vm.prank(account.addr);
+        vm.prank(account);
         router.execute(calls);
 
-        assertEq(IERC20(token).balanceOf(account.addr), 0);
-        assertEq(IERC20(CurveLocker.SDTOKEN).balanceOf(account.addr), 0);
-        assertEq(IERC20(CurveLocker.GAUGE).balanceOf(account.addr), amount);
+        assertEq(IERC20(token).balanceOf(account), 0);
+        assertEq(IERC20(CurveLocker.SDTOKEN).balanceOf(account), 0);
+        assertEq(IERC20(CurveLocker.GAUGE).balanceOf(account), amount);
     }
 
     ////////////////////////////////////////////////////////////////
@@ -283,12 +307,11 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
         }
 
         // Construct the data to call the claim router module
-        bytes memory dataModule = bytes.concat(
-            bytes1(RouterIdentifierMapping.SD_TOKEN),
-            abi.encodeWithSelector(bytes4(keccak256("claim(address)")), CurveLocker.GAUGE)
+        bytes memory dataModule = _craftModuleCall(
+            RouterIdentifierMapping.SD_TOKEN,
+            abi.encodeWithSelector(RouterModules.SDToken.claim.selector, CurveLocker.GAUGE)
         );
-        bytes[] memory calls = new bytes[](1);
-        calls[0] = dataModule;
+        bytes[] memory calls = _craftRouterCall(dataModule);
 
         vm.prank(account);
         router.execute(calls);
@@ -326,12 +349,11 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
         }
 
         // Construct the data to call the claimFor router module
-        bytes memory dataModule = bytes.concat(
-            bytes1(RouterIdentifierMapping.SD_TOKEN),
-            abi.encodeWithSelector(bytes4(keccak256("claimFor(address,address)")), CurveLocker.GAUGE, account)
+        bytes memory dataModule = _craftModuleCall(
+            RouterIdentifierMapping.SD_TOKEN,
+            abi.encodeWithSelector(RouterModules.SDToken.claimFor.selector, CurveLocker.GAUGE, account)
         );
-        bytes[] memory calls = new bytes[](1);
-        calls[0] = dataModule;
+        bytes[] memory calls = _craftRouterCall(dataModule);
 
         // Test when the caller is not the router owner
         vm.expectRevert(RouterModuleSDToken.NotAuthorized.selector);
@@ -363,12 +385,11 @@ contract RouterModuleSDTokenTestFork is Test, DeployRouter, Permit2TestLibrary {
         uint256 initialBalance = IERC20(sdFRAX3CRV).balanceOf(account);
 
         // Construct the data to call the claimFor router module
-        bytes memory dataModule = bytes.concat(
-            bytes1(RouterIdentifierMapping.SD_TOKEN),
-            abi.encodeWithSelector(bytes4(keccak256("claimVeSDT(address)")), veSDTFeeDistributor)
+        bytes memory dataModule = _craftModuleCall(
+            RouterIdentifierMapping.SD_TOKEN,
+            abi.encodeWithSelector(RouterModules.SDToken.claimVeSDT.selector, veSDTFeeDistributor)
         );
-        bytes[] memory calls = new bytes[](1);
-        calls[0] = dataModule;
+        bytes[] memory calls = _craftRouterCall(dataModule);
 
         // Test when the caller is the router owner
         vm.startPrank(account);
