@@ -14,17 +14,14 @@ contract RouterModuleMigrationCurve is RouterModuleBase {
 
     error VaultNotCompatible();
 
-    /// @notice Migrates shares from a liquidity gauge to a reward vault
+    /// @notice Migrates shares from a Curve liquidity gauge to a reward vault
     /// @param from The address of the old vault
     /// @param to The address of the new reward vault
     /// @param shares The number of shares to migrate
-    /// @dev The caller must have transferred the LP tokens to the router contract.
-    ///      In order to do so, call the `RouterModuleERC20Manager` module beforehand.
-    ///      Example:
-    ///      ```solidity
-    ///      RouterModuleERC20Manager.transferFrom(from, msg.sender, address(this), shares);
-    ///      ```
-    ///      Permit2 is supported.
+    /// @dev The router must own the tokens to migrate when this function is called.
+    ///      For doing so, the caller must have signed a permit2 authorization and used it by
+    ///      calling the function `transferFromPermit2` of the RouterModuleERC20Manager module
+    ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
     function migrate(address from, address to, uint256 shares) external onlyDelegateCall {
         address asset = IERC4626(to).asset();
         require(ILiquidityGauge(from).lp_token() == asset, VaultNotCompatible());

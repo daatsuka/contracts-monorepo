@@ -20,47 +20,6 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
     /// --- DEPOSIT (token -> sdToken)
     ///////////////////////////////////////////////////////////////
 
-    function test_fork_deposit() external {
-        // random holder
-        address account = 0x77FB357f55BEf5a70d30663955F8C9f35794DF0E;
-        vm.label({account: account, newLabel: "holder"});
-
-        // CRV token
-        address token = CurveLocker.TOKEN;
-        vm.label({account: token, newLabel: "CRV"});
-
-        uint256 balance = IERC20(token).balanceOf(account);
-        uint256 amount = balance / 2;
-
-        assertEq(IERC20(CurveLocker.SDTOKEN).balanceOf(account), 0);
-
-        // Construct the data to call the deposit router module
-        bytes memory dataERC20ManagerModule = _craftModuleCall(
-            RouterIdentifierMapping.ERC20_MANAGER,
-            abi.encodeWithSelector(
-                RouterModules.ERC20Manager.transferFromApprove.selector,
-                token,
-                account,
-                address(router),
-                CurveLocker.DEPOSITOR,
-                amount
-            )
-        );
-        bytes memory dataSDTokenModule = _craftModuleCall(
-            RouterIdentifierMapping.SD_TOKEN,
-            abi.encodeWithSelector(RouterModules.SDToken.deposit.selector, CurveLocker.DEPOSITOR, amount)
-        );
-        bytes[] memory calls = _craftRouterCall(dataERC20ManagerModule, dataSDTokenModule);
-
-        vm.startPrank(account);
-        IERC20(token).approve(address(router), amount);
-        router.execute(calls);
-        vm.stopPrank();
-
-        assertEq(IERC20(token).balanceOf(account), balance - amount);
-        assertEq(IERC20(CurveLocker.SDTOKEN).balanceOf(account), balance - amount);
-    }
-
     function test_fork_depositPermit2() external {
         // generate from scratch a new account for the migration
         (address account, uint256 accountPrivateKey,,) = _createWallet("account");
@@ -82,7 +41,6 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
             abi.encodeWithSelector(
                 RouterModules.ERC20Manager.transferFromPermit2Approve.selector,
                 token,
-                account,
                 address(router),
                 CurveLocker.DEPOSITOR,
                 amount,
@@ -108,42 +66,6 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
     /// --- STAKE (sdToken ->  sdToken-gauge)
     ///////////////////////////////////////////////////////////////
 
-    function test_fork_stake() external {
-        // random holder
-        address account = 0x21fe3c630E718044F2Da28D5d63DBA88b46E66e5;
-        vm.label({account: account, newLabel: "holder"});
-
-        // CRV token
-        address token = CurveLocker.SDTOKEN;
-        vm.label({account: token, newLabel: "sdCRV"});
-
-        uint256 balance = IERC20(token).balanceOf(account);
-        uint256 amount = balance / 2;
-        address gauge = CurveLocker.GAUGE;
-        assertEq(IERC20(gauge).balanceOf(account), 0);
-
-        // Construct the data to call the deposit router module
-        bytes memory dataERC20ManagerModule = _craftModuleCall(
-            RouterIdentifierMapping.ERC20_MANAGER,
-            abi.encodeWithSelector(
-                RouterModules.ERC20Manager.transferFromApprove.selector, token, account, address(router), gauge, amount
-            )
-        );
-        bytes memory dataSDTokenModule = _craftModuleCall(
-            RouterIdentifierMapping.SD_TOKEN,
-            abi.encodeWithSelector(RouterModules.SDToken.stake.selector, gauge, amount)
-        );
-        bytes[] memory calls = _craftRouterCall(dataERC20ManagerModule, dataSDTokenModule);
-
-        vm.startPrank(account);
-        IERC20(token).approve(address(router), amount);
-        router.execute(calls);
-        vm.stopPrank();
-
-        assertEq(IERC20(token).balanceOf(account), balance - amount);
-        assertEq(IERC20(gauge).balanceOf(account), amount);
-    }
-
     function test_fork_stakePermit2() external {
         // generate from scratch a new account for the migration
         (address account, uint256 accountPrivateKey,,) = _createWallet("account");
@@ -166,7 +88,6 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
             abi.encodeWithSelector(
                 RouterModules.ERC20Manager.transferFromPermit2Approve.selector,
                 token,
-                account,
                 address(router),
                 gauge,
                 amount,
@@ -192,49 +113,6 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
     /// --- DEPOSIT & STAKE (token -> sdToken-gauge)
     ///////////////////////////////////////////////////////////////
 
-    function test_fork_depositAndStake() external {
-        // random holder
-        address account = 0x77FB357f55BEf5a70d30663955F8C9f35794DF0E;
-        vm.label({account: account, newLabel: "holder"});
-
-        // CRV token
-        address token = CurveLocker.TOKEN;
-        vm.label({account: token, newLabel: "CRV"});
-
-        uint256 balance = IERC20(token).balanceOf(account);
-        uint256 amount = balance / 2;
-        assertEq(IERC20(CurveLocker.SDTOKEN).balanceOf(account), 0);
-
-        // Construct the data to call the deposit router module
-        bytes memory dataERC20ManagerModule = _craftModuleCall(
-            RouterIdentifierMapping.ERC20_MANAGER,
-            abi.encodeWithSelector(
-                RouterModules.ERC20Manager.transferFromApprove.selector,
-                token,
-                account,
-                address(router),
-                CurveLocker.DEPOSITOR,
-                amount
-            )
-        );
-        bytes memory dataSDTokenModule = _craftModuleCall(
-            RouterIdentifierMapping.SD_TOKEN,
-            abi.encodeWithSelector(
-                RouterModules.SDToken.depositAndStake.selector, CurveLocker.DEPOSITOR, CurveLocker.GAUGE, amount
-            )
-        );
-        bytes[] memory calls = _craftRouterCall(dataERC20ManagerModule, dataSDTokenModule);
-
-        vm.startPrank(account);
-        IERC20(token).approve(address(router), amount);
-        router.execute(calls);
-        vm.stopPrank();
-
-        assertEq(IERC20(token).balanceOf(account), balance - amount);
-        assertEq(IERC20(CurveLocker.SDTOKEN).balanceOf(account), 0);
-        assertEq(IERC20(CurveLocker.GAUGE).balanceOf(account), amount);
-    }
-
     function test_fork_depositAndStakePermit2() external {
         (address account, uint256 accountPrivateKey,,) = _createWallet("account");
 
@@ -255,7 +133,6 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
             abi.encodeWithSelector(
                 RouterModules.ERC20Manager.transferFromPermit2Approve.selector,
                 token,
-                account,
                 address(router),
                 CurveLocker.DEPOSITOR,
                 amount,

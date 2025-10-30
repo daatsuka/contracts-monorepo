@@ -17,28 +17,6 @@ contract RouterModuleMigrationYearnFork is RouterModuleMigrationYearn__migrate {
         super.setUp();
     }
 
-    function test_fork_migratesTheTokenFromTheVaultToTheRewardVault() external {
-        // it migrates the token from the vault to the reward vault
-
-        // random holder
-        address account = 0xdB2B9D473014d8c6A5E55dA92205199457Ba6624;
-        vm.label({account: account, newLabel: "account"});
-
-        // store the vault
-        from = YearnVault(0x27B5739e22ad9033bcBf192059122d163b60349D);
-        vm.label({account: address(from), newLabel: "Yearn Vault"});
-
-        // store the asset used by the vault
-        asset = from.token();
-        vm.label({account: asset, newLabel: "asset"});
-
-        assertNotEq(from.balanceOf(account), 0);
-
-        // ------------------------------------------------------------
-
-        _test_token_migration(account, from.balanceOf(account));
-    }
-
     function test_fork_migratesUsingPermit2() external {
         // it migrates the token from the liquidity gauge to the reward vault using permit2
 

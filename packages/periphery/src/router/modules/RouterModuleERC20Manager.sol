@@ -13,55 +13,21 @@ contract RouterModuleERC20Manager is RouterModuleBase {
     using Permit2 for IERC20;
 
     string public constant name = type(RouterModuleERC20Manager).name;
-    string public constant version = "1.1.0";
-
-    function approve(IERC20 token, address spender, uint256 amount) public onlyDelegateCall {
-        token.approve(spender, amount);
-    }
-
-    function forceApprove(IERC20 token, address spender, uint256 amount) public onlyDelegateCall {
-        token.forceApprove(spender, amount);
-    }
-
-    function transfer(IERC20 token, address to, uint256 amount) external onlyDelegateCall {
-        token.safeTransfer(to, amount);
-    }
-
-    function transferFrom(IERC20 token, address from, address to, uint256 amount) public onlyDelegateCall {
-        token.safeTransferFrom(from, to, amount);
-    }
-
-    function transferFromApprove(IERC20 token, address from, address to, address spender, uint256 amount)
-        external
-        onlyDelegateCall
-    {
-        transferFrom(token, from, to, amount);
-        approve(token, spender, amount);
-    }
-
-    function transferFromForceApprove(IERC20 token, address from, address to, address spender, uint256 amount)
-        external
-        onlyDelegateCall
-    {
-        transferFrom(token, from, to, amount);
-        forceApprove(token, spender, amount);
-    }
+    string public constant version = "2.0.0";
 
     function transferFromPermit2(
         IERC20 token,
-        address from,
         address to,
         uint256 amount,
         uint256 nonce,
         uint256 deadline,
         bytes calldata signature
     ) public onlyDelegateCall {
-        token.permitTransferFrom(from, to, amount, nonce, deadline, signature);
+        token.permitTransferFrom(msg.sender, to, amount, nonce, deadline, signature);
     }
 
     function transferFromPermit2Approve(
         IERC20 token,
-        address from,
         address to,
         address spender,
         uint256 amount,
@@ -69,7 +35,32 @@ contract RouterModuleERC20Manager is RouterModuleBase {
         uint256 deadline,
         bytes calldata signature
     ) external onlyDelegateCall {
-        transferFromPermit2(token, from, to, amount, nonce, deadline, signature);
+        token.permitTransferFrom(msg.sender, to, amount, nonce, deadline, signature);
         approve(token, spender, amount);
+    }
+
+    function transferFromPermit2ForceApprove(
+        IERC20 token,
+        address to,
+        address spender,
+        uint256 amount,
+        uint256 nonce,
+        uint256 deadline,
+        bytes calldata signature
+    ) external onlyDelegateCall {
+        token.permitTransferFrom(msg.sender, to, amount, nonce, deadline, signature);
+        forceApprove(token, spender, amount);
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// INTERNAL FUNCTIONS
+    ///////////////////////////////////////////////////////////////
+
+    function approve(IERC20 token, address spender, uint256 amount) internal onlyDelegateCall {
+        token.approve(spender, amount);
+    }
+
+    function forceApprove(IERC20 token, address spender, uint256 amount) internal onlyDelegateCall {
+        token.forceApprove(spender, amount);
     }
 }

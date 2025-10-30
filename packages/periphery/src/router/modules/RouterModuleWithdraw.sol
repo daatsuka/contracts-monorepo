@@ -8,30 +8,18 @@ import {RouterModuleBase} from "src/router/modules/RouterModuleBase.sol";
 /// @notice An upgradeable module that allows for the withdrawal of assets from a given reward vault
 contract RouterModuleWithdraw is RouterModuleBase {
     string public constant name = type(RouterModuleWithdraw).name;
-    string public constant version = "1.0.0";
-
-    /// @notice Withdraws `assets` from the vault to `receiver` by burning shares from `owner`.
-    /// @dev `owner` must allow the `rewardVault` to spend the `assets`
-    /// @param rewardVault The address of the reward vault to call
-    /// @param assets The amount of assets to withdraw.
-    /// @param receiver The address to receive the assets. If the receiver is the zero address, the assets will be sent to the owner.
-    /// @return _ The amount of assets withdrawn.
-    /// @custom:throws NotApproved if the Router is not allowed to withdraw the assets
-    function withdraw(address rewardVault, uint256 assets, address receiver)
-        external
-        onlyDelegateCall
-        returns (uint256)
-    {
-        return IERC4626(rewardVault).withdraw(assets, receiver, msg.sender);
-    }
+    string public constant version = "2.0.0";
 
     /// @notice Withdraws `assets` from the vault to `receiver` by burning shares from `owner`.
     /// @dev `owner` must allow the `rewardVault` to spend the `assets`
     /// @param rewardVault The address of the reward vault to call
     /// @param assets The amount of assets to withdraw.
     /// @return _ The amount of assets withdrawn.
-    /// @custom:throws NotApproved if the Router is not allowed to withdraw the assets
-    function withdrawPermit2(address rewardVault, uint256 assets) external onlyDelegateCall returns (uint256) {
+    /// @dev The router must own the shares to withdraw when this function is called.
+    ///      For doing so, the caller must have signed a permit2 authorization and used it by
+    ///      calling the function `transferFromPermit2` of the RouterModuleERC20Manager module
+    ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
+    function withdraw(address rewardVault, uint256 assets) external onlyDelegateCall returns (uint256) {
         return IERC4626(rewardVault).withdraw(assets, msg.sender, address(this));
     }
 }

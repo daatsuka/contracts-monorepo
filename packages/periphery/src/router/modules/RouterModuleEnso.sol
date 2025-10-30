@@ -22,11 +22,10 @@ contract RouterModuleEnso is RouterModuleBase {
     /// @param value The amount of value to send to the Enso router
     /// @param data The data to call the Enso router with
     /// @return response The response from the Enso router
-    /// @dev This module must holds the token to be zapped in and must have approved the Enso router.
-    ///      In order to do so, call the `RouterModuleERC20Manager` module beforehand.
-    ///      ```solidity
-    ///      RouterModuleERC20Manager.transferFromApprove(tokenIn, msg.sender, address(this), ENSO, amount);
-    ///      ```
+    /// @dev The router must own the tokens to zap when this function is called.
+    ///      For doing so, the caller must have signed a permit2 authorization and used it by
+    ///      calling the function `transferFromPermit2Approve` of the RouterModuleERC20Manager module
+    ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
     function zap(uint256 value, bytes calldata data) external payable onlyDelegateCall returns (bytes memory response) {
         response = Address.functionCallWithValue(ENSO, data, value);
     }

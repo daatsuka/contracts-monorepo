@@ -15,54 +15,6 @@ contract RouterModuleMigrationCurveFork is BaseRouterTest {
         super.setUp();
     }
 
-    function test_fork_migratesTheTokenFromTheLiquidityGaugeToTheRewardVault() external {
-        // random holder
-        address account = 0x826F5CcDB20044CaF36e31328652c4396bf01E65;
-        vm.label({account: account, newLabel: "account"});
-
-        // get the liquidity gauge and the associatedreward vault
-        ILiquidityGauge gauge = ILiquidityGauge(0x4e6bB6B7447B7B2Aa268C16AB87F4Bb48BF57939);
-        vm.label({account: address(gauge), newLabel: "CurveGauge"});
-        IRewardVault rewardVault = IRewardVault(0xF980f195A93577DcCe48e91e98124D3B71C4a066);
-        vm.label({account: address(rewardVault), newLabel: "RewardVault"});
-
-        // get the asset used by the liquidity gauge
-        address asset = gauge.lp_token();
-        vm.label({account: asset, newLabel: "asset"});
-        assertNotEq(gauge.balanceOf(account), 0);
-
-        // approve the balance of shares for the router
-        uint256 amount = gauge.balanceOf(account);
-        vm.prank(account);
-        gauge.approve(address(router), amount);
-
-        // Construct the data to call the deposit router module
-        bytes memory dataERC20ManagerModule = _craftModuleCall(
-            RouterIdentifierMapping.ERC20_MANAGER,
-            abi.encodeWithSelector(
-                RouterModules.ERC20Manager.transferFrom.selector, address(gauge), account, address(router), amount
-            )
-        );
-        bytes memory dataMigrationModule = _craftModuleCall(
-            RouterIdentifierMapping.MIGRATION_CURVE,
-            abi.encodeWithSelector(
-                RouterModules.MigrationCurve.migrate.selector, address(gauge), address(rewardVault), amount
-            )
-        );
-        bytes[] memory calls = _craftRouterCall(dataERC20ManagerModule, dataMigrationModule);
-
-        vm.expectEmit(true, true, true, true);
-        emit IERC4626.Deposit(address(router), account, amount, amount);
-
-        // migrate the tokens from the liquidity gauge to the reward vault
-        vm.prank(account);
-        router.execute(calls);
-
-        // check that the tokens have been migrated
-        assertEq(IERC20(asset).balanceOf(account), 0);
-        assertEq(IERC20(asset).balanceOf(router.getModule(RouterIdentifierMapping.MIGRATION_CURVE)), 0);
-    }
-
     function test_fork_migratesUsingPermit2() external {
         // generate from scratch a new account for the migration
         (address account, uint256 accountPrivateKey,,) = _createWallet("account");
@@ -100,7 +52,6 @@ contract RouterModuleMigrationCurveFork is BaseRouterTest {
             abi.encodeWithSelector(
                 RouterModules.ERC20Manager.transferFromPermit2.selector,
                 address(gauge),
-                account,
                 address(router),
                 amount,
                 permit.nonce,

@@ -14,43 +14,6 @@ contract RouterModuleWithdrawFork is BaseRouterTest {
         super.setUp();
     }
 
-    function test_fork_withdraw() external {
-        // random holder
-        address account = 0x5bB2719f3282EC4EA21DC2D8d790c9eA6581F3D7;
-        vm.label({account: account, newLabel: "account"});
-
-        IRewardVault rewardVault = IRewardVault(0xC5F79C63715cc7F3d65818b6b7B585Eb5b00AA74);
-        vm.label({account: address(rewardVault), newLabel: "RewardVault"});
-        IERC20 asset = IERC20(rewardVault.asset());
-        vm.label({account: address(asset), newLabel: "asset"});
-
-        uint256 balanceBefore = asset.balanceOf(account);
-
-        // approve the balance of shares for the router
-        uint256 amount = IERC4626(rewardVault).balanceOf(account);
-        vm.prank(account);
-        IERC4626(rewardVault).approve(address(router), amount);
-
-        // Construct the data to call the deposit router module
-        bytes memory dataMigrationModule = _craftModuleCall(
-            RouterIdentifierMapping.WITHDRAW,
-            abi.encodeWithSelector(RouterModules.Withdraw.withdraw.selector, address(rewardVault), amount, account)
-        );
-        bytes[] memory calls = _craftRouterCall(dataMigrationModule);
-
-        vm.expectEmit(true, true, true, true);
-        emit IERC4626.Withdraw(address(router), account, account, amount, amount);
-
-        vm.prank(account);
-        router.execute(calls);
-
-        // check that the tokens have been migrated
-        assertGt(asset.balanceOf(account), balanceBefore);
-        assertEq(asset.balanceOf(router.getModule(RouterIdentifierMapping.WITHDRAW)), 0);
-        assertEq(IRewardVault(rewardVault).balanceOf(account), 0);
-        assertEq(IRewardVault(rewardVault).balanceOf(router.getModule(RouterIdentifierMapping.WITHDRAW)), 0);
-    }
-
     function test_fork_withdrawUsingPermit2() external {
         // generate from scratch a new account for the migration
         (address account, uint256 accountPrivateKey,,) = _createWallet("account");
@@ -83,7 +46,6 @@ contract RouterModuleWithdrawFork is BaseRouterTest {
             abi.encodeWithSelector(
                 RouterModules.ERC20Manager.transferFromPermit2.selector,
                 address(rewardVault),
-                account,
                 address(router),
                 amount,
                 permit.nonce,
@@ -94,7 +56,7 @@ contract RouterModuleWithdrawFork is BaseRouterTest {
         // Construct the data to call the deposit router module
         bytes memory dataMigrationModule = _craftModuleCall(
             RouterIdentifierMapping.WITHDRAW,
-            abi.encodeWithSelector(RouterModules.Withdraw.withdrawPermit2.selector, address(rewardVault), amount)
+            abi.encodeWithSelector(RouterModules.Withdraw.withdraw.selector, address(rewardVault), amount)
         );
         bytes[] memory calls = _craftRouterCall(dataERC20ManagerModule, dataMigrationModule);
 
