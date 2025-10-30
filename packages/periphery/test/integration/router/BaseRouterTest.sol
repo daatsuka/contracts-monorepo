@@ -20,6 +20,14 @@ contract BaseRouterTest is BaseTest, DeployRouterScript {
 
         routerOwner = router.owner();
         vm.label({account: routerOwner, newLabel: "RouterOwner"});
+
+        for (uint8 i; i < type(uint8).max; i++) {
+            address module = router.getModule(i);
+            if (module == address(0)) break;
+
+            string memory moduleName = router.getModuleName(i);
+            vm.label({account: module, newLabel: moduleName});
+        }
     }
 
     function _cheat_setProtocolControllerAllowance(

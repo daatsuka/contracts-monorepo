@@ -39,6 +39,7 @@ contract DeployRouter is Script {
         router.setModule(
             RouterIdentifierMapping.ENSO, address(new RouterModules.Enso(vm.envOr("ENSO", CommonUniversal.ENSO)))
         );
+        router.setModule(RouterIdentifierMapping.REWARDS_FETCHER, address(new RouterModules.RewardsFetcher()));
 
         // Transfer ownership to the DAO
         Ownable(address(router)).transferOwnership(DAO.GOVERNANCE);

@@ -12,3 +12,4 @@ import {RouterModuleMigrationYearn as MigrationYearn} from "src/router/modules/R
 import {RouterModuleSDToken as SDToken} from "src/router/modules/RouterModuleSDToken.sol";
 import {RouterModuleERC20Manager as ERC20Manager} from "src/router/modules/RouterModuleERC20Manager.sol";
 import {RouterModuleEnso as Enso} from "src/router/modules/RouterModuleEnso.sol";
+import {RouterModuleRewardsFetcher as RewardsFetcher} from "src/router/modules/RouterModuleRewardsFetcher.sol";
