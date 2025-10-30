@@ -3,7 +3,6 @@ pragma solidity 0.8.28;
 
 import {IAccountant} from "@strategies/src/interfaces/IAccountant.sol";
 import {IRewardVault} from "@strategies/src/interfaces/IRewardVault.sol";
-import {CurveStrategy} from "@address-book/src/CurveEthereum.sol";
 import {RouterModuleBase} from "src/router/modules/RouterModuleBase.sol";
 
 /// @title RouterModuleClaim
@@ -11,9 +10,14 @@ import {RouterModuleBase} from "src/router/modules/RouterModuleBase.sol";
 contract RouterModuleClaim is RouterModuleBase {
     string public constant name = type(RouterModuleClaim).name;
     string public constant version = "1.0.0";
+    address public immutable ACCOUNTANT;
 
-    /// @notice The address of the accountant contract.
-    address public constant ACCOUNTANT = CurveStrategy.ACCOUNTANT;
+    error ZeroAddress();
+
+    constructor(address accountant) RouterModuleBase() {
+        require(accountant != address(0), ZeroAddress());
+        ACCOUNTANT = accountant;
+    }
 
     /// @notice Harvest rewards from the accountant contract
     /// @param _gauges The array of gauges to harvest from

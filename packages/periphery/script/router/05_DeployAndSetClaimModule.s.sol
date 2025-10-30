@@ -7,8 +7,8 @@ import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMappin
 import {RouterModuleClaim} from "src/router/modules/RouterModuleClaim.sol";
 
 contract DeployAndSetClaimModule is Script {
-    function _run(Router router) internal {
-        router.setModule(RouterIdentifierMapping.CLAIM, address(new RouterModuleClaim()));
+    function _run(Router router, address accountant) internal {
+        router.setModule(RouterIdentifierMapping.CLAIM, address(new RouterModuleClaim(accountant)));
     }
 
     /// @notice Deploy the RouterModuleClaim contract and set it in the Router
@@ -17,7 +17,9 @@ contract DeployAndSetClaimModule is Script {
         vm.startBroadcast();
 
         Router router = Router(vm.envAddress("ROUTER"));
-        _run(router);
+        address accountant = vm.envAddress("ACCOUNTANT");
+        require(accountant != address(0), "ACCOUNTANT not set");
+        _run(router, accountant);
 
         require(
             keccak256(bytes(router.getModuleName(RouterIdentifierMapping.CLAIM)))

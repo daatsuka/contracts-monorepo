@@ -8,6 +8,7 @@ import {CreateX, ICreateX} from "@shared/src/create/CreateX.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";
 import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+import {CurveStrategy} from "@address-book/src/CurveEthereum.sol";
 import "src/router/modules/RouterModules.sol" as RouterModules;
 
 contract DeployRouter is Script {
@@ -26,13 +27,18 @@ contract DeployRouter is Script {
         // Setup the router with all the different modules
         router.setModule(RouterIdentifierMapping.DEPOSIT, address(new RouterModules.Deposit()));
         router.setModule(RouterIdentifierMapping.WITHDRAW, address(new RouterModules.Withdraw()));
-        router.setModule(RouterIdentifierMapping.CLAIM, address(new RouterModules.Claim()));
+        router.setModule(
+            RouterIdentifierMapping.CLAIM,
+            address(new RouterModules.Claim(vm.envOr("ACCOUNTANT", CurveStrategy.ACCOUNTANT)))
+        );
         router.setModule(RouterIdentifierMapping.MIGRATION_STAKEDAOV1, address(new RouterModules.MigrationStakeDAOV1()));
         router.setModule(RouterIdentifierMapping.MIGRATION_CURVE, address(new RouterModules.MigrationCurve()));
         router.setModule(RouterIdentifierMapping.MIGRATION_YEARN, address(new RouterModules.MigrationYearn()));
         router.setModule(RouterIdentifierMapping.SD_TOKEN, address(new RouterModules.SDToken()));
         router.setModule(RouterIdentifierMapping.ERC20_MANAGER, address(new RouterModules.ERC20Manager()));
-        router.setModule(RouterIdentifierMapping.ENSO, address(new RouterModules.Enso(CommonUniversal.ENSO)));
+        router.setModule(
+            RouterIdentifierMapping.ENSO, address(new RouterModules.Enso(vm.envOr("ENSO", CommonUniversal.ENSO)))
+        );
 
         // Transfer ownership to the DAO
         Ownable(address(router)).transferOwnership(DAO.GOVERNANCE);

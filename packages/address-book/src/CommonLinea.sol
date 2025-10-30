@@ -17,4 +17,7 @@ library Common {
 
     // LayerZero
     address internal constant LAYERZERO_ENDPOINT = CommonUniversal.LAYERZERO_ENDPOINT;
+
+    // Enso Router
+    address internal constant ENSO = 0xA146d46823f3F594B785200102Be5385CAfCE9B5;
 }
