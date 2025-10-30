@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {IRouterModule} from "src/interfaces/IRouterModule.sol";
 import {IFeeDistributor} from "@interfaces/curve/IFeeDistributor.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Permit2} from "@shared/src/permit2/Permit2.sol";
+import {RouterModuleBase} from "src/router/modules/RouterModuleBase.sol";
 
 /// @title RouterModuleSDToken
-contract RouterModuleSDToken is IRouterModule {
+contract RouterModuleSDToken is RouterModuleBase {
     using SafeERC20 for IERC20;
     using Permit2 for IERC20;
 
@@ -40,7 +40,7 @@ contract RouterModuleSDToken is IRouterModule {
     ///      RouterModuleERC20Manager.transferFromApprove(depositor.token(), msg.sender, address(this), depositor, amount);
     ///      ```
     ///      Permit2 is supported.
-    function deposit(address depositor, uint256 amount) external {
+    function deposit(address depositor, uint256 amount) external onlyDelegateCall {
         IDepositor(depositor).deposit(amount, msg.sender);
     }
 
@@ -58,7 +58,7 @@ contract RouterModuleSDToken is IRouterModule {
     ///      RouterModuleERC20Manager.transferFromApprove(sdToken, msg.sender, address(this), gauge, amount);
     ///      ```
     ///      Permit2 is supported.
-    function stake(address gauge, uint256 amount) external {
+    function stake(address gauge, uint256 amount) external onlyDelegateCall {
         // sdToken.approve(gauge, amount);
         ILiquidityGauge(gauge).deposit(amount, msg.sender);
     }
@@ -78,7 +78,7 @@ contract RouterModuleSDToken is IRouterModule {
     ///      RouterModuleERC20Manager.transferFromApprove(depositor.token(), msg.sender, address(this), depositor, amount);
     ///      ```
     ///      Permit2 is supported.
-    function depositAndStake(address depositor, address gauge, uint256 amount) external {
+    function depositAndStake(address depositor, address gauge, uint256 amount) external onlyDelegateCall {
         // 1. Mint sdToken using Token
         IDepositor(depositor).deposit(amount, address(this));
 
@@ -94,13 +94,13 @@ contract RouterModuleSDToken is IRouterModule {
 
     /// @notice Claim rewards from the liquidity gauge
     /// @param gauge Address of the liquidity gauge
-    function claim(address gauge) public {
+    function claim(address gauge) public onlyDelegateCall {
         ILiquidityGauge(gauge).claim_rewards(msg.sender);
     }
 
     /// @notice Claim rewards from the liquidity gauges
     /// @param gauges Addresses of the liquidity gauges
-    function claims(address[] calldata gauges) external {
+    function claims(address[] calldata gauges) external onlyDelegateCall {
         for (uint256 i; i < gauges.length; i++) {
             ILiquidityGauge(gauges[i]).claim_rewards(msg.sender);
         }
@@ -112,7 +112,7 @@ contract RouterModuleSDToken is IRouterModule {
     /// @dev This function is expected to be chain with another module's function in order to
     ///      put the claimed rewards on work
     /// @custom:throws NotAuthorized if the caller is not the admin of the liquidity gauge
-    function claimFor(address gauge, address account) external onlyRouterOwner {
+    function claimFor(address gauge, address account) external onlyDelegateCall onlyRouterOwner {
         ILiquidityGauge(gauge).claim_rewards_for(account, address(this));
     }
 
@@ -122,7 +122,7 @@ contract RouterModuleSDToken is IRouterModule {
     /// @dev This function is expected to be chain with another module's function in order to
     ///      put the claimed rewards on work
     /// @custom:throws NotAuthorized if the caller is not the router owner
-    function claimsFor(address[] calldata gauges, address account) external onlyRouterOwner {
+    function claimsFor(address[] calldata gauges, address account) external onlyDelegateCall onlyRouterOwner {
         for (uint256 i; i < gauges.length; i++) {
             ILiquidityGauge(gauges[i]).claim_rewards_for(account, address(this));
         }
@@ -134,7 +134,7 @@ contract RouterModuleSDToken is IRouterModule {
 
     /// @notice Claim rewards from the veSDTFeeDistributor
     /// @param veSDTFeeDistributor Address of the veSDTFeeDistributor
-    function claimVeSDT(address veSDTFeeDistributor) external {
+    function claimVeSDT(address veSDTFeeDistributor) external onlyDelegateCall {
         IFeeDistributor(veSDTFeeDistributor).claim(msg.sender);
     }
 
@@ -152,7 +152,7 @@ contract RouterModuleSDToken is IRouterModule {
     ///      RouterModuleERC20Manager.transferFrom(gauge, msg.sender, address(this), amount);
     ///      ```
     ///      Permit2 is supported.
-    function withdraw(address gauge, uint256 amount) public {
+    function withdraw(address gauge, uint256 amount) public onlyDelegateCall {
         IERC20 sdToken = IERC20(ILiquidityGauge(gauge).staking_token());
         uint256 sdTokenBalance = sdToken.balanceOf(address(this));
 
@@ -175,7 +175,7 @@ contract RouterModuleSDToken is IRouterModule {
     ///      RouterModuleERC20Manager.transferFrom(gauge, msg.sender, address(this), amount);
     ///      ```
     ///      Permit2 is supported.
-    function claimAndWithdraw(address gauge, uint256 amount) external {
+    function claimAndWithdraw(address gauge, uint256 amount) external onlyDelegateCall {
         claim(gauge);
         withdraw(gauge, amount);
     }

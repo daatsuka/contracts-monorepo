@@ -2,11 +2,11 @@
 pragma solidity 0.8.28;
 
 import {IERC4626} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
-import {IRouterModule} from "src/interfaces/IRouterModule.sol";
+import {RouterModuleBase} from "src/router/modules/RouterModuleBase.sol";
 
 /// @title RouterModuleWithdraw
 /// @notice An upgradeable module that allows for the withdrawal of assets from a given reward vault
-contract RouterModuleWithdraw is IRouterModule {
+contract RouterModuleWithdraw is RouterModuleBase {
     string public constant name = type(RouterModuleWithdraw).name;
     string public constant version = "1.0.0";
 
@@ -17,7 +17,11 @@ contract RouterModuleWithdraw is IRouterModule {
     /// @param receiver The address to receive the assets. If the receiver is the zero address, the assets will be sent to the owner.
     /// @return _ The amount of assets withdrawn.
     /// @custom:throws NotApproved if the Router is not allowed to withdraw the assets
-    function withdraw(address rewardVault, uint256 assets, address receiver) external returns (uint256) {
+    function withdraw(address rewardVault, uint256 assets, address receiver)
+        external
+        onlyDelegateCall
+        returns (uint256)
+    {
         return IERC4626(rewardVault).withdraw(assets, receiver, msg.sender);
     }
 
@@ -27,7 +31,7 @@ contract RouterModuleWithdraw is IRouterModule {
     /// @param assets The amount of assets to withdraw.
     /// @return _ The amount of assets withdrawn.
     /// @custom:throws NotApproved if the Router is not allowed to withdraw the assets
-    function withdrawPermit2(address rewardVault, uint256 assets) external returns (uint256) {
+    function withdrawPermit2(address rewardVault, uint256 assets) external onlyDelegateCall returns (uint256) {
         return IERC4626(rewardVault).withdraw(assets, msg.sender, address(this));
     }
 }

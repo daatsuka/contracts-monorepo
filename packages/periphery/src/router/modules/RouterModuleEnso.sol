@@ -2,11 +2,11 @@
 pragma solidity 0.8.28;
 
 import {Address} from "@openzeppelin/contracts/utils/Address.sol";
-import {IRouterModule} from "src/interfaces/IRouterModule.sol";
+import {RouterModuleBase} from "src/router/modules/RouterModuleBase.sol";
 
 /// @title RouterModuleEnso
 /// @notice A minimalist module that allows for the zapping of tokens using the Enso router
-contract RouterModuleEnso is IRouterModule {
+contract RouterModuleEnso is RouterModuleBase {
     string public constant name = type(RouterModuleEnso).name;
     string public constant version = "1.1.0";
     address public immutable ENSO;
@@ -27,7 +27,7 @@ contract RouterModuleEnso is IRouterModule {
     ///      ```solidity
     ///      RouterModuleERC20Manager.transferFromApprove(tokenIn, msg.sender, address(this), ENSO, amount);
     ///      ```
-    function zap(uint256 value, bytes calldata data) external payable returns (bytes memory response) {
+    function zap(uint256 value, bytes calldata data) external payable onlyDelegateCall returns (bytes memory response) {
         response = Address.functionCallWithValue(ENSO, data, value);
     }
 }

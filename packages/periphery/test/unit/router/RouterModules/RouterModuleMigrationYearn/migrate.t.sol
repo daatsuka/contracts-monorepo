@@ -40,7 +40,7 @@ contract RouterModuleMigrationYearn__migrate is RouterModulesTest {
         incorrectFakeRouter.execute(address(module));
     }
 
-    function test_RevertsIfTheFromAndToDoesntHaveTheSameToken(address fromToken, address toToken) external {
+    function test_RevertsIfFromAndToDoesntHaveTheSameToken(address fromToken, address toToken) external {
         // it reverts if the from and to doesn't have the same token
 
         vm.assume(fromToken != toToken);
@@ -52,7 +52,8 @@ contract RouterModuleMigrationYearn__migrate is RouterModulesTest {
         vm.mockCall(address(to), abi.encodeWithSelector(IERC4626.asset.selector), abi.encode(toToken));
 
         vm.expectRevert(abi.encodeWithSelector(RouterModuleMigrationYearn.VaultNotCompatible.selector));
-        module.migrate(address(from), to, 100);
+        address(module)
+            .delegatecall(abi.encodeWithSelector(RouterModuleMigrationYearn.migrate.selector, address(from), to, 100));
     }
 
     function _test_token_migration(address account, uint256 amount)

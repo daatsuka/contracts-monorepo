@@ -3,10 +3,10 @@ pragma solidity 0.8.28;
 
 import {IERC4626} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import {IRouterModule} from "src/interfaces/IRouterModule.sol";
+import {RouterModuleBase} from "src/router/modules/RouterModuleBase.sol";
 import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
 
-contract RouterModuleMigrationCurve is IRouterModule {
+contract RouterModuleMigrationCurve is RouterModuleBase {
     using SafeERC20 for ILiquidityGauge;
 
     string public constant name = type(RouterModuleMigrationCurve).name;
@@ -25,7 +25,7 @@ contract RouterModuleMigrationCurve is IRouterModule {
     ///      RouterModuleERC20Manager.transferFrom(from, msg.sender, address(this), shares);
     ///      ```
     ///      Permit2 is supported.
-    function migrate(address from, address to, uint256 shares) external {
+    function migrate(address from, address to, uint256 shares) external onlyDelegateCall {
         address asset = IERC4626(to).asset();
         require(ILiquidityGauge(from).lp_token() == asset, VaultNotCompatible());
 

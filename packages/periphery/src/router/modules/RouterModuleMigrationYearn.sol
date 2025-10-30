@@ -3,9 +3,9 @@ pragma solidity 0.8.28;
 
 import {IERC4626, IERC20} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import {IRouterModule} from "src/interfaces/IRouterModule.sol";
+import {RouterModuleBase} from "src/router/modules/RouterModuleBase.sol";
 
-contract RouterModuleMigrationYearn is IRouterModule {
+contract RouterModuleMigrationYearn is RouterModuleBase {
     using SafeERC20 for IYearnVault;
 
     string public constant name = type(RouterModuleMigrationYearn).name;
@@ -24,7 +24,7 @@ contract RouterModuleMigrationYearn is IRouterModule {
     ///      RouterModuleERC20Manager.transferFrom(from, msg.sender, address(this), shares);
     ///      ```
     ///      Permit2 is supported.
-    function migrate(address from, address to, uint256 shares) external {
+    function migrate(address from, address to, uint256 shares) external onlyDelegateCall {
         address asset = IERC4626(to).asset();
         require(IYearnVault(from).token() == asset, VaultNotCompatible());
 
