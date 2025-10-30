@@ -4,15 +4,15 @@ pragma solidity ^0.8.19;
 import {UniversalRewardsDistributor} from "src/distributors/UniversalRewardDistributor.sol";
 import {SafeTransferLib} from "solady/src/utils/SafeTransferLib.sol";
 
-/// @title Merkl
+/// @title CampaignRewardsDistributor
 /// @author Stake DAO
 /// @notice Contract for managing reward incentives on gauges with cross-chain support
 /// @dev Extends UniversalRewardsDistributor to add cross-chain incentive management functionality
 ///      Supports batch processing of multiple incentives in a single cross-chain message
-contract Merkl is UniversalRewardsDistributor {
-    /// @notice Structure for cross-chain incentive data transmission
-    /// @dev Minimal structure sent across chains to reduce gas costs
-    struct CrossChainIncentive {
+contract CampaignRewardsDistributor is UniversalRewardsDistributor {
+    /// @notice Structure for campaign incentive data transmission
+    /// @dev Minimal structure to reduce gas costs
+    struct CampaignIncentive {
         address gauge; // The gauge contract address receiving rewards
         address reward; // The ERC20 token address used as reward
         uint256 duration; // Duration of the incentive in seconds
@@ -108,7 +108,7 @@ contract Merkl is UniversalRewardsDistributor {
         UniversalRewardsDistributor(initialOwner, initialTimelock, initialRoot, initialIpfsHash)
     {}
 
-    /// @notice Receives cross-chain messages containing batch incentive data
+    /// @notice Receives campaign messages containing batch incentive data
     /// @dev Decodes the payload to extract an array of CrossChainIncentive and creates full Incentives with metadata
     /// @param chainId The chain ID from which the message originates
     /// @param sender The address of the message sender on the origin chain
@@ -120,13 +120,13 @@ contract Merkl is UniversalRewardsDistributor {
     /// @dev Optimized for gas efficiency by processing multiple incentives in a single transaction
     function receiveMessage(uint256 chainId, address sender, bytes calldata payload) public onlyAuthorizedProvider {
         // Decode the cross-chain message payload into an array of CrossChainIncentive structs
-        CrossChainIncentive[] memory crossChainIncentives = abi.decode(payload, (CrossChainIncentive[]));
+        CampaignIncentive[] memory campaignIncentives = abi.decode(payload, (CampaignIncentive[]));
 
         // Validate that the array is not empty
-        if (crossChainIncentives.length == 0) revert INVALID_PAYLOAD();
+        if (campaignIncentives.length == 0) revert INVALID_PAYLOAD();
 
         // Process all incentives in the batch
-        _addIncentiveBatch(crossChainIncentives, chainId, sender);
+        _addIncentiveBatch(campaignIncentives, block.timestamp, chainId, sender);
     }
 
     /// @notice Adds an address to the authorized providers whitelist
@@ -169,20 +169,18 @@ contract Merkl is UniversalRewardsDistributor {
     /// @dev Tokens are transferred from msg.sender to this contract
     /// @dev The incentive starts immediately (block.timestamp)
     /// @dev fromChainId is set to block.chainid and sender is set to msg.sender
-    /// @return incentiveId The ID of the newly created incentive
-    function addIncentive(address gauge, address reward, uint256 duration, uint256 amount, address manager)
+    function addIncentive(address gauge, address reward, uint256 startTimestamp, uint256 duration, uint256 amount, address manager)
         external
-        returns (uint256 incentiveId)
     {
         // Transfer reward tokens from caller to this contract
         SafeTransferLib.safeTransferFrom(reward, msg.sender, address(this), amount);
 
         // Create single-element array and call internal batch function
-        CrossChainIncentive[] memory crossChainIncentives = new CrossChainIncentive[](1);
-        crossChainIncentives[0] =
-            CrossChainIncentive({gauge: gauge, reward: reward, duration: duration, amount: amount, manager: manager});
+        CampaignIncentive[] memory campaignIncentives = new CampaignIncentive[](1);
+        campaignIncentives[0] =
+            CampaignIncentive({gauge: gauge, reward: reward, duration: duration, amount: amount, manager: manager});
 
-        _addIncentiveBatch(crossChainIncentives, block.chainid, msg.sender);
+        _addIncentiveBatch(campaignIncentives, startTimestamp, block.chainid, msg.sender);
     }
 
     /// @notice Adds multiple incentives directly without using the bridge
@@ -200,6 +198,7 @@ contract Merkl is UniversalRewardsDistributor {
     function addIncentiveBatch(
         address[] calldata gauges,
         address[] calldata rewards,
+        uint256 startTimestamp,
         uint256[] calldata durations,
         uint256[] calldata amounts,
         address[] calldata managers
@@ -213,47 +212,46 @@ contract Merkl is UniversalRewardsDistributor {
         }
 
         // Transfer all tokens and build incentive array
-        CrossChainIncentive[] memory crossChainIncentives = new CrossChainIncentive[](count);
+        CampaignIncentive[] memory campaignIncentives = new CampaignIncentive[](count);
         for (uint256 i = 0; i < count; i++) {
             // Transfer reward tokens from caller to this contract
             SafeTransferLib.safeTransferFrom(rewards[i], msg.sender, address(this), amounts[i]);
 
             // Build incentive struct
-            crossChainIncentives[i] = CrossChainIncentive({
+            campaignIncentives[i] = CampaignIncentive({
                 gauge: gauges[i], reward: rewards[i], duration: durations[i], amount: amounts[i], manager: managers[i]
             });
         }
 
         // Call internal batch function
-        _addIncentiveBatch(crossChainIncentives, block.chainid, msg.sender);
+        _addIncentiveBatch(campaignIncentives, startTimestamp, block.chainid, msg.sender);
     }
 
     /// @notice Internal function to process a batch of incentives
     /// @dev Factorized logic used by receiveMessage, addIncentive, and addIncentiveBatch
-    /// @param crossChainIncentives Array of incentive data to process
+    /// @param campaignIncentives Array of incentive data to process
     /// @param chainId Chain ID where the incentives originate from
     /// @param sender Address of the sender who created the incentives
-    function _addIncentiveBatch(CrossChainIncentive[] memory crossChainIncentives, uint256 chainId, address sender)
+    function _addIncentiveBatch(CampaignIncentive[] memory campaignIncentives, uint startTimestamp, uint256 chainId, address sender)
         internal
     {
-        uint256 currentTimestamp = block.timestamp;
-        uint256 length = crossChainIncentives.length;
+        uint256 length = campaignIncentives.length;
 
         // Process each incentive in the batch
         for (uint256 i = 0; i < length; i++) {
-            CrossChainIncentive memory crossChainIncentive = crossChainIncentives[i];
+            CampaignIncentive memory campaignIncentive = campaignIncentives[i];
 
             // Create full incentive struct with current timestamp and metadata
             Incentive memory incentive = Incentive({
-                gauge: crossChainIncentive.gauge,
-                reward: crossChainIncentive.reward,
-                duration: crossChainIncentive.duration,
-                start: currentTimestamp,
-                end: currentTimestamp + crossChainIncentive.duration,
+                gauge: campaignIncentive.gauge,
+                reward: campaignIncentive.reward,
+                duration: campaignIncentive.duration,
+                start: startTimestamp,
+                end: startTimestamp + campaignIncentive.duration,
                 fromChainId: chainId,
                 sender: sender,
-                amount: crossChainIncentive.amount,
-                manager: crossChainIncentive.manager
+                amount: campaignIncentive.amount,
+                manager: campaignIncentive.manager
             });
 
             // Store the received incentive in mapping with auto-incremented ID
