@@ -17,7 +17,7 @@ contract DeployCurveMorpho_Stable_wETHfrxETHScript is CurveMorphoMarketDeployer 
         inputs.factory = vm.envAddress("CURVE_LENDING_MARKET_FACTORY");
         inputs.lendingFactory = vm.envAddress("LENDING_FACTORY");
         inputs.initialSupply = vm.envUint("INITIAL_SUPPLY");
-        inputs.lltv = vm.envOr("LLTV", uint256(915000000000000000)); // 91.5%
+        inputs.lltv = vm.envOr("LLTV", uint256(945000000000000000)); // 94.5%
 
         // Prefixed-variables
         inputs.rewardVault = 0x17b2f67056074b50052C3caa23fBFD5382e51ead;

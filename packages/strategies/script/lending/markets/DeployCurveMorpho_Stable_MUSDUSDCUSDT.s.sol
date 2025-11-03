@@ -17,7 +17,7 @@ contract DeployCurveMorpho_Stable_MUSDUSDCUSDTScript is CurveMorphoMarketDeploye
         inputs.factory = vm.envAddress("CURVE_LENDING_MARKET_FACTORY");
         inputs.lendingFactory = vm.envAddress("LENDING_FACTORY");
         inputs.initialSupply = vm.envUint("INITIAL_SUPPLY");
-        inputs.lltv = vm.envOr("LLTV", uint256(915000000000000000)); // 91.5%
+        inputs.lltv = vm.envOr("LLTV", uint256(945000000000000000)); // 94.5%
 
         // You need to deploy the Pyth Chainlink Adapter for MUSD/USD first before running this script
         address MUSDUSD_PYTH_CHAINLINK_ADAPTER = vm.envAddress("MUSDUSD_PYTH_CHAINLINK_ADAPTER");

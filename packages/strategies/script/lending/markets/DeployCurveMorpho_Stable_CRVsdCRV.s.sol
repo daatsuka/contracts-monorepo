@@ -17,7 +17,7 @@ contract DeployCurveMorpho_Stable_CRVsdCRVScript is CurveMorphoMarketDeployer {
         inputs.factory = vm.envAddress("CURVE_LENDING_MARKET_FACTORY");
         inputs.lendingFactory = vm.envAddress("LENDING_FACTORY");
         inputs.initialSupply = vm.envUint("INITIAL_SUPPLY");
-        inputs.lltv = vm.envOr("LLTV", uint256(915000000000000000)); // 91.5%
+        inputs.lltv = vm.envOr("LLTV", uint256(945000000000000000)); // 94.5%
 
         // Prefixed-variables
         inputs.rewardVault = 0x32c1Cd7c991A1F40f5aF5701CDc7a6A95F900CD4;
