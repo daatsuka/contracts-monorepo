@@ -28,4 +28,10 @@ library Morpho {
     address internal constant FRXUSDCRVUSD_USDC_COLLATERAL = 0xeBc3554f3659e8425e1Fb30E6f99ae08A03EE932;
     bytes32 internal constant FRXUSDCRVUSD_USDC_MARKET_ID =
         0x933cab0a47e50028d999e0b3c0fb9b81ef41f6ebcb02865dad98395d961cb2f4;
+
+    // Curve pyUSD/crvUSD market https://app.morpho.org/ethereum/market/0x3b2e7f3b7e5c7392110542b754ba8523c358f25a2b88c586f2f1cd97d54196cc
+    address internal constant PYUSDCRVUSD_USDC_ORACLE = 0x3C7929733bc13BFCb76C301f68b6e44D590514E3;
+    address internal constant PYUSDCRVUSD_USDC_COLLATERAL = 0xd7A7992989C5B20eF48452C96aC4C6B71A17D61e;
+    bytes32 internal constant PYUSDCRVUSD_USDC_MARKET_ID =
+        0x3b2e7f3b7e5c7392110542b754ba8523c358f25a2b88c586f2f1cd97d54196cc;
 }
