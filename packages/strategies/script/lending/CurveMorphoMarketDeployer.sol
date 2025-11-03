@@ -90,8 +90,15 @@ abstract contract CurveMorphoMarketDeployer is Script {
         require(inputs.rewardVault != address(0), "Invalid RewardVault");
         require(inputs.curvePool != address(0), "Invalid Curve Pool");
         require(inputs.loanAsset != address(0), "Invalid Loan Asset");
-        require(inputs.loanAssetFeed != address(0), "Invalid Loan Asset Feed");
-        require(inputs.loanAssetFeedHeartbeat > 0, "Invalid Loan Asset Heartbeat");
+        if (inputs.loanAssetFeed == address(0)) {
+            bytes32 _loanAssetSymbol = keccak256(bytes(IERC20Metadata(inputs.loanAsset).symbol().surround()));
+            bytes32 _coins0Symbol =
+                keccak256(bytes(IERC20Metadata(ICurvePool(inputs.curvePool).coins(0)).symbol().surround()));
+            require(_loanAssetSymbol == _coins0Symbol, "Missing loan asset feed to convert coins0 to loan asset");
+        } else {
+            require(inputs.loanAssetFeed != address(0), "Invalid Loan Asset Feed");
+            require(inputs.loanAssetFeedHeartbeat > 0, "Invalid Loan Asset Heartbeat");
+        }
         require(
             inputs.priceFeeds.length == inputs.priceFeedsHeartbeats.length, "Invalid Chainlink Feeds/Heartbeats length"
         );
@@ -130,11 +137,14 @@ abstract contract CurveMorphoMarketDeployer is Script {
         prompt = prompt.append(
             "- Curve Pool: ", vm.toString(curvePool), IERC20Metadata(rewardVault.asset()).name().surround(), "\n"
         );
-        prompt = prompt.append("- Coins0 of the pool: ", vm.toString(ICurvePool(curvePool).coins(0)), "\n");
+        address coins0 = ICurvePool(curvePool).coins(0);
+        prompt = prompt.append(
+            "- Coins0 of the pool: ", vm.toString(coins0), IERC20Metadata(coins0).symbol().surround(), "\n"
+        );
         prompt = prompt.append(
             "- Loan Asset: ",
             vm.toString(oracleParams.loanAsset),
-            IERC20Metadata(oracleParams.loanAsset).name().surround(),
+            IERC20Metadata(oracleParams.loanAsset).symbol().surround(),
             "\n"
         );
         prompt = prompt.append(
@@ -145,14 +155,19 @@ abstract contract CurveMorphoMarketDeployer is Script {
         prompt = prompt.append("- IRM: ", vm.toString(marketParams.irm), "\n");
         prompt = prompt.append("- LLTV: ", vm.toString(marketParams.lltv / 1e15), "/1000" "\n");
         prompt = prompt.append("\n\n");
-        prompt = prompt.append("Feeds that is responsible for converting token0 to USD:\n");
-        for (uint256 i; i < oracleParams.priceFeeds.length; i++) {
-            // Feeds convert token0 to USD step by step
-            prompt = prompt.append(
-                "- Hop ", vm.toString(i), ": ", IChainlinkFeed(oracleParams.priceFeeds[i]).description(), "\n"
-            );
+        if (oracleParams.priceFeeds.length > 0) {
+            prompt = prompt.append("Feeds that is responsible for converting token0 to USD:\n");
+            for (uint256 i; i < oracleParams.priceFeeds.length; i++) {
+                // Feeds convert token0 to USD step by step
+                prompt = prompt.append(
+                    "- Hop ", vm.toString(i), ": ", IChainlinkFeed(oracleParams.priceFeeds[i]).description(), "\n"
+                );
+            }
+            prompt = prompt.append("\n\n");
+        } else {
+            prompt = prompt.append("No feeds provided. Coins0 must be the loan asset!\n");
         }
-        prompt = prompt.append("\n\n");
+
         prompt = prompt.append(
             "Please, double check the heartbeats and the feeds you provided here: ",
             "https://docs.chain.link/data-feeds/price-feeds/addresses\n",
