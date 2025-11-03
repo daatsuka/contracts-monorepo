@@ -114,14 +114,18 @@ contract MorphoMarketFactory is ILendingFactory {
         }
     }
 
-    /// @notice Pre-seeds the market with the given amount of loan token
+    /// @notice Pre-seeds the market with the given amount of loan token. The seeded amount is sent to a dead address!
     /// @dev Prevent Zero Utilization Rate Decay at Deployment by supplying and borrowing
     function _preSeedMarket(uint256 initialLoanSupply, MarketParams memory morphoMarketParams) internal {
         // Provide initial loan token liquidity to the freshly created market
         IERC20Metadata(morphoMarketParams.loanToken).safeTransferFrom(msg.sender, address(this), initialLoanSupply);
         IERC20Metadata(morphoMarketParams.loanToken).forceApprove(address(MORPHO_BLUE), initialLoanSupply);
         MORPHO_BLUE.supply({
-            marketParams: morphoMarketParams, assets: initialLoanSupply, shares: 0, onBehalf: msg.sender, data: hex""
+            marketParams: morphoMarketParams,
+            assets: initialLoanSupply,
+            shares: 0,
+            onBehalf: 0x000000000000000000000000000000000000dEaD,
+            data: hex""
         });
 
         // Provide initial collateral to the market
@@ -151,11 +155,8 @@ contract MorphoMarketFactory is ILendingFactory {
             assets: borrowAmount,
             shares: 0,
             onBehalf: address(this),
-            receiver: msg.sender
+            receiver: 0x000000000000000000000000000000000000dEaD
         });
-
-        // Authorize the caller to manage the position
-        MORPHO_BLUE.setAuthorization(msg.sender, true);
     }
 
     ///////////////////////////////////////////////////////////////
@@ -169,7 +170,7 @@ contract MorphoMarketFactory is ILendingFactory {
 
     /// @return _ The scaling exponent expected by the protocol for the oracle to use to scale the price.
     ///           In the case of Morpho Blue, it is 36.
-    function protocolScalingExponent() external view returns (uint256) {
+    function protocolScalingExponent() external pure returns (uint256) {
         return 36;
     }
 
