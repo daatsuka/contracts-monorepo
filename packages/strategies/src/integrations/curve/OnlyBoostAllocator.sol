@@ -225,31 +225,9 @@ contract OnlyBoostAllocator is Allocator {
             uint256 lockerWithdraw = balanceOfLocker > desiredLocker ? balanceOfLocker - desiredLocker : 0;
             uint256 sidecarWithdraw = balanceOfSidecar > desiredSidecar ? balanceOfSidecar - desiredSidecar : 0;
 
-            uint256 remaining = amount;
-
-            // 6b.iv. Withdraw from locker up to its allowable delta.
-            alloc.amounts[1] = Math.min(lockerWithdraw, remaining);
-            remaining -= alloc.amounts[1];
-
-            // 6b.v. Withdraw from sidecar up to its allowable delta.
-            alloc.amounts[0] = Math.min(sidecarWithdraw, remaining);
-            remaining -= alloc.amounts[0];
-
-            // 6b.vi. If locker had limited capacity, exhaust remaining demand from the sidecar.
-            if (remaining > 0) {
-                uint256 extraSidecar =
-                    balanceOfSidecar > alloc.amounts[0] ? Math.min(balanceOfSidecar - alloc.amounts[0], remaining) : 0;
-                alloc.amounts[0] += extraSidecar;
-                remaining -= extraSidecar;
-            }
-
-            // 6b.vii. If sidecar was also constrained, satisfy the remainder from the locker.
-            if (remaining > 0) {
-                uint256 extraLocker =
-                    balanceOfLocker > alloc.amounts[1] ? Math.min(balanceOfLocker - alloc.amounts[1], remaining) : 0;
-                alloc.amounts[1] += extraLocker;
-            }
-
+            // 6b.iv. Withdraw from locker up to its allowable delta, then satisfy the remainder from the sidecar.
+            alloc.amounts[1] = Math.min(lockerWithdraw, amount);
+            alloc.amounts[0] = Math.min(sidecarWithdraw, amount - alloc.amounts[1]);
             return alloc;
         }
 
@@ -305,7 +283,6 @@ contract OnlyBoostAllocator is Allocator {
             // 2a. If manual override is set, rebalance to the configured locker share.
             ManualWeights memory manualConfig = manualWeights[gauge];
             if (manualConfig.enabled) {
-                if (manualConfig.lockerWeight > WEIGHT_SCALE) revert InvalidGaugeWeights();
                 alloc.amounts[1] = totalBalance.mulDiv(manualConfig.lockerWeight, WEIGHT_SCALE);
                 alloc.amounts[0] = totalBalance - alloc.amounts[1];
                 return alloc;
