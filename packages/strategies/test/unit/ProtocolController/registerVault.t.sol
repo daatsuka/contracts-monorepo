@@ -68,6 +68,8 @@ contract ProtocolController__registerVault is ProtocolControllerBaseTest {
         // it reverts if caller is not the registrar
 
         vm.assume(caller != registrar);
+        vm.assume(caller != address(this));
+
         vm.expectRevert(ProtocolController.OnlyRegistrar.selector);
         vm.prank(caller);
         protocolController.registerVault(

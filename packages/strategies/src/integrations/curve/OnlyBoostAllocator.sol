@@ -3,10 +3,10 @@ pragma solidity 0.8.28;
 
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {Allocator} from "src/Allocator.sol";
+import {IProtocolController} from "src/interfaces/IProtocolController.sol";
 import {IBalanceProvider} from "src/interfaces/IBalanceProvider.sol";
 import {ISidecar} from "src/interfaces/ISidecar.sol";
 import {IConvexSidecarFactory} from "src/interfaces/IConvexSidecarFactory.sol";
-
 
 /// @title OnlyBoostAllocator.
 /// @author Stake DAO
@@ -17,6 +17,12 @@ import {IConvexSidecarFactory} from "src/interfaces/IConvexSidecarFactory.sol";
 contract OnlyBoostAllocator is Allocator {
     using Math for uint256;
 
+    /// @notice Gauge-specific configuration when manual weights are enabled.
+    struct ManualWeights {
+        uint128 lockerWeight;
+        bool enabled;
+    }
+
     /// @notice Address of the Curve Boost Delegation V3 contract
     address public immutable BOOST_PROVIDER;
 
@@ -26,11 +32,41 @@ contract OnlyBoostAllocator is Allocator {
     /// @notice Address of the Convex Sidecar Factory contract
     IConvexSidecarFactory public immutable CONVEX_SIDECAR_FACTORY;
 
+    /// @notice Protocol controller that manages permissions.
+    IProtocolController public immutable PROTOCOL_CONTROLLER;
+
+    /// @notice Scaling factor for manual weight configuration (1e18 precision).
+    uint256 private constant WEIGHT_SCALE = 1e18;
+
     /// @notice Gauges forced to allocate 100% to the locker (used during migrations).
     mapping(address => bool) public lockerOnly;
 
+    /// @notice Gauge-specific manual allocation overrides.
+    mapping(address => ManualWeights) public manualWeights;
+
     /// @notice Emitted when the locker-only override is toggled for a gauge.
     event LockerOnlyUpdated(address indexed gauge, bool lockerOnly);
+
+    /// @notice Emitted when manual weights are set for a gauge.
+    event ManualWeightsSet(address indexed gauge, uint256 lockerWeight);
+
+    /// @notice Emitted when manual weights are cleared for a gauge.
+    event GaugeWeightsCleared(address indexed gauge);
+
+    /// @notice Error thrown when caller is not authorized through the protocol controller.
+    error OnlyAllowed();
+
+    /// @notice Error thrown when attempting to set invalid gauge weights.
+    error InvalidGaugeWeights();
+
+    /// @notice Error thrown when provided gauge is invalid for overrides.
+    error InvalidGauge();
+
+    /// @notice Restricts function access to addresses permissioned via the protocol controller.
+    modifier onlyAllowed() {
+        require(PROTOCOL_CONTROLLER.allowed(address(this), msg.sender, msg.sig), OnlyAllowed());
+        _;
+    }
 
     /// @notice Initializes the OnlyBoostAllocator contract
     /// @param _locker Address of the Stake DAO Liquidity Locker
@@ -39,10 +75,12 @@ contract OnlyBoostAllocator is Allocator {
     constructor(
         address _locker,
         address _gateway,
+        address _protocolController,
         address _convexSidecarFactory,
         address _boostProvider,
         address _convexBoostHolder
     ) Allocator(_locker, _gateway) {
+        PROTOCOL_CONTROLLER = IProtocolController(_protocolController);
         BOOST_PROVIDER = _boostProvider;
         CONVEX_BOOST_HOLDER = _convexBoostHolder;
         CONVEX_SIDECAR_FACTORY = IConvexSidecarFactory(_convexSidecarFactory);
@@ -50,9 +88,23 @@ contract OnlyBoostAllocator is Allocator {
 
     /// @notice Enables or disables sidecar allocations for a gauge.
     /// @dev Need to rebalance the allocator to update the allocation targets, else the deposit/withdrawal will fail.
-    function setLockerOnly(address gauge, bool value) external onlyLocker {
+    function setLockerOnly(address gauge, bool value) external onlyAllowed {
         lockerOnly[gauge] = value;
         emit LockerOnlyUpdated(gauge, value);
+    }
+
+    /// @notice Sets manual allocation weights for a gauge, overriding automated boost logic.
+    /// @param gauge Gauge address to configure.
+    /// @param lockerWeight Relative weight for the locker target expressed on WEIGHT_SCALE (1e18 precision).
+    function setGaugeWeights(address gauge, uint256 lockerWeight) external onlyAllowed {
+        _setGaugeWeights(gauge, lockerWeight);
+    }
+
+    /// @notice Clears manual allocation weights for a gauge.
+    /// @param gauge Gauge address to clear.
+    function clearGaugeWeights(address gauge) external onlyAllowed {
+        delete manualWeights[gauge];
+        emit GaugeWeightsCleared(gauge);
     }
 
     //////////////////////////////////////////////////////
@@ -81,6 +133,14 @@ contract OnlyBoostAllocator is Allocator {
 
         if (lockerOnly[gauge]) {
             alloc.amounts[1] = amount;
+            return alloc;
+        }
+
+        // 4a. If manual override is active, allocate according to manual locker share.
+        ManualWeights memory manualConfig = manualWeights[gauge];
+        if (manualConfig.enabled) {
+            alloc.amounts[1] = amount.mulDiv(manualConfig.lockerWeight, WEIGHT_SCALE);
+            alloc.amounts[0] = amount - alloc.amounts[1];
             return alloc;
         }
 
@@ -134,6 +194,7 @@ contract OnlyBoostAllocator is Allocator {
         uint256 totalBalance = balanceOfSidecar + balanceOfLocker;
 
         if (lockerOnly[gauge]) {
+            // 6a. Locker-only mode: withdraw entirely from locker unless sidecar still holds funds.
             if (totalBalance <= amount) {
                 alloc.amounts[0] = balanceOfSidecar;
                 alloc.amounts[1] = balanceOfLocker;
@@ -142,6 +203,53 @@ contract OnlyBoostAllocator is Allocator {
                 uint256 remaining = amount - alloc.amounts[0];
                 alloc.amounts[1] = Math.min(remaining, balanceOfLocker);
             }
+            return alloc;
+        }
+
+        // 6b. Apply manual override if enabled: target the configured locker share post-withdrawal.
+        ManualWeights memory manualConfig = manualWeights[gauge];
+        if (manualConfig.enabled) {
+            // 6b.i. If the withdrawal amount empties both targets, return full balances.
+            if (totalBalance <= amount) {
+                alloc.amounts[0] = balanceOfSidecar;
+                alloc.amounts[1] = balanceOfLocker;
+                return alloc;
+            }
+
+            // 6b.ii. Compute post-withdrawal targets under the manual locker share.
+            uint256 finalTotal = totalBalance - amount;
+            uint256 desiredLocker = finalTotal.mulDiv(manualConfig.lockerWeight, WEIGHT_SCALE);
+            uint256 desiredSidecar = finalTotal - desiredLocker;
+
+            // 6b.iii. Determine how much each target can shed while respecting the target share.
+            uint256 lockerWithdraw = balanceOfLocker > desiredLocker ? balanceOfLocker - desiredLocker : 0;
+            uint256 sidecarWithdraw = balanceOfSidecar > desiredSidecar ? balanceOfSidecar - desiredSidecar : 0;
+
+            uint256 remaining = amount;
+
+            // 6b.iv. Withdraw from locker up to its allowable delta.
+            alloc.amounts[1] = Math.min(lockerWithdraw, remaining);
+            remaining -= alloc.amounts[1];
+
+            // 6b.v. Withdraw from sidecar up to its allowable delta.
+            alloc.amounts[0] = Math.min(sidecarWithdraw, remaining);
+            remaining -= alloc.amounts[0];
+
+            // 6b.vi. If locker had limited capacity, exhaust remaining demand from the sidecar.
+            if (remaining > 0) {
+                uint256 extraSidecar =
+                    balanceOfSidecar > alloc.amounts[0] ? Math.min(balanceOfSidecar - alloc.amounts[0], remaining) : 0;
+                alloc.amounts[0] += extraSidecar;
+                remaining -= extraSidecar;
+            }
+
+            // 6b.vii. If sidecar was also constrained, satisfy the remainder from the locker.
+            if (remaining > 0) {
+                uint256 extraLocker =
+                    balanceOfLocker > alloc.amounts[1] ? Math.min(balanceOfLocker - alloc.amounts[1], remaining) : 0;
+                alloc.amounts[1] += extraLocker;
+            }
+
             return alloc;
         }
 
@@ -184,19 +292,25 @@ contract OnlyBoostAllocator is Allocator {
             return super.getRebalancedAllocation(asset, gauge, totalBalance);
         }
 
-
         // 2. Prepare struct.
         alloc.asset = asset;
         alloc.gauge = gauge;
         alloc.targets = _targets(sidecar);
         alloc.amounts = _pair(0, 0);
 
-
         if (lockerOnly[gauge]) {
             alloc.amounts[0] = 0;
             alloc.amounts[1] = totalBalance;
+        } else {
+            // 2a. If manual override is set, rebalance to the configured locker share.
+        ManualWeights memory manualConfig = manualWeights[gauge];
+        if (manualConfig.enabled) {
+            if (manualConfig.lockerWeight > WEIGHT_SCALE) revert InvalidGaugeWeights();
+            alloc.amounts[1] = totalBalance.mulDiv(manualConfig.lockerWeight, WEIGHT_SCALE);
+            alloc.amounts[0] = totalBalance - alloc.amounts[1];
+            return alloc;
         }
-        else {
+
             // 3. For rebalancing, we still want to match the optimal balance based on Convex holdings
             // This ensures we maintain the boost-maximizing ratio
             uint256 optimalLockerBalance = getOptimalLockerBalance(gauge);
@@ -204,7 +318,6 @@ contract OnlyBoostAllocator is Allocator {
             // Cap the locker amount to the total balance available
             alloc.amounts[1] = Math.min(optimalLockerBalance, totalBalance);
             alloc.amounts[0] = totalBalance - alloc.amounts[1];
-
         }
     }
 
@@ -258,5 +371,21 @@ contract OnlyBoostAllocator is Allocator {
         arr = new uint256[](2);
         arr[0] = a0;
         arr[1] = a1;
+    }
+
+    /// @dev Stores manual locker weight configuration for a gauge.
+    /// @param gauge Gauge address to configure.
+    /// @param lockerWeight Locker share scaled with WEIGHT_SCALE.
+    function _setGaugeWeights(address gauge, uint256 lockerWeight) private {
+        // 1. Ensure the gauge has a sidecar, meaning manual splits are applicable.
+        address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
+        if (sidecar == address(0) || !PROTOCOL_CONTROLLER.isValidAllocationTarget(gauge, sidecar)) {
+            revert InvalidGauge();
+        }
+        // 2. Guard against invalid weights (greater than 100%).
+        if (lockerWeight > WEIGHT_SCALE) revert InvalidGaugeWeights();
+        // 3. Persist configuration and emit the update event.
+        manualWeights[gauge] = ManualWeights({lockerWeight: uint128(lockerWeight), enabled: true});
+        emit ManualWeightsSet(gauge, lockerWeight);
     }
 }

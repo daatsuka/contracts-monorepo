@@ -93,6 +93,7 @@ contract Deploy is Base {
         curveAllocator = new OnlyBoostAllocator({
             _locker: locker,
             _gateway: address(gateway),
+            _protocolController: address(protocolController),
             _convexSidecarFactory: address(convexSidecarFactory),
             _boostProvider: CurveProtocol.VE_BOOST,
             _convexBoostHolder: CurveProtocol.CONVEX_PROXY

@@ -46,6 +46,11 @@ contract RewardReceiverMigrationModuleTest is Test {
     ProtocolTimelock public protocolTimelock = ProtocolTimelock(payable(CS.PROTOCOL_TIMELOCK));
     ProtocolController public protocolController   = ProtocolController(CS.PROTOCOL_CONTROLLER);
 
+    address public constant OLD_SIDECAR_FACTORY = 0x7Fa7fDb80b17f502C323D14Fa654a1e56B03C592;
+
+    address public constant OLD_FACTORY = 0x37B015FA4Ba976c57E8e3A0084288d9DcEA06003;
+    address public constant OLD_V2_STRATEGY = 0x7D0775442d5961AE7090e4EC6C76180e8EEeEf54;
+
     Registrar public registrar;
     RewardRouter public rewardRouter;
     OnlyBoostAllocator public allocator;
@@ -99,7 +104,7 @@ contract RewardReceiverMigrationModuleTest is Test {
             _locker: CL.LOCKER,
             _gateway: CS.GATEWAY,
             _rewardRouter: address(rewardRouter),
-            _oldSidecarFactory: CS.CONVEX_SIDECAR_FACTORY,
+            _oldSidecarFactory: OLD_SIDECAR_FACTORY,
             _newSidecarFactory: address(sidecarFactory)
         });
 
@@ -107,6 +112,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         allocator = new OnlyBoostAllocator({
             _locker: CL.LOCKER,
             _gateway: CS.GATEWAY,
+            _protocolController: address(protocolController),
             _convexSidecarFactory: address(sidecarFactory),
             _boostProvider: CP.VE_BOOST,
             _convexBoostHolder: CP.CONVEX_PROXY
@@ -143,12 +149,12 @@ contract RewardReceiverMigrationModuleTest is Test {
 
         // Compute prevModule values ONCE at the initial state
         // Both schedule and execute will use these same values
-        prevModuleForOldStrategy = _getPrevModule(CS.STRATEGY);
+        prevModuleForOldStrategy = _getPrevModule(OLD_V2_STRATEGY);
 
         // If old factory comes after old strategy in the linked list,
         // the prevModule for old factory becomes the prevModule of old strategy
-        address tempPrevForFactory = _getPrevModule(CS.FACTORY);
-        if (tempPrevForFactory == CS.STRATEGY) {
+        address tempPrevForFactory = _getPrevModule(OLD_FACTORY);
+        if (tempPrevForFactory == OLD_V2_STRATEGY) {
             prevModuleForOldFactory = prevModuleForOldStrategy;
         } else {
             prevModuleForOldFactory = tempPrevForFactory;
@@ -163,18 +169,19 @@ contract RewardReceiverMigrationModuleTest is Test {
 
         vm.startPrank(DAO.GOVERNANCE);
         protocolController.setPermission(address(rewardRouter), address(this), RewardRouter.execute.selector, true);
+        protocolController.setPermission(address(allocator), address(CL.LOCKER), OnlyBoostAllocator.setLockerOnly.selector, true);
         vm.stopPrank();
     }
 
     function test_setupMigrationModule() public view {
         // Verify module configuration
         assertEq(module.REWARD_ROUTER(), address(rewardRouter), "Module reward router mismatch");
-        assertEq(module.OLD_SIDECAR_FACTORY(), CS.CONVEX_SIDECAR_FACTORY, "Module old sidecar factory mismatch");
+        assertEq(module.OLD_SIDECAR_FACTORY(), OLD_SIDECAR_FACTORY, "Module old sidecar factory mismatch");
         assertEq(module.NEW_SIDECAR_FACTORY(), address(sidecarFactory), "Module new sidecar factory mismatch");
 
         // Group 1: Verify old contract permissions removed
-        assertFalse(protocolController.isRegistrar(CS.FACTORY), "Old factory should not be registrar");
-        assertFalse(protocolController.isRegistrar(CS.CONVEX_SIDECAR_FACTORY), "Old sidecar factory should not be registrar");
+        assertFalse(protocolController.isRegistrar(OLD_FACTORY), "Old factory should not be registrar");
+        assertFalse(protocolController.isRegistrar(OLD_SIDECAR_FACTORY), "Old sidecar factory should not be registrar");
 
         // Group 2: Verify new contract permissions granted
         assertTrue(protocolController.isRegistrar(address(module)), "Migration module should be registrar");
@@ -187,9 +194,9 @@ contract RewardReceiverMigrationModuleTest is Test {
         assertEq(protocolController.strategy(PROTOCOL_ID), address(strategy), "Protocol strategy not updated");
 
         // Group 4: Verify Gateway modules updated
-        assertFalse(IModuleManager(CS.GATEWAY).isModuleEnabled(CS.STRATEGY), "Old strategy should not be enabled");
+        assertFalse(IModuleManager(CS.GATEWAY).isModuleEnabled(OLD_V2_STRATEGY), "Old strategy should not be enabled");
         assertTrue(IModuleManager(CS.GATEWAY).isModuleEnabled(address(strategy)), "New strategy should be enabled");
-        assertFalse(IModuleManager(CS.GATEWAY).isModuleEnabled(CS.FACTORY), "Old factory should not be enabled");
+        assertFalse(IModuleManager(CS.GATEWAY).isModuleEnabled(OLD_FACTORY), "Old factory should not be enabled");
         assertTrue(IModuleManager(CS.GATEWAY).isModuleEnabled(address(factory)), "New factory should be enabled");
         assertTrue(IModuleManager(CS.GATEWAY).isModuleEnabled(address(module)), "Migration module should be enabled");
     }
@@ -200,7 +207,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         address vault = protocolController.vault(gauge);
         address asset = protocolController.asset(gauge);
         address legacyRewardReceiver = protocolController.rewardReceiver(gauge);
-        address legacySidecar = ConvexSidecarFactory(CS.CONVEX_SIDECAR_FACTORY).sidecar(gauge);
+        address legacySidecar = ConvexSidecarFactory(OLD_SIDECAR_FACTORY).sidecar(gauge);
 
         assertNotEq(vault, address(0), "Gauge not registered");
         assertNotEq(asset, address(0), "Gauge asset missing");
@@ -345,12 +352,12 @@ contract RewardReceiverMigrationModuleTest is Test {
         // 1. Remove old Factory as registrar in the ProtocolController
         targets[0] = address(protocolController);
         values[0] = 0;
-        payloads[0] = abi.encodeWithSelector(protocolController.setRegistrar.selector, CS.FACTORY, false);
+        payloads[0] = abi.encodeWithSelector(protocolController.setRegistrar.selector, OLD_FACTORY, false);
 
         // 2. Remove old Convex Sidecar Factory as registrar in the ProtocolController
         targets[1] = address(protocolController);
         values[1] = 0;
-        payloads[1] = abi.encodeWithSelector(protocolController.setRegistrar.selector, CS.CONVEX_SIDECAR_FACTORY, false);
+        payloads[1] = abi.encodeWithSelector(protocolController.setRegistrar.selector, OLD_SIDECAR_FACTORY, false);
 
         // Group 2: Set new contract permissions
         // 3. Set migration module as registrar in the ProtocolController
@@ -390,7 +397,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         // 9. Remove old strategy as module in the Gateway
         targets[8] = CS.GATEWAY;
         values[8] = 0;
-        payloads[8] = _buildDisableModulePayload(prevModuleForOldStrategy, CS.STRATEGY);
+        payloads[8] = _buildDisableModulePayload(prevModuleForOldStrategy, OLD_V2_STRATEGY);
 
         // 10. Add new strategy as module in the Gateway
         targets[9] = CS.GATEWAY;
@@ -400,7 +407,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         // 11. Remove old factory as module in the Gateway
         targets[10] = CS.GATEWAY;
         values[10] = 0;
-        payloads[10] = _buildDisableModulePayload(prevModuleForOldFactory, CS.FACTORY);
+        payloads[10] = _buildDisableModulePayload(prevModuleForOldFactory, OLD_FACTORY);
 
         // 12. Add new factory as module in the Gateway
         targets[11] = CS.GATEWAY;
@@ -447,11 +454,11 @@ contract RewardReceiverMigrationModuleTest is Test {
         // Group 1: Remove old contract permissions
         targets[0] = address(protocolController);
         values[0] = 0;
-        payloads[0] = abi.encodeWithSelector(protocolController.setRegistrar.selector, CS.FACTORY, false);
+        payloads[0] = abi.encodeWithSelector(protocolController.setRegistrar.selector, OLD_FACTORY, false);
 
         targets[1] = address(protocolController);
         values[1] = 0;
-        payloads[1] = abi.encodeWithSelector(protocolController.setRegistrar.selector, CS.CONVEX_SIDECAR_FACTORY, false);
+        payloads[1] = abi.encodeWithSelector(protocolController.setRegistrar.selector, OLD_SIDECAR_FACTORY, false);
 
         // Group 2: Set new contract permissions
         targets[2] = address(protocolController);
@@ -482,7 +489,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         // Group 4: Update Gateway modules
         targets[8] = CS.GATEWAY;
         values[8] = 0;
-        payloads[8] = _buildDisableModulePayload(prevModuleForOldStrategy, CS.STRATEGY);
+        payloads[8] = _buildDisableModulePayload(prevModuleForOldStrategy, OLD_V2_STRATEGY);
 
         targets[9] = CS.GATEWAY;
         values[9] = 0;
@@ -490,7 +497,7 @@ contract RewardReceiverMigrationModuleTest is Test {
 
         targets[10] = CS.GATEWAY;
         values[10] = 0;
-        payloads[10] = _buildDisableModulePayload(prevModuleForOldFactory, CS.FACTORY);
+        payloads[10] = _buildDisableModulePayload(prevModuleForOldFactory, OLD_FACTORY);
 
         targets[11] = CS.GATEWAY;
         values[11] = 0;

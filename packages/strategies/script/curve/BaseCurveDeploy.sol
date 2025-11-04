@@ -119,6 +119,7 @@ abstract contract BaseCurveDeploy is BaseDeploy {
                         abi.encode(
                             config.base.locker,
                             address(gateway),
+                            address(protocolController),
                             sidecarFactory,
                             config.base.boostProvider,
                             config.convex.convexBoostHolder

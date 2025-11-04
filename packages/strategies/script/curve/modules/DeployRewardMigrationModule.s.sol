@@ -97,14 +97,15 @@ contract DeployRewardMigrationModule is Script {
              _newSidecarFactory: address(sidecarFactory)
          });
 
-         /// 5. Only Boost Allocator.
-         allocator = new OnlyBoostAllocator({
-             _locker: CL.LOCKER,
-             _gateway: CS.GATEWAY,
-             _convexSidecarFactory: address(sidecarFactory),
-             _boostProvider: CP.VE_BOOST,
-             _convexBoostHolder: CP.CONVEX_PROXY
-         });
+        /// 5. Only Boost Allocator.
+        allocator = new OnlyBoostAllocator({
+            _locker: CL.LOCKER,
+            _gateway: CS.GATEWAY,
+            _protocolController: address(protocolController),
+            _convexSidecarFactory: address(sidecarFactory),
+            _boostProvider: CP.VE_BOOST,
+            _convexBoostHolder: CP.CONVEX_PROXY
+        });
 
          /// 6. Curve Strategy.
          strategy = new CurveStrategy({

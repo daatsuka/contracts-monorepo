@@ -11,12 +11,16 @@ import {ConvexSidecar} from "src/integrations/curve/ConvexSidecar.sol";
 import {OnlyBoostAllocator} from "src/integrations/curve/OnlyBoostAllocator.sol";
 import {ConvexSidecarFactory} from "src/integrations/curve/ConvexSidecarFactory.sol";
 import {IBooster} from "@interfaces/convex/IBooster.sol";
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
+import {RewardReceiver} from "src/RewardReceiver.sol";
 
 import "test/integration/BaseIntegrationTest.sol";
 
 /// @title CurveIntegration - L2 Curve Integration Test
 /// @notice Integration test for Curve protocol on L2 with Convex.
 abstract contract CurveIntegration is BaseIntegrationTest {
+    using Math for uint256;
+
     /// @notice Base configuration for the test.
     struct BaseConfig {
         string chain;
@@ -102,6 +106,7 @@ abstract contract CurveIntegration is BaseIntegrationTest {
             allocator = new OnlyBoostAllocator({
                 _locker: config.base.locker,
                 _gateway: address(gateway),
+                _protocolController: address(protocolController),
                 _convexSidecarFactory: sidecarFactory,
                 _boostProvider: config.base.boostProvider,
                 _convexBoostHolder: config.convex.convexBoostHolder
@@ -130,8 +135,157 @@ abstract contract CurveIntegration is BaseIntegrationTest {
             )
         );
 
+         /// 4. Ensure manual overrides can be configured through the allocator.
+        protocolController.setPermission(
+            address(allocator), address(this), OnlyBoostAllocator.setGaugeWeights.selector, true
+        );
+        protocolController.setPermission(
+            address(allocator), address(this), OnlyBoostAllocator.clearGaugeWeights.selector, true
+        );
+
         _clearLockerBalances();
         _allowMint();
+    }
+
+    function test_manual_weight_override_allocation() public {
+        if (address(allocator) == address(0)) return;
+
+        if (sidecarFactory == address(0)) return;
+
+        /// 1. Retrieve or deploy vaults for gauges under test.
+        RewardVault vault = _ensureRewardVault();
+        address gauge = vault.gauge();
+        address sidecar = ConvexSidecarFactory(sidecarFactory).getSidecar(gauge);
+        assertTrue(sidecar != address(0), "Sidecar should be deployed");
+
+        uint256 lockerWeight = 0.6e18;
+        OnlyBoostAllocator boostAllocator = OnlyBoostAllocator(address(allocator));
+        boostAllocator.setGaugeWeights(gauge, lockerWeight);
+
+        address user = makeAddr("manual-weight-user");
+        uint256 amount = 1_000e18;
+
+        /// 3. Snapshot balances prior to the deposit.
+        (uint256 lockerInitial, uint256 sidecarInitial) = _currentBalances(gauge, sidecar);
+
+        /// 4. Deposit into the vault and verify the split matches the override.
+        (uint256 lockerAfter, uint256 sidecarAfter) =
+            _depositAndCheck(vault, user, amount, lockerWeight, gauge, sidecar, lockerInitial, sidecarInitial);
+
+        /// 5. Withdraw part of the position and confirm the release follows the ratio.
+        uint256 withdrawAmount = amount / 4;
+        (lockerAfter, sidecarAfter) =
+            _withdrawAndCheck(vault, user, withdrawAmount, lockerWeight, gauge, sidecar, lockerAfter, sidecarAfter);
+
+        /// 6. Exit the remaining position to leave gauges in a clean state.
+        uint256 remaining = vault.balanceOf(user);
+        _withdrawAllAndCheck(vault, user, remaining, gauge, sidecar, lockerInitial, sidecarInitial);
+
+        /// 7. Clear manual weights to avoid impacting other scenarios.
+        boostAllocator.clearGaugeWeights(gauge);
+    }
+
+    function _currentBalances(address gauge, address sidecar)
+        internal
+        view
+        returns (uint256 lockerBalance, uint256 sidecarBalance)
+    {
+        lockerBalance = ILiquidityGauge(gauge).balanceOf(config.base.locker);
+        sidecarBalance = ConvexSidecar(sidecar).balanceOf();
+    }
+
+    function _depositAndCheck(
+        RewardVault vault,
+        address user,
+        uint256 amount,
+        uint256 lockerWeight,
+        address gauge,
+        address sidecar,
+        uint256 lockerBefore,
+        uint256 sidecarBefore
+    ) internal returns (uint256 lockerAfter, uint256 sidecarAfter) {
+        deposit(vault, user, amount);
+        (lockerAfter, sidecarAfter) = _currentBalances(gauge, sidecar);
+
+        uint256 expectedLocker = amount.mulDiv(lockerWeight, 1e18);
+        uint256 expectedSidecar = amount - expectedLocker;
+
+        assertApproxEqAbs(lockerAfter - lockerBefore, expectedLocker, 10, "Locker allocation mismatch");
+        assertApproxEqAbs(sidecarAfter - sidecarBefore, expectedSidecar, 10, "Sidecar allocation mismatch");
+    }
+
+    function _withdrawAndCheck(
+        RewardVault vault,
+        address user,
+        uint256 amount,
+        uint256 lockerWeight,
+        address gauge,
+        address sidecar,
+        uint256 lockerBefore,
+        uint256 sidecarBefore
+    ) internal returns (uint256 lockerAfter, uint256 sidecarAfter) {
+        withdraw(vault, user, amount);
+        (lockerAfter, sidecarAfter) = _currentBalances(gauge, sidecar);
+
+        uint256 expectedLockerRelease = amount.mulDiv(lockerWeight, 1e18);
+        uint256 expectedSidecarRelease = amount - expectedLockerRelease;
+
+        assertApproxEqAbs(lockerBefore - lockerAfter, expectedLockerRelease, 10, "Locker withdrawal mismatch");
+        assertApproxEqAbs(sidecarBefore - sidecarAfter, expectedSidecarRelease, 10, "Sidecar withdrawal mismatch");
+    }
+
+    function _withdrawAllAndCheck(
+        RewardVault vault,
+        address user,
+        uint256 amount,
+        address gauge,
+        address sidecar,
+        uint256 lockerBaseline,
+        uint256 sidecarBaseline
+    ) internal {
+        withdraw(vault, user, amount);
+        (uint256 lockerAfter, uint256 sidecarAfter) = _currentBalances(gauge, sidecar);
+
+        assertApproxEqAbs(lockerAfter, lockerBaseline, 10, "Locker balance should return to baseline");
+        assertApproxEqAbs(sidecarAfter, sidecarBaseline, 10, "Sidecar balance should return to baseline");
+    }
+
+    function _ensureRewardVault() internal returns (RewardVault vault) {
+        if (rewardVaults.length == 0) {
+            _populateRewardContracts();
+        }
+        vault = rewardVaults[0];
+    }
+
+    function _populateRewardContracts() private {
+        delete rewardVaults;
+        delete rewardReceivers;
+
+        bool allExisting = true;
+        for (uint256 i; i < gauges.length; i++) {
+            address gauge = gauges[i];
+            address vaultAddr = protocolController.vault(gauge);
+            if (vaultAddr == address(0)) {
+                allExisting = false;
+                break;
+            }
+
+            rewardVaults.push(RewardVault(vaultAddr));
+            rewardReceivers.push(RewardReceiver(protocolController.rewardReceiver(gauge)));
+        }
+
+        if (allExisting && rewardVaults.length != 0) {
+            return;
+        }
+
+        delete rewardVaults;
+        delete rewardReceivers;
+
+        (RewardVault[] memory deployedVaults, RewardReceiver[] memory deployedReceivers) = deployRewardVaults();
+        for (uint256 i; i < deployedVaults.length; i++) {
+            rewardVaults.push(deployedVaults[i]);
+            rewardReceivers.push(deployedReceivers[i]);
+        }
     }
 
     function _clearLockerBalances() internal {

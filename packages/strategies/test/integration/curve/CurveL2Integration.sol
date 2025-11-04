@@ -105,6 +105,7 @@ abstract contract CurveL2Integration is BaseIntegrationTest {
             allocator = new OnlyBoostAllocator({
                 _locker: config.base.locker,
                 _gateway: address(gateway),
+                _protocolController: address(protocolController),
                 _convexSidecarFactory: sidecarFactory,
                 _boostProvider: config.base.boostProvider,
                 _convexBoostHolder: config.convex.convexBoostHolder
