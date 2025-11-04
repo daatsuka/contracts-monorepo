@@ -31,3 +31,9 @@ deploy-%:
 		echo "Available networks: mainnet, base, fraxtal"; \
 		exit 1; \
 	fi
+
+simulate:
+	@forge script script/curve/DeployOnlyBoostAllocator.s.sol:DeployOnlyBoostAllocator --rpc-url mainnet -vvvv
+
+deploy:
+	@forge script script/curve/DeployOnlyBoostAllocator.s.sol:DeployOnlyBoostAllocator --rpc-url mainnet --broadcast --verify --account deployer

@@ -358,14 +358,12 @@ contract OnlyBoostAllocator is Allocator {
     function _setGaugeWeights(address gauge, uint256 lockerWeight) private {
         // 1. Ensure the gauge has a sidecar, meaning manual splits are applicable.
         address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
-
-        // 2. Ensure the gauge has a sidecar, meaning manual splits are applicable.
         require(sidecar != address(0), InvalidGauge());
 
-        // 3. Guard against invalid weights (greater than 100%).
+        // 2. Guard against invalid weights (greater than 100%).
         require(lockerWeight <= WEIGHT_SCALE, InvalidGaugeWeights());
 
-        // 4. Persist configuration and emit the update event.
+        // 3. Persist configuration and emit the update event.
         manualWeights[gauge] = ManualWeights({lockerWeight: uint128(lockerWeight), enabled: true});
 
         emit ManualWeightsSet(gauge, lockerWeight);
