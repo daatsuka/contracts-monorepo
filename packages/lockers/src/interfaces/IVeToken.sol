@@ -24,4 +24,6 @@ interface IVeToken {
 
     /// ERC721 
     function infinite_lock_toggle() external;
+
+    function transferFrom(address from, address to, uint256 tokenId) external;
 }

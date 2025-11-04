@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 pragma solidity 0.8.28;
 
-import "@safe-global/safe-smart-account/contracts/handler/CompatibilityFallbackHandler.sol";
+import "@safe-global/safe-smart-account/contracts/handler/HandlerContext.sol";
+import "@safe-global/safe-smart-account/contracts/handler/TokenCallbackHandler.sol";
 
 interface IYieldBasisReceiver {
     function onYieldBasisVeReceived(address from) external;
 }
 
 /// @title YieldBasisFallbackHandler
-/// @notice Compatibility fallback handler extended to notify the Yield Basis depositor when the Safe receives a veNFT.
-contract YieldBasisFallbackHandler is CompatibilityFallbackHandler {
+/// @notice Token callback handler extended to notify the Yield Basis depositor when the Safe receives a veNFT.
+contract YieldBasisFallbackHandler is TokenCallbackHandler, HandlerContext {
     /// @notice Thrown when the depositor callback reverts.
     error DepositorCallFailed(bytes revertData);
 
@@ -18,6 +19,9 @@ contract YieldBasisFallbackHandler is CompatibilityFallbackHandler {
 
     /// @notice Thrown when the caller is not the Safe.
     error NotSafe();
+
+    /// @notice Thrown when the appended caller is not the ve token contract.
+    error NotVeToken();
 
     /// @notice Address of the Safe contract.
     address public immutable SAFE;
@@ -29,7 +33,7 @@ contract YieldBasisFallbackHandler is CompatibilityFallbackHandler {
     address public immutable VE_TOKEN;
 
     constructor(address depositor, address veToken, address safe) {
-        require(depositor != address(0) && veToken != address(0), ZeroAddress());
+        require(depositor != address(0) && veToken != address(0) && safe != address(0), ZeroAddress());
 
         DEPOSITOR = depositor;
         VE_TOKEN = veToken;
@@ -43,6 +47,7 @@ contract YieldBasisFallbackHandler is CompatibilityFallbackHandler {
         returns (bytes4)
     {
         require(msg.sender == SAFE, NotSafe());
+        require(_msgSender() == VE_TOKEN, NotVeToken());
 
         IYieldBasisReceiver(DEPOSITOR).onYieldBasisVeReceived(from);
 

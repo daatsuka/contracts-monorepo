@@ -231,6 +231,57 @@ contract YieldBasisDepositorForkTest is BaseDepositorTest {
         );
     }
 
+    function test_VeNFTTransferCannotBeSpoofed() public {
+        _seedInitialLock();
+
+        address user = makeAddr("veUser");
+        uint256 amount = 2_000 ether;
+        deal(token, user, amount);
+
+        vm.prank(user);
+        IERC20(token).approve(VE_YB, amount);
+
+        uint256 unlockTime = ((block.timestamp + MAXTIME) / 1 weeks) * 1 weeks;
+
+        vm.prank(user);
+        IVeToken(VE_YB).create_lock(amount, unlockTime);
+
+        vm.prank(user);
+        IVeToken(VE_YB).infinite_lock_toggle();
+
+        uint256 userLockId = uint256(uint160(user));
+
+        uint256 lockerLockedBefore = uint256(uint128(IVeToken(VE_YB).locked(locker).amount));
+        uint256 lastSyncedBefore = YieldBasisDepositor(address(depositor)).lastSyncedLockAmount();
+
+        vm.prank(user);
+        IVeToken(VE_YB).transferFrom(user, locker, userLockId);
+
+        uint256 lockerLockedAfter = uint256(uint128(IVeToken(VE_YB).locked(locker).amount));
+        assertGt(lockerLockedAfter, lockerLockedBefore, "Safe should gain lock after transferFrom");
+
+        address attacker = makeAddr("attacker");
+        bytes memory data = abi.encodeWithSelector(
+            YieldBasisFallbackHandler.onERC721Received.selector,
+            address(0),
+            user,
+            userLockId,
+            bytes("")
+        );
+
+        vm.expectRevert(YieldBasisFallbackHandler.NotVeToken.selector);
+        vm.prank(attacker);
+        address(safe).call(data);
+
+        assertEq(
+            YieldBasisDepositor(address(depositor)).lastSyncedLockAmount(),
+            lastSyncedBefore,
+            "Last synced amount should remain unchanged"
+        );
+        assertEq(IERC20(sdToken).balanceOf(user), 0, "User should not receive sdToken without fallback");
+        assertEq(IERC20(sdToken).balanceOf(attacker), 0, "Attacker must not receive sdToken");
+    }
+
     function _seedInitialLock() internal returns (uint256 amount) {
         if (IVeToken(VE_YB).locked(locker).amount != 0) {
             return 1_000 ether;

@@ -10,3 +10,4 @@ temp/
 .local/
 .cursor/
 .venv
+tmp/
