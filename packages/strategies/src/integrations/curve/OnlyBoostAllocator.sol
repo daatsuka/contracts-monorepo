@@ -20,7 +20,7 @@ contract OnlyBoostAllocator is Allocator {
     using Math for uint256;
 
     /// @notice Gauge-specific configuration when manual weights are enabled.
-    struct ManualWeights {
+    struct CustomWeights {
         uint128 lockerWeight;
         bool enabled;
     }
@@ -44,13 +44,13 @@ contract OnlyBoostAllocator is Allocator {
     mapping(address => bool) public lockerOnly;
 
     /// @notice Gauge-specific manual allocation overrides.
-    mapping(address => ManualWeights) public manualWeights;
+    mapping(address => CustomWeights) public customWeights;
 
     /// @notice Emitted when the locker-only override is toggled for a gauge.
     event LockerOnlyUpdated(address indexed gauge, bool lockerOnly);
 
     /// @notice Emitted when manual weights are set for a gauge.
-    event ManualWeightsSet(address indexed gauge, uint256 lockerWeight);
+    event CustomWeightsSet(address indexed gauge, uint256 lockerWeight);
 
     /// @notice Emitted when manual weights are cleared for a gauge.
     event GaugeWeightsCleared(address indexed gauge);
@@ -105,7 +105,7 @@ contract OnlyBoostAllocator is Allocator {
     /// @notice Clears manual allocation weights for a gauge.
     /// @param gauge Gauge address to clear.
     function clearGaugeWeights(address gauge) external onlyAllowed {
-        delete manualWeights[gauge];
+        delete customWeights[gauge];
         emit GaugeWeightsCleared(gauge);
     }
 
@@ -139,9 +139,9 @@ contract OnlyBoostAllocator is Allocator {
         }
 
         // 4a. If manual override is active, allocate according to manual locker share.
-        ManualWeights memory manualConfig = manualWeights[gauge];
-        if (manualConfig.enabled) {
-            alloc.amounts[1] = amount.mulDiv(manualConfig.lockerWeight, WEIGHT_SCALE);
+        CustomWeights memory customConfig = customWeights[gauge];
+        if (customConfig.enabled) {
+            alloc.amounts[1] = amount.mulDiv(customConfig.lockerWeight, WEIGHT_SCALE);
             alloc.amounts[0] = amount - alloc.amounts[1];
             return alloc;
         }
@@ -209,8 +209,8 @@ contract OnlyBoostAllocator is Allocator {
         }
 
         // 6b. Apply manual override if enabled: target the configured locker share post-withdrawal.
-        ManualWeights memory manualConfig = manualWeights[gauge];
-        if (manualConfig.enabled) {
+        CustomWeights memory customConfig = customWeights[gauge];
+        if (customConfig.enabled) {
             // 6b.i. If the withdrawal amount empties both targets, return full balances.
             if (totalBalance <= amount) {
                 alloc.amounts[0] = balanceOfSidecar;
@@ -220,7 +220,7 @@ contract OnlyBoostAllocator is Allocator {
 
             // 6b.ii. Compute post-withdrawal targets under the manual locker share.
             uint256 finalTotal = totalBalance - amount;
-            uint256 desiredLocker = finalTotal.mulDiv(manualConfig.lockerWeight, WEIGHT_SCALE);
+            uint256 desiredLocker = finalTotal.mulDiv(customConfig.lockerWeight, WEIGHT_SCALE);
             uint256 desiredSidecar = finalTotal - desiredLocker;
 
             // 6b.iii. Determine how much each target can shed while respecting the target share.
@@ -283,9 +283,9 @@ contract OnlyBoostAllocator is Allocator {
             alloc.amounts[1] = totalBalance;
         } else {
             // 2a. If manual override is set, rebalance to the configured locker share.
-            ManualWeights memory manualConfig = manualWeights[gauge];
-            if (manualConfig.enabled) {
-                alloc.amounts[1] = totalBalance.mulDiv(manualConfig.lockerWeight, WEIGHT_SCALE);
+            CustomWeights memory customConfig = customWeights[gauge];
+            if (customConfig.enabled) {
+                alloc.amounts[1] = totalBalance.mulDiv(customConfig.lockerWeight, WEIGHT_SCALE);
                 alloc.amounts[0] = totalBalance - alloc.amounts[1];
                 return alloc;
             }
@@ -364,8 +364,8 @@ contract OnlyBoostAllocator is Allocator {
         require(lockerWeight <= WEIGHT_SCALE, InvalidGaugeWeights());
 
         // 3. Persist configuration and emit the update event.
-        manualWeights[gauge] = ManualWeights({lockerWeight: uint128(lockerWeight), enabled: true});
+        customWeights[gauge] = CustomWeights({lockerWeight: uint128(lockerWeight), enabled: true});
 
-        emit ManualWeightsSet(gauge, lockerWeight);
+        emit CustomWeightsSet(gauge, lockerWeight);
     }
 }
