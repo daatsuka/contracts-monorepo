@@ -2,10 +2,12 @@
 pragma solidity 0.8.28;
 
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
+
 import {Allocator} from "src/Allocator.sol";
-import {IProtocolController} from "src/interfaces/IProtocolController.sol";
-import {IBalanceProvider} from "src/interfaces/IBalanceProvider.sol";
+
 import {ISidecar} from "src/interfaces/ISidecar.sol";
+import {IBalanceProvider} from "src/interfaces/IBalanceProvider.sol";
+import {IProtocolController} from "src/interfaces/IProtocolController.sol";
 import {IConvexSidecarFactory} from "src/interfaces/IConvexSidecarFactory.sol";
 
 /// @title OnlyBoostAllocator.
