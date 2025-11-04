@@ -2,12 +2,14 @@
 pragma solidity 0.8.28;
 
 import {IERC20, IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
-import {IERC4626} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
 import {ISignatureTransfer} from "@shared/test/permit2/Permit2TestLibrary.sol";
-import {BaseRouterTest, RouterModules} from "test/integration/router/BaseRouterTest.sol";
+import {BaseRouterTest, RouterModules} from "test/router/integrations/BaseRouterTest.sol";
+import {IERC4626} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
+import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
+import {IRewardVault} from "@strategies/src/interfaces/IRewardVault.sol";
 import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";
 
-contract RouterModuleMigrationStakeDAOV1Fork is BaseRouterTest {
+contract RouterModuleMigrationCurveFork is BaseRouterTest {
     function setUp() public override {
         vm.createSelectFork("mainnet", 23_684_453);
         super.setUp();
@@ -16,29 +18,28 @@ contract RouterModuleMigrationStakeDAOV1Fork is BaseRouterTest {
     function test_fork_migratesUsingPermit2() external {
         // generate from scratch a new account for the migration
         (address account, uint256 accountPrivateKey,,) = _createWallet("account");
-        vm.label({account: account, newLabel: "account"});
 
-        // save both vaults
-        ISDVaultV1 from = ISDVaultV1(0x08d0Ce415bE57805209B41d438984ea0814910a8);
-        vm.label({account: address(from), newLabel: "StakeDAOVaultV1"});
-        address to = 0xC5F79C63715cc7F3d65818b6b7B585Eb5b00AA74;
-        vm.label({account: to, newLabel: "StakeDAOVaultV2"});
+        // store the liquidity gauge
+        ILiquidityGauge gauge = ILiquidityGauge(0x4e6bB6B7447B7B2Aa268C16AB87F4Bb48BF57939);
+        vm.label({account: address(gauge), newLabel: "CurveGauge"});
+        IRewardVault rewardVault = IRewardVault(0xF980f195A93577DcCe48e91e98124D3B71C4a066);
+        vm.label({account: address(rewardVault), newLabel: "RewardVault"});
 
-        // store the asset used by the vault
-        address asset = from.token();
-        vm.label({account: asset, newLabel: "asset"});
-
-        uint256 balance = 1_000 * IERC20Metadata(asset).decimals();
-        deal(asset, account, balance);
+        // get some gauge tokens for the account to migrate
+        uint256 amount = 1_000 * IERC20Metadata(gauge.lp_token()).decimals();
+        address asset = gauge.lp_token();
+        deal(asset, account, amount);
         vm.startPrank(account);
-        IERC20(asset).approve(address(from), balance);
-        from.deposit(account, balance, false);
+        IERC20(asset).approve(address(gauge), amount);
+        gauge.deposit(amount);
         vm.stopPrank();
+        assertEq(gauge.balanceOf(account), amount);
 
-        // get the balance of the gauge token
-        IERC20 gauge = IERC20(from.liquidityGauge());
+        // store the asset used by the liquidity gauge
+        vm.label({account: asset, newLabel: "asset"});
         assertNotEq(gauge.balanceOf(account), 0);
-        uint256 amount = gauge.balanceOf(account);
+
+        // ------------------------------------------------------------
 
         // set the infinite allowance for permit2
         _utils_setInitialPermit2Allowance(address(gauge), account);
@@ -59,8 +60,10 @@ contract RouterModuleMigrationStakeDAOV1Fork is BaseRouterTest {
             )
         );
         bytes memory dataMigrationModule = _craftModuleCall(
-            RouterIdentifierMapping.MIGRATION_STAKEDAOV1,
-            abi.encodeWithSelector(RouterModules.MigrationStakeDAOV1.migrate.selector, address(from), to, amount)
+            RouterIdentifierMapping.MIGRATION_CURVE,
+            abi.encodeWithSelector(
+                RouterModules.MigrationCurve.migrate.selector, address(gauge), address(rewardVault), amount
+            )
         );
         bytes[] memory calls = _craftRouterCall(dataERC20ManagerModule, dataMigrationModule);
 
@@ -70,13 +73,7 @@ contract RouterModuleMigrationStakeDAOV1Fork is BaseRouterTest {
         vm.prank(account);
         router.execute(calls);
 
-        assertEq(gauge.balanceOf(account), 0);
-        assertEq(gauge.balanceOf(router.getModule(RouterIdentifierMapping.MIGRATION_STAKEDAOV1)), 0);
+        assertEq(IERC20(asset).balanceOf(account), 0);
+        assertEq(IERC20(asset).balanceOf(router.getModule(RouterIdentifierMapping.MIGRATION_CURVE)), 0);
     }
-}
-
-interface ISDVaultV1 {
-    function token() external view returns (address);
-    function liquidityGauge() external view returns (address);
-    function deposit(address account, uint256 asset, bool claimRewards) external;
 }

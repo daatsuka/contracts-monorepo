@@ -3,8 +3,8 @@ pragma solidity 0.8.28;
 
 import {Address} from "@openzeppelin/contracts/utils/Address.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
-import {IRouter} from "src/interfaces/IRouter.sol";
-import {IRouterModule} from "src/interfaces/IRouterModule.sol";
+import {IRouter} from "src/router/interfaces/IRouter.sol";
+import {IRouterModule} from "src/router/interfaces/IRouterModule.sol";
 
 /// @title Router.
 /// @author Stake DAO

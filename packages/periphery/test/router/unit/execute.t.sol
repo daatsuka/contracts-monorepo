@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {Errors} from "@openzeppelin/contracts/utils/Address.sol";
 import {Router} from "src/router/Router.sol";
-import {RouterBaseTest, ModuleMock} from "test/unit/router/RouterBaseTest.t.sol";
+import {RouterBaseTest, ModuleMock} from "test/router/unit/RouterBaseTest.t.sol";
 
 contract Router__execute is RouterBaseTest {
     function test_RevertsIfOneOfTheModulesIsNotSet(uint8 correctIdentifier, uint8 incorrectIdentifier) external {

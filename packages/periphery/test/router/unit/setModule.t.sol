@@ -2,9 +2,9 @@
 pragma solidity 0.8.28;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
-import {IRouterModule} from "src/interfaces/IRouterModule.sol";
+import {IRouterModule} from "src/router/interfaces/IRouterModule.sol";
 import {Router} from "src/router/Router.sol";
-import {RouterBaseTest} from "test/unit/router/RouterBaseTest.t.sol";
+import {RouterBaseTest} from "test/router/unit/RouterBaseTest.t.sol";
 
 contract Router__setModule is RouterBaseTest {
     function setModule(uint8 identifier, address _module) internal virtual {

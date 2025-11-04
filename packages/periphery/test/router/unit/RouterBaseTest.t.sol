@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
-import {IRouterModule} from "src/interfaces/IRouterModule.sol";
+import {IRouterModule} from "src/router/interfaces/IRouterModule.sol";
 import {Router} from "src/router/Router.sol";
 
 contract RouterBaseTest is Test {

@@ -11,7 +11,7 @@ import {RewardVaultHarness} from "@strategies/test/RewardVaultBaseTest.sol";
 import {ISignatureTransfer} from "@shared/test/permit2/Permit2TestLibrary.sol";
 import {RouterModuleMigrationYearn} from "src/router/modules/RouterModuleMigrationYearn.sol";
 import {ERC20Mock} from "test/mocks/ERC20Mock.sol";
-import {RouterModulesTest} from "test/unit/router/RouterModules/RouterModulesTest.t.sol";
+import {RouterModulesTest} from "test/router/unit/RouterModules/RouterModulesTest.t.sol";
 import {RouterModuleERC20Manager} from "src/router/modules/RouterModuleERC20Manager.sol";
 import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";
 

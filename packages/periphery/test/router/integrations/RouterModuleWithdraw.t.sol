@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
-import {IERC20, IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
+import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {ISignatureTransfer} from "@shared/test/permit2/Permit2TestLibrary.sol";
-import {BaseRouterTest, RouterModules} from "test/integration/router/BaseRouterTest.sol";
+import {BaseRouterTest, RouterModules} from "test/router/integrations/BaseRouterTest.sol";
 import {IERC4626} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
 import {IRewardVault} from "@strategies/src/interfaces/IRewardVault.sol";
 import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";

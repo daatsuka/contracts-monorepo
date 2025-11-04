@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
-import {BaseRouterTest} from "test/integration/router/BaseRouterTest.sol";
+import {BaseRouterTest} from "test/router/integrations/BaseRouterTest.sol";
 import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";
 import {CurveProtocol, CurveStrategy} from "@address-book/src/CurveEthereum.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";

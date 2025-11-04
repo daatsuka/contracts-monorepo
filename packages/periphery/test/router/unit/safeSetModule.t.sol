@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Router} from "src/router/Router.sol";
-import {Router__setModule} from "test/unit/router/setModule.t.sol";
+import {Router__setModule} from "test/router/unit/setModule.t.sol";
 
 contract Router__safeSetModule is Router__setModule {
     function setModule(uint8 identifier, address _module) internal override {

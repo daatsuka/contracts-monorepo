@@ -8,7 +8,7 @@ import {CurveLocker} from "@address-book/src/CurveEthereum.sol";
 import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";
 import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
 import {IFeeDistributor} from "@interfaces/curve/IFeeDistributor.sol";
-import {BaseRouterTest, RouterModules} from "test/integration/router/BaseRouterTest.sol";
+import {BaseRouterTest, RouterModules} from "test/router/integrations/BaseRouterTest.sol";
 
 contract RouterModuleSDTokenTestFork is BaseRouterTest {
     function setUp() public override {

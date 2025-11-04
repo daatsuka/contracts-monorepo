@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
-import {RouterBaseTest} from "test/unit/router/RouterBaseTest.t.sol";
+import {RouterBaseTest} from "test/router/unit/RouterBaseTest.t.sol";
 
 contract Router__getModule is RouterBaseTest {
     function test_ReturnsTheModuleAtTheGivenIdentifier(uint8 identifier, address _module) external {
