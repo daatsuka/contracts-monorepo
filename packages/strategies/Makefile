@@ -36,4 +36,4 @@ simulate:
 	@forge script script/curve/DeployOnlyBoostAllocator.s.sol:DeployOnlyBoostAllocator --rpc-url mainnet -vvvv
 
 deploy:
-	@forge script script/curve/DeployOnlyBoostAllocator.s.sol:DeployOnlyBoostAllocator --rpc-url mainnet --broadcast --verify --account deployer
+	@forge script script/curve/DeployOnlyBoostAllocator.s.sol:DeployOnlyBoostAllocator --rpc-url mainnet --broadcast --verify --account deployer --resume
