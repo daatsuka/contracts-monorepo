@@ -63,7 +63,7 @@ library CurveStrategy {
 
     address internal constant REGISTRAR= 0x1c3A4d06532D9D1C631F99eC50dD72dA43a5c6De;
     address internal constant FACTORY = 0xEf9bef9AB7b578eb0654F0cD2C75519c9A3f7FE1;
-    address internal constant ALLOCATOR = 0xf59f24907d03C9288d884dC2100B739E49e3F507;
+    address internal constant ALLOCATOR = 0xBCB9cC044c28300374B5B7dD45dbD1990B4fAE9C;
 
     address internal constant REWARD_ROUTER = 0x9A207a85E372fCDAC3014F945a65868f2a05Ba12;
     address internal constant REWARD_RECEIVER_MIGRATION_MODULE = 0x2C043dD5aDEE81c93A5B5C2CCda00DE9c4Cbfd46;
