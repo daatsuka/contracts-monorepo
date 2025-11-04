@@ -1,38 +1,9 @@
 [profile.default]
-src = "src"
-out = "out"
-libs = ["node_modules", "lib"]
-solc = "0.8.28"
-evm_version = "cancun"
+extends = "../../foundry-base-config.toml"
 allow_paths = [
     "node_modules/@openzeppelin/contracts-v4",
     "node_modules/@openzeppelin/contracts-upgradeable-v4",
 ]
 
-verbosity = 3
-optimizer = true
-optimizer_runs = 200
-
-[lint]
-lint_on_build = false
-
-[etherscan]
-bnb = { key = "${ETHERSCAN_KEY}", chain = 56 }
-frax = { key = "${ETHERSCAN_KEY}", chain = 252 }
-base = { key = "${ETHERSCAN_KEY}", chain = 8453 }
-mainnet = { key = "${ETHERSCAN_KEY}", chain = 1 }
-arbitrum = { key = "${ETHERSCAN_KEY}", chain = 42161 }
-optimism = { key = "${ETHERSCAN_KEY}", chain = 10 }
-zksync = { key = "${ETHERSCAN_KEY}", chain = 324 }
-polygon = { key = "${ETHERSCAN_KEY}", chain = 137 }
-polygonzkevm = { key = "${ETHERSCAN_KEY}", chain = 1101 }
-
-
-[rpc_endpoints]
-base = "https://api-rpc.stakedao.org/base/evm/8453"
-mainnet = "https://api-rpc.stakedao.org/main/evm/1"
-arbitrum = "https://api-rpc.stakedao.org/arbitrum/evm/42161"
-optimism = "https://api-rpc.stakedao.org/optimism/evm/10"
-zksync = "https://zksync.gateway.tenderly.co"
-polygon = "https://polygon.gateway.tenderly.co"
-linea = "https://linea.gateway.tenderly.co"
+[profile.ci]
+extends = "../../foundry-base-config.toml"
