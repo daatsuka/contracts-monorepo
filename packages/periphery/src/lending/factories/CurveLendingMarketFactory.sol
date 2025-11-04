@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: BUSL-1.1
+pragma solidity 0.8.28;
+
+import {Ownable2Step, Ownable} from "@openzeppelin/contracts/access/Ownable2Step.sol";
+import {IRewardVault} from "@strategies/src/interfaces/IRewardVault.sol";
+import {IProtocolController} from "@strategies/src/interfaces/IProtocolController.sol";
+import {CurveStableswapOracle} from "src/lending/oracles/CurveStableswapOracle.sol";
+import {CurveCryptoswapOracle} from "src/lending/oracles/CurveCryptoswapOracle.sol";
+import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
+import {IOracle} from "src/lending/interfaces/IOracle.sol";
+import {ILendingFactory} from "src/lending/interfaces/ILendingFactory.sol";
+
+/// @title Curve Lending Market Factory
+/// @notice Creates a lending market for Curve-associated Stake DAO reward vaults on the given lending protocol
+/// @author Stake DAO
+/// @custom:contact contact@stakedao.org
+contract CurveLendingMarketFactory is Ownable2Step {
+    /// @dev The address of the Stake DAO Staking v2 protocol controller
+    ///      Used to check if the reward vault is genuine
+    IProtocolController private immutable PROTOCOL_CONTROLLER;
+
+    ///////////////////////////////////////////////////////////////
+    // --- EVENTS & ERRORS
+    ///////////////////////////////////////////////////////////////
+
+    event CollateralDeployed(address collateral);
+    event OracleDeployed(OracleType indexed oracleType, address indexed oracle, OracleParams oracleParams);
+
+    /// @dev Thrown when the given address is zero.
+    error AddressZero();
+
+    /// @dev Thrown when the reward vault is not registered in the protocol controller.
+    error InvalidRewardVault();
+
+    /// @dev Thrown when the reward vault is not a Curve reward vault.
+    error InvalidProtocolId();
+
+    /// @dev Thrown when the oracle type is invalid.
+    error InvalidOracleType();
+
+    /// @dev Thrown when the delegate call fails.
+    error MarketCreationFailed();
+
+    /// @dev Thrown when the collateral and the lending factory are not compatible.
+    error InvalidLendingProtocol();
+
+    /// @dev Thrown when the transfer of ownership fails.
+    error FailedToTransferOwnership();
+
+    enum OracleType {
+        UNKNOWN, // safeguard against using the default value
+        STABLESWAP,
+        CRYPTOSWAP
+    }
+
+    /// @dev The parameters for creating a Curve oracle (both stableswap and cryptoswap).
+    struct OracleParams {
+        address loanAsset;
+        address loanAssetFeed;
+        uint256 loanAssetFeedHeartbeat;
+        address[] priceFeeds; // For stableswap: pool asset feeds. For cryptoswap: token0→USD feeds
+        uint256[] priceFeedsHeartbeats;
+    }
+
+    /// @dev The parameters needed for the market creation
+    ///      Both the IRM and the LLTV must be valid values pre-approved by the lending protocol.
+    struct MarketParams {
+        /// The Interest Rate Model that must be enabled for the market
+        address irm;
+        /// The pre-approved Liquidation Loan-To-Value
+        uint256 lltv;
+        /// The initial amount of collateral to supply to the market
+        uint256 initialSupply;
+    }
+
+    constructor(address _protocolController) Ownable(msg.sender) {
+        require(_protocolController != address(0), AddressZero());
+        PROTOCOL_CONTROLLER = IProtocolController(_protocolController);
+    }
+
+    ///////////////////////////////////////////////////////////////
+    // --- MARKET CREATION
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Creates a Stake DAO market on Curve with the specified oracle type
+    /// @dev The lending factory must be trusted!
+    ///      The ownership of this contract is propagated to the lending factory
+    /// @param collateral The collateral to use for the market
+    /// @param curvePool The Curve pool to use for the market
+    /// @param oracleType The type of oracle to deploy (STABLESWAP =1 or CRYPTOSWAP =2)
+    /// @param oracleParams The parameters for the oracle (structure works for both types)
+    /// @param marketParams The parameters for the market
+    /// @param lendingFactory The factory to use for the market
+    function deploy(
+        IStrategyWrapper collateral,
+        address curvePool,
+        OracleType oracleType,
+        OracleParams calldata oracleParams,
+        MarketParams calldata marketParams,
+        ILendingFactory lendingFactory
+    ) external onlyOwner returns (IStrategyWrapper, IOracle, bytes memory data) {
+        // 1. Check if the deployment is valid
+        IRewardVault rewardVault = collateral.REWARD_VAULT();
+        require(collateral.LENDING_PROTOCOL() == lendingFactory.protocol(), InvalidLendingProtocol());
+        require(PROTOCOL_CONTROLLER.vault(rewardVault.gauge()) == address(rewardVault), InvalidRewardVault());
+        require(rewardVault.PROTOCOL_ID() == bytes4(keccak256("CURVE")), InvalidProtocolId());
+        require(oracleType != OracleType.UNKNOWN, InvalidOracleType());
+
+        // 2. Deploy the oracle
+        uint256 protocolScalingExponent = lendingFactory.protocolScalingExponent();
+        IOracle oracle = _deployOracle(curvePool, oracleType, oracleParams, protocolScalingExponent);
+
+        // 3. Create the lending market
+        data = _createLendingMarket(collateral, oracle, oracleParams.loanAsset, lendingFactory, marketParams);
+
+        // 4. Transfer ownership of the collateral from this contract to the owner of this contract
+        (bool success,) = address(collateral).call(abi.encodeWithSignature("transferOwnership(address)", owner()));
+        require(success, FailedToTransferOwnership());
+
+        return (collateral, oracle, data);
+    }
+
+    ///////////////////////////////////////////////////////////////
+    // --- INTERNAL FUNCTIONS
+    ///////////////////////////////////////////////////////////////
+
+    function _deployOracle(
+        address curvePool,
+        OracleType oracleType,
+        OracleParams calldata oracleParams,
+        uint256 protocolScalingExponent
+    ) internal returns (IOracle oracle) {
+        if (oracleType == OracleType.CRYPTOSWAP) {
+            oracle = new CurveCryptoswapOracle(
+                curvePool,
+                oracleParams.loanAsset,
+                oracleParams.loanAssetFeed,
+                oracleParams.loanAssetFeedHeartbeat,
+                oracleParams.priceFeeds,
+                oracleParams.priceFeedsHeartbeats,
+                protocolScalingExponent
+            );
+        } else if (oracleType == OracleType.STABLESWAP) {
+            oracle = new CurveStableswapOracle(
+                curvePool,
+                oracleParams.loanAsset,
+                oracleParams.loanAssetFeed,
+                oracleParams.loanAssetFeedHeartbeat,
+                oracleParams.priceFeeds,
+                oracleParams.priceFeedsHeartbeats,
+                protocolScalingExponent
+            );
+        } else {
+            revert InvalidOracleType();
+        }
+
+        emit OracleDeployed(oracleType, address(oracle), oracleParams);
+        return oracle;
+    }
+
+    function _createLendingMarket(
+        IStrategyWrapper collateral,
+        IOracle oracle,
+        address loanAsset,
+        ILendingFactory lendingFactory,
+        MarketParams calldata marketParams
+    ) internal returns (bytes memory) {
+        (bool success, bytes memory data) = address(lendingFactory)
+            .delegatecall(
+                abi.encodeWithSelector(
+                    lendingFactory.create.selector,
+                    address(collateral),
+                    loanAsset,
+                    address(oracle),
+                    marketParams.irm,
+                    marketParams.lltv,
+                    marketParams.initialSupply
+                )
+            );
+        require(success, MarketCreationFailed());
+
+        return data;
+    }
+}

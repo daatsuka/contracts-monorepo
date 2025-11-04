@@ -5,3 +5,4 @@ forge-std=node_modules/forge-std/
 @address-book=node_modules/@stake-dao/address-book/
 @strategies=node_modules/@stake-dao/strategies/
 @lockers=node_modules/@stake-dao/lockers/
+@safe=node_modules/@stake-dao/strategies/node_modules/@safe-global/safe-smart-account
