@@ -303,13 +303,13 @@ contract OnlyBoostAllocator is Allocator {
             alloc.amounts[1] = totalBalance;
         } else {
             // 2a. If manual override is set, rebalance to the configured locker share.
-        ManualWeights memory manualConfig = manualWeights[gauge];
-        if (manualConfig.enabled) {
-            if (manualConfig.lockerWeight > WEIGHT_SCALE) revert InvalidGaugeWeights();
-            alloc.amounts[1] = totalBalance.mulDiv(manualConfig.lockerWeight, WEIGHT_SCALE);
-            alloc.amounts[0] = totalBalance - alloc.amounts[1];
-            return alloc;
-        }
+            ManualWeights memory manualConfig = manualWeights[gauge];
+            if (manualConfig.enabled) {
+                if (manualConfig.lockerWeight > WEIGHT_SCALE) revert InvalidGaugeWeights();
+                alloc.amounts[1] = totalBalance.mulDiv(manualConfig.lockerWeight, WEIGHT_SCALE);
+                alloc.amounts[0] = totalBalance - alloc.amounts[1];
+                return alloc;
+            }
 
             // 3. For rebalancing, we still want to match the optimal balance based on Convex holdings
             // This ensures we maintain the boost-maximizing ratio
@@ -379,13 +379,16 @@ contract OnlyBoostAllocator is Allocator {
     function _setGaugeWeights(address gauge, uint256 lockerWeight) private {
         // 1. Ensure the gauge has a sidecar, meaning manual splits are applicable.
         address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
-        if (sidecar == address(0) || !PROTOCOL_CONTROLLER.isValidAllocationTarget(gauge, sidecar)) {
-            revert InvalidGauge();
-        }
-        // 2. Guard against invalid weights (greater than 100%).
-        if (lockerWeight > WEIGHT_SCALE) revert InvalidGaugeWeights();
-        // 3. Persist configuration and emit the update event.
+
+        // 2. Ensure the gauge has a sidecar, meaning manual splits are applicable.
+        require(sidecar != address(0), InvalidGauge());
+
+        // 3. Guard against invalid weights (greater than 100%).
+        require(lockerWeight <= WEIGHT_SCALE, InvalidGaugeWeights());
+
+        // 4. Persist configuration and emit the update event.
         manualWeights[gauge] = ManualWeights({lockerWeight: uint128(lockerWeight), enabled: true});
+
         emit ManualWeightsSet(gauge, lockerWeight);
     }
 }
