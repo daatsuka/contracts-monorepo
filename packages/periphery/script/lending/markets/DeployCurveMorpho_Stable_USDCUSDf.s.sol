@@ -23,7 +23,7 @@ contract DeployCurveMorpho_Stable_USDCUSDfScript is CurveMorphoMarketDeployer {
         inputs.rewardVault = 0x6af3fE6e1E3cFBbE9B9C2Fc8A73f8D38b3CEB472;
         inputs.curvePool = 0x72310DAAed61321b02B08A547150c07522c6a976; // USDC/USDT
         inputs.irm = Common.MORPHO_ADAPTIVE_CURVE_IRM;
-        inputs.loanAsset = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48; // USDC
+        inputs.quoteAsset = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48; // USDC
 
         return _run(inputs);
     }

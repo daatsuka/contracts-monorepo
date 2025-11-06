@@ -25,11 +25,11 @@ abstract contract CurveMorphoMarketDeployer is Script {
         address curvePool;
         address irm;
         uint256 lltv;
-        address loanAsset;
-        address loanAssetFeed;
-        uint256 loanAssetFeedHeartbeat;
-        address[] priceFeeds;
-        uint256[] priceFeedsHeartbeats;
+        address quoteAsset;
+        address quoteAssetFeed;
+        uint256 quoteAssetFeedHeartbeat;
+        address[] token0ToUsdFeeds;
+        uint256[] token0ToUsdHeartbeats;
         address lendingFactory;
         uint256 initialSupply;
         CurveLendingMarketFactory.OracleType oracleType;
@@ -47,11 +47,11 @@ abstract contract CurveMorphoMarketDeployer is Script {
             CurveLendingMarketFactory.MarketParams(inputs.irm, inputs.lltv, inputs.initialSupply);
 
         CurveLendingMarketFactory.OracleParams memory oracleParams = CurveLendingMarketFactory.OracleParams({
-            loanAsset: inputs.loanAsset,
-            loanAssetFeed: inputs.loanAssetFeed,
-            loanAssetFeedHeartbeat: inputs.loanAssetFeedHeartbeat,
-            priceFeeds: inputs.priceFeeds,
-            priceFeedsHeartbeats: inputs.priceFeedsHeartbeats
+            quoteAsset: inputs.quoteAsset,
+            quoteAssetFeed: inputs.quoteAssetFeed,
+            quoteAssetFeedHeartbeat: inputs.quoteAssetFeedHeartbeat,
+            token0ToUsdFeeds: inputs.token0ToUsdFeeds,
+            token0ToUsdHeartbeats: inputs.token0ToUsdHeartbeats
         });
 
         // 3. Validate with the deployer the parameters before deploying
@@ -69,18 +69,11 @@ abstract contract CurveMorphoMarketDeployer is Script {
 
         // 5. Deploy and configure the market
         (, IOracle oracle, bytes memory data) = CurveLendingMarketFactory(inputs.factory)
-            .deploy(
-                collateral,
-                inputs.curvePool,
-                inputs.oracleType,
-                oracleParams,
-                marketParams,
-                ILendingFactory(inputs.lendingFactory)
-            );
+            .deploy(collateral, inputs.oracleType, oracleParams, marketParams, ILendingFactory(inputs.lendingFactory));
         vm.stopBroadcast();
 
         // 6. Confirm the deployed market
-        _confirmationPrompt(inputs.loanAsset, inputs.curvePool, oracle, collateral, data);
+        _confirmationPrompt(inputs.quoteAsset, oracle, collateral, data);
 
         return data;
     }
@@ -88,23 +81,24 @@ abstract contract CurveMorphoMarketDeployer is Script {
     function _preValidateInput(Inputs memory inputs) internal view {
         require(inputs.factory != address(0), "Invalid CurveLendingMarketFactory");
         require(inputs.rewardVault != address(0), "Invalid RewardVault");
-        require(inputs.curvePool != address(0), "Invalid Curve Pool");
-        require(inputs.loanAsset != address(0), "Invalid Loan Asset");
-        if (inputs.loanAssetFeed == address(0)) {
-            bytes32 _loanAssetSymbol = keccak256(bytes(IERC20Metadata(inputs.loanAsset).symbol().surround()));
+        require(inputs.curvePool == IRewardVault(inputs.rewardVault).asset(), "Invalid Curve Pool");
+        require(inputs.quoteAsset != address(0), "Invalid Loan Asset");
+        if (inputs.quoteAssetFeed == address(0)) {
+            bytes32 _loanAssetSymbol = keccak256(bytes(IERC20Metadata(inputs.quoteAsset).symbol().surround()));
             bytes32 _coins0Symbol =
                 keccak256(bytes(IERC20Metadata(ICurvePool(inputs.curvePool).coins(0)).symbol().surround()));
             require(_loanAssetSymbol == _coins0Symbol, "Missing loan asset feed to convert coins0 to loan asset");
         } else {
-            require(inputs.loanAssetFeed != address(0), "Invalid Loan Asset Feed");
-            require(inputs.loanAssetFeedHeartbeat > 0, "Invalid Loan Asset Heartbeat");
+            require(inputs.quoteAssetFeed != address(0), "Invalid Loan Asset Feed");
+            require(inputs.quoteAssetFeedHeartbeat > 0, "Invalid Loan Asset Heartbeat");
         }
         require(
-            inputs.priceFeeds.length == inputs.priceFeedsHeartbeats.length, "Invalid Chainlink Feeds/Heartbeats length"
+            inputs.token0ToUsdFeeds.length == inputs.token0ToUsdHeartbeats.length,
+            "Invalid Chainlink Feeds/Heartbeats length"
         );
-        for (uint256 i; i < inputs.priceFeeds.length; i++) {
-            require(inputs.priceFeeds[i] != address(0), "Invalid Price Feed");
-            require(inputs.priceFeedsHeartbeats[i] != 0, "Invalid Price Feed Heartbeat");
+        for (uint256 i; i < inputs.token0ToUsdFeeds.length; i++) {
+            require(inputs.token0ToUsdFeeds[i] != address(0), "Invalid Price Feed");
+            require(inputs.token0ToUsdHeartbeats[i] != 0, "Invalid Price Feed Heartbeat");
         }
         require(inputs.lendingFactory != address(0), "Invalid LendingFactory");
         require(block.chainid == 1, "Only mainnet is supported for the moment");
@@ -143,8 +137,8 @@ abstract contract CurveMorphoMarketDeployer is Script {
         );
         prompt = prompt.append(
             "- Loan Asset: ",
-            vm.toString(oracleParams.loanAsset),
-            IERC20Metadata(oracleParams.loanAsset).symbol().surround(),
+            vm.toString(oracleParams.quoteAsset),
+            IERC20Metadata(oracleParams.quoteAsset).symbol().surround(),
             "\n"
         );
         prompt = prompt.append(
@@ -155,12 +149,12 @@ abstract contract CurveMorphoMarketDeployer is Script {
         prompt = prompt.append("- IRM: ", vm.toString(marketParams.irm), "\n");
         prompt = prompt.append("- LLTV: ", vm.toString(marketParams.lltv / 1e15), "/1000" "\n");
         prompt = prompt.append("\n\n");
-        if (oracleParams.priceFeeds.length > 0) {
+        if (oracleParams.token0ToUsdFeeds.length > 0) {
             prompt = prompt.append("Feeds that is responsible for converting token0 to USD:\n");
-            for (uint256 i; i < oracleParams.priceFeeds.length; i++) {
+            for (uint256 i; i < oracleParams.token0ToUsdFeeds.length; i++) {
                 // Feeds convert token0 to USD step by step
                 prompt = prompt.append(
-                    "- Hop ", vm.toString(i), ": ", IChainlinkFeed(oracleParams.priceFeeds[i]).description(), "\n"
+                    "- Hop ", vm.toString(i), ": ", IChainlinkFeed(oracleParams.token0ToUsdFeeds[i]).description(), "\n"
                 );
             }
             prompt = prompt.append("\n\n");
@@ -181,18 +175,14 @@ abstract contract CurveMorphoMarketDeployer is Script {
         }
     }
 
-    function _confirmationPrompt(
-        address loanAsset,
-        address curvePool,
-        IOracle oracle,
-        IStrategyWrapper wrapper,
-        bytes memory data
-    ) internal {
+    function _confirmationPrompt(address quoteAsset, IOracle oracle, IStrategyWrapper wrapper, bytes memory data)
+        internal
+    {
         uint256 price = oracle.price();
 
         string memory prompt = "\n\n\n--------------------------------\n";
         prompt = prompt.append("The LP token is priced ");
-        prompt = prompt.append(vm.toString(price), " (", IERC20Metadata(loanAsset).symbol(), " decimals)");
+        prompt = prompt.append(vm.toString(price), " (", IERC20Metadata(quoteAsset).symbol(), " decimals)");
 
         prompt = prompt.append("\n\n");
         prompt = prompt.append("Does it make sense to you? (y/n)");
@@ -216,12 +206,12 @@ abstract contract CurveMorphoMarketDeployer is Script {
         vm.label(inputs.rewardVault, "RewardVault");
         vm.label(inputs.curvePool, "CurvePool");
         vm.label(inputs.irm, "IRM");
-        vm.label(inputs.loanAsset, "LoanAsset");
-        vm.label(inputs.loanAssetFeed, "LoanAssetFeed");
-        for (uint256 i; i < inputs.priceFeeds.length; i++) {
+        vm.label(inputs.quoteAsset, "LoanAsset");
+        vm.label(inputs.quoteAssetFeed, "LoanAssetFeed");
+        for (uint256 i; i < inputs.token0ToUsdFeeds.length; i++) {
             vm.label(
-                inputs.priceFeeds[i],
-                string("PriceFeed ").append(IChainlinkFeed(inputs.priceFeeds[i]).description().surround())
+                inputs.token0ToUsdFeeds[i],
+                string("PriceFeed ").append(IChainlinkFeed(inputs.token0ToUsdFeeds[i]).description().surround())
             );
         }
     }

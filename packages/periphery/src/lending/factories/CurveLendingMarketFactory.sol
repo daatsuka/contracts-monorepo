@@ -54,11 +54,11 @@ contract CurveLendingMarketFactory is Ownable2Step {
 
     /// @dev The parameters for creating a Curve oracle (both stableswap and cryptoswap).
     struct OracleParams {
-        address loanAsset;
-        address loanAssetFeed;
-        uint256 loanAssetFeedHeartbeat;
-        address[] priceFeeds; // For stableswap: pool asset feeds. For cryptoswap: token0→USD feeds
-        uint256[] priceFeedsHeartbeats;
+        address quoteAsset;
+        address quoteAssetFeed;
+        uint256 quoteAssetFeedHeartbeat;
+        address[] token0ToUsdFeeds;
+        uint256[] token0ToUsdHeartbeats;
     }
 
     /// @dev The parameters needed for the market creation
@@ -131,21 +131,21 @@ contract CurveLendingMarketFactory is Ownable2Step {
         if (oracleType == OracleType.CRYPTOSWAP) {
             oracle = new CurveCryptoswapOracle(
                 curvePool,
-                oracleParams.loanAsset,
-                oracleParams.loanAssetFeed,
-                oracleParams.loanAssetFeedHeartbeat,
-                oracleParams.priceFeeds,
-                oracleParams.priceFeedsHeartbeats,
+                oracleParams.quoteAsset,
+                oracleParams.quoteAssetFeed,
+                oracleParams.quoteAssetFeedHeartbeat,
+                oracleParams.token0ToUsdFeeds,
+                oracleParams.token0ToUsdHeartbeats,
                 protocolScalingExponent
             );
         } else if (oracleType == OracleType.STABLESWAP) {
             oracle = new CurveStableswapOracle(
                 curvePool,
-                oracleParams.loanAsset,
-                oracleParams.loanAssetFeed,
-                oracleParams.loanAssetFeedHeartbeat,
-                oracleParams.priceFeeds,
-                oracleParams.priceFeedsHeartbeats,
+                oracleParams.quoteAsset,
+                oracleParams.quoteAssetFeed,
+                oracleParams.quoteAssetFeedHeartbeat,
+                oracleParams.token0ToUsdFeeds,
+                oracleParams.token0ToUsdHeartbeats,
                 protocolScalingExponent
             );
         } else {
@@ -159,7 +159,7 @@ contract CurveLendingMarketFactory is Ownable2Step {
     function _createLendingMarket(
         IStrategyWrapper collateral,
         IOracle oracle,
-        address loanAsset,
+        address quoteAsset,
         ILendingFactory lendingFactory,
         MarketParams calldata marketParams
     ) internal returns (bytes memory) {
@@ -168,7 +168,7 @@ contract CurveLendingMarketFactory is Ownable2Step {
                 abi.encodeWithSelector(
                     lendingFactory.create.selector,
                     address(collateral),
-                    loanAsset,
+                    quoteAsset,
                     address(oracle),
                     marketParams.irm,
                     marketParams.lltv,

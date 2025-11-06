@@ -77,19 +77,14 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
             initialSupply: 0 // 1 USDC to prevent zero utilization rate decay
         });
         CurveLendingMarketFactory.OracleParams memory oracleParams = CurveLendingMarketFactory.OracleParams({
-            loanAsset: Common.USDC,
-            loanAssetFeed: address(0),
-            loanAssetFeedHeartbeat: 0,
-            priceFeeds: new address[](0),
-            priceFeedsHeartbeats: new uint256[](0)
+            quoteAsset: Common.USDC,
+            quoteAssetFeed: address(0),
+            quoteAssetFeedHeartbeat: 0,
+            token0ToUsdFeeds: new address[](0),
+            token0ToUsdHeartbeats: new uint256[](0)
         });
         (, IOracle _oracle, bytes memory data) = curveLendingMarketFactory.deploy(
-            _wrapper,
-            IRewardVault(rewardVault).asset(),
-            CurveLendingMarketFactory.OracleType.STABLESWAP,
-            oracleParams,
-            marketParams,
-            morphoMarketFactory
+            _wrapper, CurveLendingMarketFactory.OracleType.STABLESWAP, oracleParams, marketParams, morphoMarketFactory
         );
 
         wrapper = MorphoStrategyWrapper(address(_wrapper));

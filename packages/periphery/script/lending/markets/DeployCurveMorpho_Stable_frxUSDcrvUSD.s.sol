@@ -23,13 +23,13 @@ contract DeployCurveMorpho_Stable_frxUSDcrvUSDScript is CurveMorphoMarketDeploye
         inputs.rewardVault = 0xCA137e3853Eab95541290B372223e7F2ee4c0cFa;
         inputs.curvePool = 0x13e12BB0E6A2f1A3d6901a59a9d585e89A6243e1; // frxUSD/crvUSD
         inputs.irm = Common.MORPHO_ADAPTIVE_CURVE_IRM;
-        inputs.priceFeeds = new address[](1);
-        inputs.priceFeeds[0] = 0x9B4a96210bc8D9D55b1908B465D8B0de68B7fF83; // frxUSD/USD
-        inputs.priceFeedsHeartbeats = new uint256[](1);
-        inputs.priceFeedsHeartbeats[0] = 1 days;
-        inputs.loanAsset = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48; // USDC
-        inputs.loanAssetFeed = 0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6; // USDC/USD
-        inputs.loanAssetFeedHeartbeat = 1 days;
+        inputs.token0ToUsdFeeds = new address[](1);
+        inputs.token0ToUsdFeeds[0] = 0x9B4a96210bc8D9D55b1908B465D8B0de68B7fF83; // frxUSD/USD
+        inputs.token0ToUsdHeartbeats = new uint256[](1);
+        inputs.token0ToUsdHeartbeats[0] = 1 days;
+        inputs.quoteAsset = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48; // USDC
+        inputs.quoteAssetFeed = 0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6; // USDC/USD
+        inputs.quoteAssetFeedHeartbeat = 1 days;
 
         return _run(inputs);
     }

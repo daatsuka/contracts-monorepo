@@ -181,8 +181,8 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
     function _test_market_creation(
         AccountPosition memory position,
         uint256 lltv,
-        address[] memory priceFeeds,
-        uint256[] memory priceFeedsHeartbeats,
+        address[] memory token0ToUsdFeeds,
+        uint256[] memory token0ToUsdHeartbeats,
         RewardVault rewardVault,
         CurveLendingMarketFactory.OracleType oracleType
     ) internal {
@@ -206,11 +206,11 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
 
         // Setup the unified oracle parameters
         CurveLendingMarketFactory.OracleParams memory oracleParams = CurveLendingMarketFactory.OracleParams({
-            loanAsset: Common.USDC,
-            loanAssetFeed: Common.CHAINLINK_USDC_USD_PRICE_FEED,
-            loanAssetFeedHeartbeat: 86_400,
-            priceFeeds: priceFeeds,
-            priceFeedsHeartbeats: priceFeedsHeartbeats
+            quoteAsset: Common.USDC,
+            quoteAssetFeed: Common.CHAINLINK_USDC_USD_PRICE_FEED,
+            quoteAssetFeedHeartbeat: 86_400,
+            token0ToUsdFeeds: token0ToUsdFeeds,
+            token0ToUsdHeartbeats: token0ToUsdHeartbeats
         });
         vm.label(Common.CHAINLINK_USDC_USD_PRICE_FEED, "USDC/USD Chainlink Feed");
 
@@ -243,10 +243,9 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
         // Deploy the market
         bytes memory data;
         {
-            address pool = rewardVault.asset();
             vm.prank(deployer);
             (,, data) = curveLendingMarketFactory.deploy(
-                collateral, pool, oracleType, oracleParams, marketParams, morphoMarketFactory
+                collateral, oracleType, oracleParams, marketParams, morphoMarketFactory
             );
         }
 

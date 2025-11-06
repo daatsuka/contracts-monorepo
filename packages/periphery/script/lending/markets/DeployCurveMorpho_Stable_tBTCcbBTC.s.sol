@@ -23,13 +23,13 @@ contract DeployCurveMorpho_Stable_tBTCcbBTCScript is CurveMorphoMarketDeployer {
         inputs.rewardVault = 0xc480dA14A6a2b928c4c05D26Faa5f6674603Faa1;
         inputs.curvePool = 0xAE6Ee608b297305AbF3EB609B81FEBbb8F6A0bb3; // tBTC/cbBTC
         inputs.irm = Common.MORPHO_ADAPTIVE_CURVE_IRM;
-        inputs.priceFeeds = new address[](1);
-        inputs.priceFeeds[0] = 0x8350b7De6a6a2C1368E7D4Bd968190e13E354297; // tBTC/USD
-        inputs.priceFeedsHeartbeats = new uint256[](1);
-        inputs.priceFeedsHeartbeats[0] = 1 days;
-        inputs.loanAsset = Common.USDC; // USDC
-        inputs.loanAssetFeed = 0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6; // USDC/USD
-        inputs.loanAssetFeedHeartbeat = 1 days;
+        inputs.token0ToUsdFeeds = new address[](1);
+        inputs.token0ToUsdFeeds[0] = 0x8350b7De6a6a2C1368E7D4Bd968190e13E354297; // tBTC/USD
+        inputs.token0ToUsdHeartbeats = new uint256[](1);
+        inputs.token0ToUsdHeartbeats[0] = 1 days;
+        inputs.quoteAsset = Common.USDC; // USDC
+        inputs.quoteAssetFeed = 0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6; // USDC/USD
+        inputs.quoteAssetFeedHeartbeat = 1 days;
 
         return _run(inputs);
     }
