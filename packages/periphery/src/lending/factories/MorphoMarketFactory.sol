@@ -34,10 +34,10 @@ contract MorphoMarketFactory is ILendingFactory {
         address indexed protocol,
         address indexed collateral,
         address indexed loan,
-        address indexed oracle,
+        address oracle,
         uint256 lltv,
         address irm
-    ) anonymous;
+    );
 
     /// @dev Thrown when the given address is zero.
     error AddressZero();
@@ -69,6 +69,10 @@ contract MorphoMarketFactory is ILendingFactory {
     ///////////////////////////////////////////////////////////////
 
     /// @notice Creates a Morpho market for a given collateral, loan, oracle, IRM and LLTV
+    /// @dev The seed is forfeited to the dead address!!! The most important factor is the utilization
+    ///      rate to reach the expected utilization rate. The amount of tokens supplied doesn't matter.
+    ///      Only supply a small amount (equivalent to $1 USD, for example) to prevent the
+    ///      zero utilization rate decay while forfeiting a negligible amount of tokens.
     /// @param collateral The collateral token
     /// @param loan The loan token
     /// @param oracle The oracle to use for the market
@@ -176,7 +180,7 @@ contract MorphoMarketFactory is ILendingFactory {
 
     /// @return version The version of the factory.
     function version() external pure returns (string memory) {
-        return "1.0.0";
+        return "1.2.0";
     }
 
     /// @return _ The identifier of the factory.
