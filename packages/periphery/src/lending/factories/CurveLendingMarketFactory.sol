@@ -45,7 +45,7 @@ contract CurveLendingMarketFactory is Ownable2Step {
     error InvalidLendingProtocol();
 
     /// @dev Thrown when the transfer of ownership fails.
-    error FailedToTransferOwnership();
+    error FailedToReunceOwnership();
 
     enum OracleType {
         UNKNOWN, // safeguard against using the default value
@@ -113,9 +113,9 @@ contract CurveLendingMarketFactory is Ownable2Step {
         // 3. Create the lending market
         data = _createLendingMarket(collateral, oracle, oracleParams.loanAsset, lendingFactory, marketParams);
 
-        // 4. Transfer ownership of the collateral from this contract to the owner of this contract
-        (bool success,) = address(collateral).call(abi.encodeWithSignature("transferOwnership(address)", owner()));
-        require(success, FailedToTransferOwnership());
+        // 4. Renounce ownership of the collateral making it permissionless
+        (bool success,) = address(collateral).call(abi.encodeWithSignature("renounceOwnership()"));
+        require(success, FailedToReunceOwnership());
 
         return (collateral, oracle, data);
     }
