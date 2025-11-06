@@ -68,8 +68,9 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         vm.label(address(morphoMarketFactory), "MorphoMarketFactory");
 
         // 5. Deploy the collateral token and set the owner to the lending market factory (needed to initialize it)
-        IStrategyWrapper _wrapper =
-            new MorphoStrategyWrapper(IRewardVault(rewardVault), address(morpho), address(curveLendingMarketFactory));
+        IStrategyWrapper _wrapper = new MorphoStrategyWrapper(
+            IRewardVault(rewardVault), address(morpho), address(curveLendingMarketFactory), "", ""
+        );
         // 5. Deploy the lending market
         CurveLendingMarketFactory.MarketParams memory marketParams = CurveLendingMarketFactory.MarketParams({
             irm: Common.MORPHO_ADAPTIVE_CURVE_IRM,

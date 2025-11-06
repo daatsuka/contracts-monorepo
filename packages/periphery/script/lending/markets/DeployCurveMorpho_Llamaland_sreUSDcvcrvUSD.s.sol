@@ -59,7 +59,7 @@ contract DeployCurveMorpho_Llamaland_sreUSDcvcrvUSDScript is Script {
         address owner = address(msg.sender);
 
         vm.startBroadcast();
-        collateral = address(new MorphoStrategyWrapper(rewardVault, lendingProtocol, owner));
+        collateral = address(new MorphoStrategyWrapper(rewardVault, lendingProtocol, owner, "", ""));
         vm.stopBroadcast();
     }
 

@@ -64,7 +64,9 @@ abstract contract CurveMorphoMarketDeployer is Script {
         IStrategyWrapper collateral = new MorphoStrategyWrapper(
             IRewardVault(inputs.rewardVault),
             ILendingFactory(inputs.lendingFactory).protocol(),
-            inputs.factory // the factory takes care of changing the owner afterwards
+            inputs.factory, // the factory takes care of changing the owner afterwards
+            "Stake DAO ", // name prefix
+            "stakedao-" // symbol prefix
         );
 
         // 5. Deploy and configure the market

@@ -6,9 +6,20 @@ import {IMorpho, Id} from "@shared/src/interfaces/IMorpho.sol";
 import {IRewardVault} from "@strategies/src/interfaces/IRewardVault.sol";
 
 contract MorphoStrategyWrapper is StrategyWrapper {
-    constructor(IRewardVault rewardVault, address lendingProtocol, address _owner)
-        StrategyWrapper(rewardVault, lendingProtocol, _owner)
-    {}
+    /// @dev The prefix to use for the name and symbol of the wrapper
+    string private NAME_PREFIX;
+    string private SYMBOL_PREFIX;
+
+    constructor(
+        IRewardVault rewardVault,
+        address lendingProtocol,
+        address _owner,
+        string memory namePrefix,
+        string memory symbolPrefix
+    ) StrategyWrapper(rewardVault, lendingProtocol, _owner) {
+        NAME_PREFIX = namePrefix;
+        SYMBOL_PREFIX = symbolPrefix;
+    }
 
     function initialize(bytes32 marketId) public override onlyOwner {
         super.initialize(marketId);
@@ -44,10 +55,10 @@ contract MorphoStrategyWrapper is StrategyWrapper {
     ///////////////////////////////////////////////////////////////
 
     function name() public view override onlyInitialized returns (string memory) {
-        return string.concat("Stake DAO ", IERC20Metadata(REWARD_VAULT.asset()).name());
+        return string.concat(NAME_PREFIX, IERC20Metadata(REWARD_VAULT.asset()).name());
     }
 
     function symbol() public view override onlyInitialized returns (string memory) {
-        return string.concat("stakedao-", IERC20Metadata(REWARD_VAULT.asset()).symbol());
+        return string.concat(SYMBOL_PREFIX, IERC20Metadata(REWARD_VAULT.asset()).symbol());
     }
 }

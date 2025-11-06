@@ -235,7 +235,7 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
 
         // Deploy the collateral token and set the owner to the lending market factory (needed to initialize it)
         IStrategyWrapper collateral = new MorphoStrategyWrapper(
-            IRewardVault(address(rewardVault)), address(MORPHO), address(curveLendingMarketFactory)
+            IRewardVault(address(rewardVault)), address(MORPHO), address(curveLendingMarketFactory), "", ""
         );
 
         uint256 deadPreBalance = IERC20(loanAsset).balanceOf(0x000000000000000000000000000000000000dEaD);
