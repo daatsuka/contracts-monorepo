@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {Ownable2Step, Ownable} from "@openzeppelin/contracts/access/Ownable2Step.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {IRewardVault} from "@strategies/src/interfaces/IRewardVault.sol";
 import {IProtocolController} from "@strategies/src/interfaces/IProtocolController.sol";
 import {CurveStableswapOracle} from "src/lending/oracles/CurveStableswapOracle.sol";
@@ -14,7 +14,7 @@ import {ILendingFactory} from "src/lending/interfaces/ILendingFactory.sol";
 /// @notice Creates a lending market for Curve-associated Stake DAO reward vaults on the given lending protocol
 /// @author Stake DAO
 /// @custom:contact contact@stakedao.org
-contract CurveLendingMarketFactory is Ownable2Step {
+contract CurveLendingMarketFactory is Ownable {
     /// @dev The address of the Stake DAO Staking v2 protocol controller
     ///      Used to check if the reward vault is genuine
     IProtocolController private immutable PROTOCOL_CONTROLLER;
