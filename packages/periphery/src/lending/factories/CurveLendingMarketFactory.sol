@@ -23,7 +23,6 @@ contract CurveLendingMarketFactory is Ownable2Step {
     // --- EVENTS & ERRORS
     ///////////////////////////////////////////////////////////////
 
-    event CollateralDeployed(address collateral);
     event OracleDeployed(OracleType indexed oracleType, address indexed oracle, OracleParams oracleParams);
 
     /// @dev Thrown when the given address is zero.
@@ -86,14 +85,12 @@ contract CurveLendingMarketFactory is Ownable2Step {
     /// @dev The lending factory must be trusted!
     ///      The ownership of this contract is propagated to the lending factory
     /// @param collateral The collateral to use for the market
-    /// @param curvePool The Curve pool to use for the market
     /// @param oracleType The type of oracle to deploy (STABLESWAP =1 or CRYPTOSWAP =2)
     /// @param oracleParams The parameters for the oracle (structure works for both types)
     /// @param marketParams The parameters for the market
     /// @param lendingFactory The factory to use for the market
     function deploy(
         IStrategyWrapper collateral,
-        address curvePool,
         OracleType oracleType,
         OracleParams calldata oracleParams,
         MarketParams calldata marketParams,
@@ -108,10 +105,11 @@ contract CurveLendingMarketFactory is Ownable2Step {
 
         // 2. Deploy the oracle
         uint256 protocolScalingExponent = lendingFactory.protocolScalingExponent();
+        address curvePool = rewardVault.asset();
         IOracle oracle = _deployOracle(curvePool, oracleType, oracleParams, protocolScalingExponent);
 
         // 3. Create the lending market
-        data = _createLendingMarket(collateral, oracle, oracleParams.loanAsset, lendingFactory, marketParams);
+        data = _createLendingMarket(collateral, oracle, oracleParams.quoteAsset, lendingFactory, marketParams);
 
         // 4. Renounce ownership of the collateral making it permissionless
         (bool success,) = address(collateral).call(abi.encodeWithSignature("renounceOwnership()"));
