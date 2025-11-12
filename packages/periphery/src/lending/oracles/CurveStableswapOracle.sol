@@ -138,6 +138,9 @@ contract CurveStableswapOracle is BaseOracle {
     ///////////////////////////////////////////////////////////////
 
     /// @notice Gets the LP token price in coin0 terms using Curve's EMA price oracle
+    /// @dev The formula follows a conservative approach: min over all assets expressed
+    ///      in coin0, including coin0 itself, then multiplied by virtual price.
+    ///      `lpPriceInCoin0 = min(1, price_oracle(i)) × get_virtual_price() / 1e18`
     /// @dev The base asset is the Curve pool address
     /// @return lpPrice The LP token price in coin0 terms (18 decimals)
     function _getLpPriceInCoin0() internal view override returns (uint256) {
