@@ -14,6 +14,7 @@ import {Accountant} from "src/Accountant.sol";
 import {RewardReceiver} from "src/RewardReceiver.sol";
 import {RewardVault, IStrategy} from "src/RewardVault.sol";
 import {ProtocolController} from "src/ProtocolController.sol";
+import {Registrar} from "src/Registrar.sol";
 import {CreateX} from "@shared/src/create/CreateX.sol";
 
 abstract contract BaseDeploy is Script {
@@ -31,6 +32,7 @@ abstract contract BaseDeploy is Script {
     Allocator public allocator;
     Accountant public accountant;
     ProtocolController public protocolController;
+    Registrar public registrar;
 
     address public strategy;
 
@@ -120,6 +122,14 @@ abstract contract BaseDeploy is Script {
             _deployWithCreate3(
                 type(Allocator).name,
                 abi.encodePacked(type(Allocator).creationCode, abi.encode(locker, address(gateway)))
+            )
+        );
+
+        /// 9. Deploy Registrar.
+        registrar = Registrar(
+            _deployWithCreate3(
+                type(Registrar).name,
+                abi.encodePacked(type(Registrar).creationCode, abi.encode(address(protocolController)))
             )
         );
     }

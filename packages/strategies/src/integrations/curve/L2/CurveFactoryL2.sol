@@ -95,23 +95,31 @@ contract CurveFactoryL2 is Factory, Ownable2Step {
         return true;
     }
 
-    function _isValidGauge(address _gauge) internal view virtual override returns (bool isValid) {
+    function _isValidGauge(address _gauge) internal view virtual override returns (bool) {
         require(childLiquidityGaugeFactories.length > 0, ChildLiquidityGaugeFactoriesNotSet());
+
+        bool inFactory = false;
+        bool isKilled = false;
+
         /// Check if the gauge is a valid candidate and available as an inflation receiver.
         /// This call always reverts if the gauge is not valid.
         for (uint256 i = 0; i < childLiquidityGaugeFactories.length; i++) {
             if (childLiquidityGaugeFactories[i].is_valid_gauge(_gauge)) {
-                isValid = true;
+                inFactory = true;
                 break;
             }
         }
 
-        /// Check if the gauge is not killed.
-        if (IL2LiquidityGauge(_gauge).is_killed()) {
-            isValid = false;
-        }
+        /// Check if the gauge is killed.
+        try IL2LiquidityGauge(_gauge).is_killed() returns (bool _isKilled) {
+            isKilled = _isKilled;
+        } catch {}
 
-        return isValid;
+        /// Check whitelist
+        bool whitelisted = REGISTRAR.isWhitelisted(PROTOCOL_ID, _gauge);
+
+        /// Final condition: gauge must not be killed AND (in factory OR whitelisted)
+        return !isKilled && (inFactory || whitelisted);
     }
 
     function _getAsset(address _gauge) internal view virtual override returns (address) {
