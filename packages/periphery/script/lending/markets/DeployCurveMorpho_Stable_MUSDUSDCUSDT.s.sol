@@ -19,15 +19,12 @@ contract DeployCurveMorpho_Stable_MUSDUSDCUSDTScript is CurveMorphoMarketDeploye
         inputs.initialSupply = vm.envUint("INITIAL_SUPPLY");
         inputs.lltv = vm.envOr("LLTV", uint256(945000000000000000)); // 94.5%
 
-        // You need to deploy the Pyth Chainlink Adapter for MUSD/USD first before running this script
-        address MUSDUSD_PYTH_CHAINLINK_ADAPTER = vm.envAddress("MUSDUSD_PYTH_CHAINLINK_ADAPTER");
-
         // Prefixed-variables
         inputs.rewardVault = 0x912Ad922be2899c5160bF2cd1Ea62071F387F608;
         inputs.curvePool = 0xB5571E76693ba60110B5811DD650FFefce1C955f; // MUSD/USDC/USDT
         inputs.irm = Common.MORPHO_ADAPTIVE_CURVE_IRM;
         inputs.token0ToUsdFeeds = new address[](1);
-        inputs.token0ToUsdFeeds[0] = MUSDUSD_PYTH_CHAINLINK_ADAPTER; // MUSD/USD
+        inputs.token0ToUsdFeeds[0] = 0xc90E3460424fb8ea79775089E9053113FEE34Ed0; // MUSD/USD
         inputs.token0ToUsdHeartbeats = new uint256[](1);
         inputs.token0ToUsdHeartbeats[0] = 1 days;
         inputs.quoteAsset = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48; // USDC
