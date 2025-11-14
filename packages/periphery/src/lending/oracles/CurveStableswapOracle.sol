@@ -97,8 +97,6 @@ contract CurveStableswapOracle is BaseOracle {
     bool internal immutable NO_ARGUMENT;
     /// @dev Define the number of coins in the pool
     uint256 internal immutable N_COINS;
-    /// @dev Define the rate multiplier of coin0. Used to normalize price of appreciating tokens
-    uint256 internal immutable COINS0_RATE_MULTIPLIER;
 
     ///////////////////////////////////////////////////////////////
     // --- ERRORS
