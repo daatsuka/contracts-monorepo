@@ -24,10 +24,12 @@ abstract contract BaseOracleV2 is IOracle {
     IChainlinkFeed public immutable QUOTE_ASSET_FEED;
     /// @notice Exponent used to scale the price to match the protocol's expected precision.
     uint256 public immutable ORACLE_SCALING_EXPONENT;
-    /// @notice Feeds that turn token0 into USD (ordered hops).
-    IChainlinkFeed[] public token0ToUsdFeeds;
-    /// @notice Heartbeats for each token0 to USD feed.
-    uint256[] public token0ToUsdHeartbeats;
+    /// @notice Feeds that turn the denomination coin into USD (ordered hops).
+    IChainlinkFeed[] public denomToUsdFeeds;
+    /// @notice Heartbeats for each denomination coin to USD feed.
+    uint256[] public denomToUsdHeartbeats;
+    /// @dev Index of the coin used as denomination for the first stage of pricing (0 = coin0, 1 = coin1, ... N-1 = coinN-1).
+    uint256 public immutable DENOM_INDEX;
 
     /// @notice Lending protocols expect the price to be scaled to a specific precision
     ///         by `ORACLE_SCALING_EXPONENT` and adjusted for the difference in token decimals between
@@ -64,35 +66,38 @@ abstract contract BaseOracleV2 is IOracle {
     /// @param _quoteAsset Address of the quote asset.
     /// @param _quoteAssetFeed Chainlink feed for the quote asset if needed (e.g., USDC/USD, crvUSD/USD, USDT/USD, etc.).
     /// @param _quoteAssetFeedHeartbeat Max seconds between two updates of the quote asset feed.
-    /// @param _token0ToUsdFeeds Ordered feeds to convert token0 to USD.
-    /// @param _token0ToUsdHeartbeats Max seconds between two updates of each feed.
+    /// @param _denomToUsdFeeds Ordered feeds to convert the denomination coin to USD.
+    /// @param _denomToUsdHeartbeats Max seconds between two updates of each feed.
     /// @param _scalingExponent The exponent used to scale the price. Protocol specific.
+    /// @param _denomIndex Index of the denomination coin to price in (0 = coin0, 1 = coin1, ... N-1 = coinN-1)
     /// @custom:reverts ZeroAddress if `_curvePool`, `_quoteAsset` is the zero address.
     /// @custom:reverts ZeroUint256 if `_quoteAssetFeedHeartbeat` is zero.
-    /// @custom:reverts ArrayLengthMismatch if `_token0ToUsdFeeds` and `_token0ToUsdHeartbeats` have different lengths.
-    /// @dev If `_quoteAssetFeed` is the zero address, it means that the quote asset is the coin0 of the pool.
+    /// @custom:reverts ArrayLengthMismatch if `_denomToUsdFeeds` and `_denomToUsdHeartbeats` have different lengths.
+    /// @dev If `_quoteAssetFeed` is the zero address, it means that the quote asset is the denomination coin of the pool.
     ///      In this case, there is no need to set up the quote asset feed data (_quoteAssetFeed, _quoteAssetFeedDecimals, _quoteAssetFeedHeartbeat).
     constructor(
         address _curvePool,
         address _quoteAsset,
         address _quoteAssetFeed,
         uint256 _quoteAssetFeedHeartbeat,
-        address[] memory _token0ToUsdFeeds,
-        uint256[] memory _token0ToUsdHeartbeats,
-        uint256 _scalingExponent
+        address[] memory _denomToUsdFeeds,
+        uint256[] memory _denomToUsdHeartbeats,
+        uint256 _scalingExponent,
+        uint256 _denomIndex
     ) {
         require(_curvePool != address(0), ZeroAddress());
         require(_quoteAsset != address(0), ZeroAddress());
-        require(_token0ToUsdFeeds.length == _token0ToUsdHeartbeats.length, ArrayLengthMismatch());
+        require(_denomToUsdFeeds.length == _denomToUsdHeartbeats.length, ArrayLengthMismatch());
 
         BASE_ASSET = _curvePool;
         QUOTE_ASSET = _quoteAsset;
+        DENOM_INDEX = _denomIndex;
 
         // Set up the quote asset feed data if needed
-        bool isCoin0QuoteAsset = (_quoteAssetFeed == address(0) && _quoteAssetFeedHeartbeat == 0);
-        if (isCoin0QuoteAsset) {
-            // Validate that coin0 actually equals quote asset. If so, we can avoid setting up the quote asset feed data
-            require(ICurvePool(_curvePool).coins(0) == _quoteAsset, QuoteAssetFeedRequired());
+        bool isDenomQuoteAsset = (_quoteAssetFeed == address(0) && _quoteAssetFeedHeartbeat == 0);
+        if (isDenomQuoteAsset) {
+            // Validate that the denomination coin equals the quote asset. If so, we can avoid setting up the quote asset feed
+            require(ICurvePool(_curvePool).coins(_denomIndex) == _quoteAsset, QuoteAssetFeedRequired());
         } else {
             // Set up feeds for conversion case
             require(_quoteAssetFeed != address(0), ZeroAddress());
@@ -113,7 +118,7 @@ abstract contract BaseOracleV2 is IOracle {
         // - fpQ1 = quote asset feed decimals (only one quote feed)
         // - fpQ2 = 0 (no second quote feed)
         // - dB1 = collateral token decimals (always 18 for Curve LP tokens)
-        // - fpB1, fpB2, etc. = token0ToUsdFeeds decimals (base feeds). These cancel within price().
+        // - fpB1, fpB2, etc. = denomToUsdFeeds decimals (base feeds). These cancel within price().
         //
         // SCALE_FACTOR = 1e(scalingExponent + quoteDecimals + quoteFeedDecimals - collateralDecimals)
         uint256 collateralDecimals = 18;
@@ -121,44 +126,47 @@ abstract contract BaseOracleV2 is IOracle {
         SCALE_FACTOR = 10 ** (_scalingExponent + quoteDecimals + QUOTE_ASSET_FEED_DECIMALS - collateralDecimals);
         ORACLE_DECIMALS = uint8(_scalingExponent + quoteDecimals - collateralDecimals);
 
-        // Set the conversion feeds required to denominate token0 in quote asset (hop-by-hop) if needed
-        for (uint256 i; i < _token0ToUsdFeeds.length; i++) {
+        // Set the conversion feeds required to denominate the denomination coin in quote asset (hop-by-hop) if needed
+        for (uint256 i; i < _denomToUsdFeeds.length; i++) {
             // Each hop must be a real Chainlink feed and have a non-zero heartbeat
-            require(_token0ToUsdFeeds[i] != address(0), ZeroAddress());
-            require(_token0ToUsdHeartbeats[i] != 0, ZeroUint256());
+            require(_denomToUsdFeeds[i] != address(0), ZeroAddress());
+            require(_denomToUsdHeartbeats[i] != 0, ZeroUint256());
 
-            token0ToUsdFeeds.push(IChainlinkFeed(_token0ToUsdFeeds[i]));
-            token0ToUsdHeartbeats.push(_token0ToUsdHeartbeats[i]);
+            denomToUsdFeeds.push(IChainlinkFeed(_denomToUsdFeeds[i]));
+            denomToUsdHeartbeats.push(_denomToUsdHeartbeats[i]);
         }
     }
 
     /// @notice Price of 1 LP token in the quote asset.
-    /// @dev Returned decimals = ORACLE_SCALING_EXPONENT + decimals(quoteAsset) − 18 (Curve LPs use 18 decimals).
-    function price() external view returns (uint256) {
-        uint256 lpInCoin0 = _getLpPriceInCoin0();
-        //      (18 decimals)            └─ raw LP price in token0 terms
+    /// @dev 1) Compute LP in denomination coin via _lpPriceInDenomination() (18‑dec).
+    ///      2) Multiply by denom→USD hop chain.
+    ///      3) Divide by quote/USD feed to express in quote units.
+    // /     4) Apply SCALE_FACTOR and cancel the LP’s 1e18.
+    function price() public view returns (uint256) {
+        uint256 lpPriceInDenom = _lpPriceInDenomination();
+        //      (18 decimals)            └─ LP price in denomination coin terms
 
-        // If there is no quote asset feed, it means token0 equals quote asset,
+        // If there is no quote asset feed, it means the denomination coin equals the quote asset,
         // so we can scale the returned price directly
         if (QUOTE_ASSET_FEED == IChainlinkFeed(address(0))) {
-            return Math.mulDiv(lpInCoin0, SCALE_FACTOR, 1e18);
+            return Math.mulDiv(lpPriceInDenom, SCALE_FACTOR, 1e18);
         }
 
-        // Numerator: LP price in token0 × all token0→USD feeds (keep raw feed decimals)
-        uint256 numerator = lpInCoin0;
-        uint256 length = token0ToUsdFeeds.length;
+        // Numerator: LP price in denomination × all denom→USD feeds (keep raw feed decimals)
+        uint256 numerator = lpPriceInDenom;
+        uint256 length = denomToUsdFeeds.length;
         for (uint256 i; i < length; i++) {
-            uint256 feedPrice = _fetchFeedPrice(token0ToUsdFeeds[i], token0ToUsdHeartbeats[i]);
-            uint256 feedDecimals = token0ToUsdFeeds[i].decimals();
+            uint256 feedPrice = _fetchFeedPrice(denomToUsdFeeds[i], denomToUsdHeartbeats[i]);
+            uint256 feedDecimals = denomToUsdFeeds[i].decimals();
             numerator = Math.mulDiv(numerator, feedPrice, 10 ** feedDecimals);
         }
 
         // Denominator: quote asset feed price (USD per quote asset)
         uint256 denominator = _fetchFeedPrice(QUOTE_ASSET_FEED, QUOTE_ASSET_FEED_HEARTBEAT);
 
-        // Apply scale factor and cancel lpInCoin0's 1e18
-        // lpInCoin0 is 18-decimal; SCALE_FACTOR already normalizes feed precisions to the
-        // scalingExponent + quoteDecimals − collateralDecimals target. Divide by 1e18 to remove lpInCoin0's
+        // Apply scale factor and cancel lpPriceInDenom's 1e18
+        // lpPriceInDenom is 18-decimal; SCALE_FACTOR already normalizes feed precisions to the
+        // scalingExponent + quoteDecimals − collateralDecimals target. Divide by 1e18 to remove lpPriceInDenom's
         // extra 18-dec so the final result matches the expected scaling.
         return Math.mulDiv(numerator, SCALE_FACTOR, denominator) / 1e18;
     }
@@ -180,11 +188,17 @@ abstract contract BaseOracleV2 is IOracle {
         return uint256(latestPrice);
     }
 
+    /// @notice Version of the oracle.
+    /// @return version The version of the oracle.
+    function version() external pure returns (string memory) {
+        return "2.0.0";
+    }
+
     ///////////////////////////////////////////////////////////////
     // --- VIRTUAL FUNCTIONS
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Gets the LP token price in token0 terms
-    /// @return lpPrice The LP token price in token0 terms (18 decimals)
-    function _getLpPriceInCoin0() internal view virtual returns (uint256);
+    /// @notice Gets the LP token price denominated in the denomination coin
+    /// @return lpPrice LP price denominated in coin[DENOM_INDEX] (18 decimals)
+    function _lpPriceInDenomination() internal view virtual returns (uint256);
 }

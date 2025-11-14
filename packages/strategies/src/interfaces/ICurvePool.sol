@@ -9,6 +9,7 @@ interface ICurvePool {
     function coins(uint256 index) external view returns (address);
     function lp_token() external view returns (IERC20Metadata); // Oldest pools
     function token() external view returns (address);
+    function N_COINS() external view returns (uint256);
 }
 
 interface ICurveStableSwapPool is ICurvePool {
