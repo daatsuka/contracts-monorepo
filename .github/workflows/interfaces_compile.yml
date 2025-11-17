@@ -14,7 +14,7 @@ on:
   pull_request:
     paths:
       - "packages/interfaces/**"
-      - ".github/workflows/interfaces_check.yml" # this file
+      - ".github/workflows/interfaces_compile.yml" # this file
     branches:
       - main
       - develop

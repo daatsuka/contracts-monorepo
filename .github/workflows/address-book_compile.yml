@@ -14,7 +14,7 @@ on:
   pull_request:
     paths:
       - "packages/address-book/**"
-      - ".github/workflows/address-book_check.yml" # this file
+      - ".github/workflows/address-book_compile.yml" # this file
     branches:
       - main
       - develop
