@@ -43,8 +43,8 @@ importers:
         specifier: npm:@openzeppelin/contracts@4.9.3
         version: '@openzeppelin/contracts@4.9.3'
       '@pendle/v2-sy':
-        specifier: github:pendle-finance/Pendle-SY-Public
-        version: https://codeload.github.com/pendle-finance/Pendle-SY-Public/tar.gz/21ccfee6c24936fb73c1ae78d1a87c83b05f105c
+        specifier: https://github.com/pendle-finance/Pendle-SY-Public/archive/9b29dce.tar.gz
+        version: https://github.com/pendle-finance/Pendle-SY-Public/archive/9b29dce.tar.gz
       '@safe-global/safe-smart-account':
         specifier: https://github.com/safe-global/safe-smart-account/archive/refs/tags/v1.5.0.tar.gz
         version: https://github.com/safe-global/safe-smart-account/archive/refs/tags/v1.5.0.tar.gz
@@ -575,8 +575,8 @@ packages:
     resolution: {integrity: sha512-yqvDj7eC7m5kCDgqCxVFgk9sVo9SXP/fQFaExPousNfAJJbX+20l4fKZp17aXbNTpo1g+2205s6cR9VhFFOCaQ==}
     hasBin: true
 
-  '@pendle/v2-sy@https://codeload.github.com/pendle-finance/Pendle-SY-Public/tar.gz/21ccfee6c24936fb73c1ae78d1a87c83b05f105c':
-    resolution: {tarball: https://codeload.github.com/pendle-finance/Pendle-SY-Public/tar.gz/21ccfee6c24936fb73c1ae78d1a87c83b05f105c}
+  '@pendle/v2-sy@https://github.com/pendle-finance/Pendle-SY-Public/archive/9b29dce.tar.gz':
+    resolution: {tarball: https://github.com/pendle-finance/Pendle-SY-Public/archive/9b29dce.tar.gz}
     version: 1.0.0
     engines: {node: '>=10'}
 
@@ -3162,7 +3162,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@pendle/v2-sy@https://codeload.github.com/pendle-finance/Pendle-SY-Public/tar.gz/21ccfee6c24936fb73c1ae78d1a87c83b05f105c':
+  '@pendle/v2-sy@https://github.com/pendle-finance/Pendle-SY-Public/archive/9b29dce.tar.gz':
     dependencies:
       '@chainlink/contracts': 0.8.0(ethers@5.8.0)
       '@openzeppelin/contracts': 4.9.3

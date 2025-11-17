@@ -5,7 +5,7 @@ import {Script} from "forge-std/src/Script.sol";
 import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {TransparentUpgradeableProxy} from "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
 import {SYASDPENDLE} from "src/integrations/pendle/SYASDPENDLE.sol";
-import {BoringOwnableUpgradeable} from "@pendle/v2-sy/libraries/BoringOwnableUpgradeable.sol";
+import {BoringOwnableUpgradeableV2} from "@pendle/v2-sy/libraries/BoringOwnableUpgradeableV2.sol";
 import {IStandardizedYield} from "@pendle/v2-sy/../interfaces/IStandardizedYield.sol";
 
 contract DeploySYasdPENDLE is Script {
@@ -22,7 +22,7 @@ contract DeploySYasdPENDLE is Script {
         );
         deployment = IStandardizedYield(address(new TransparentUpgradeableProxy(implementation, DAO.GOVERNANCE, data)));
 
-        BoringOwnableUpgradeable(address(deployment)).transferOwnership(DAO.GOVERNANCE, true, false);
+        BoringOwnableUpgradeableV2(address(deployment)).transferOwnership(DAO.GOVERNANCE, true, false);
         vm.stopBroadcast();
     }
 }
