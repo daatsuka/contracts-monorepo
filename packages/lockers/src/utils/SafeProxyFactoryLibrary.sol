@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {Enum} from "@safe/contracts/common/Enum.sol";
+import {Enum} from "@safe/contracts/libraries/Enum.sol";
 import {SafeProxyFactory} from "@safe/contracts/proxies/SafeProxyFactory.sol";
 import {Safe} from "@safe/contracts/Safe.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";

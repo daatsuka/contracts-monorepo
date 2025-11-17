@@ -5,7 +5,7 @@ import {IStrategy} from "src/interfaces/IStrategy.sol";
 import {IStrategy as IStakeDaoStrategy} from "@interfaces/stake-dao/IStrategy.sol";
 import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
 import {IModuleManager} from "@interfaces/safe/IModuleManager.sol";
-import {Enum} from "@safe/contracts/common/Enum.sol";
+import {Enum} from "@safe/contracts/libraries/Enum.sol";
 import {CurveLocker, CurveProtocol} from "@address-book/src/CurveEthereum.sol";
 import {ConvexSidecar} from "src/integrations/curve/ConvexSidecar.sol";
 import {ConvexSidecarFactory, IBooster} from "src/integrations/curve/ConvexSidecarFactory.sol";
@@ -145,9 +145,7 @@ abstract contract BaseCurveTest is BaseSetup {
         });
 
         /// 2. Deploy the Curve Factory contract.
-        curveFactory = new CurveFactory(
-            params
-        );
+        curveFactory = new CurveFactory(params);
 
         /// 3. Setup the strategy in the protocol controller.
         protocolController.setStrategy(PROTOCOL_ID, address(curveStrategy));

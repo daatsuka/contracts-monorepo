@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {IModuleManager} from "@interfaces/safe/IModuleManager.sol";
-import {Enum} from "@safe/contracts/common/Enum.sol";
+import {Enum} from "@safe/contracts/libraries/Enum.sol";
 import "forge-std/src/Script.sol";
 
 import {Registrar} from "src/Registrar.sol";

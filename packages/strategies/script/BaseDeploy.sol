@@ -6,7 +6,7 @@ import "forge-std/src/Script.sol";
 import {Allocator} from "src/Allocator.sol";
 import {Safe, SafeLibrary} from "test/utils/SafeLibrary.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
-import {OwnerManager} from "@safe-global/safe-smart-account/contracts/base/OwnerManager.sol";
+import {OwnerManager} from "@safe/contracts/base/OwnerManager.sol";
 import {IModuleManager} from "@interfaces/safe/IModuleManager.sol";
 import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
 
