@@ -44,10 +44,10 @@ importers:
         version: '@openzeppelin/contracts@4.9.3'
       '@pendle/v2-sy':
         specifier: github:pendle-finance/Pendle-SY-Public
-        version: https://codeload.github.com/pendle-finance/Pendle-SY-Public/tar.gz/f3275e6659e2cd2aa346893428830bbba42b0c65
+        version: https://codeload.github.com/pendle-finance/Pendle-SY-Public/tar.gz/21ccfee6c24936fb73c1ae78d1a87c83b05f105c
       '@safe-global/safe-smart-account':
-        specifier: github:safe-global/safe-smart-account#v1.4.1-3
-        version: '@safe-global/safe-contracts@https://codeload.github.com/safe-global/safe-smart-account/tar.gz/21dc82410445637820f600c7399a804ad55841d5'
+        specifier: https://github.com/safe-global/safe-smart-account/archive/refs/tags/v1.5.0.tar.gz
+        version: https://github.com/safe-global/safe-smart-account/archive/refs/tags/v1.5.0.tar.gz
       '@solady':
         specifier: github:Vectorized/solady#v0.0.288
         version: solady@https://codeload.github.com/Vectorized/solady/tar.gz/aa7b67ae0a88fd9b17b7ccca1988d215177ecad0
@@ -62,7 +62,7 @@ importers:
         version: link:../shared
       aladdin-v3-contracts:
         specifier: github:AladdinDAO/aladdin-v3-contracts
-        version: https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/bd1917967ccae6d8b08bb56eaee87d851705d978
+        version: https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/e1f912b09a4e28983900b5c1eef6a9ffadc9bfd4
       forge-std:
         specifier: github:foundry-rs/forge-std#v1.9.5
         version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66
@@ -107,13 +107,13 @@ importers:
         version: link:../address-book
       forge-std:
         specifier: github:foundry-rs/forge-std
-        version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/f46d8301cf732f4f83846565aa475628265e51e0
+        version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/3f999523613ab5454a5c4ae4abeaa8ea2ba7bcae
       murky.git:
         specifier: github:dmfxyz/murky
         version: murky@https://codeload.github.com/dmfxyz/murky/tar.gz/991e371eb1dfa9f86701869eb08ec4e98c3cc0b0
       solady:
         specifier: github:vectorized/solady
-        version: https://codeload.github.com/vectorized/solady/tar.gz/b609a9c79ce541c2beca7a7d247665e7c93942a3
+        version: https://codeload.github.com/vectorized/solady/tar.gz/73f13dd1483707ef6b4d16cb0543570b7e1715a8
 
   packages/strategies:
     devDependencies:
@@ -131,7 +131,7 @@ importers:
         version: 5.2.0
       '@safe-global/safe-smart-account':
         specifier: github:safe-global/safe-smart-account#v1.4.1-3
-        version: '@safe-global/safe-contracts@https://codeload.github.com/safe-global/safe-smart-account/tar.gz/21dc82410445637820f600c7399a804ad55841d5'
+        version: '@safe-global/safe-contracts@git+https://git@github.com:safe-global/safe-smart-account.git#21dc82410445637820f600c7399a804ad55841d5'
       '@solady':
         specifier: github:Vectorized/solady#v0.0.288
         version: solady@https://codeload.github.com/Vectorized/solady/tar.gz/aa7b67ae0a88fd9b17b7ccca1988d215177ecad0
@@ -575,8 +575,8 @@ packages:
     resolution: {integrity: sha512-yqvDj7eC7m5kCDgqCxVFgk9sVo9SXP/fQFaExPousNfAJJbX+20l4fKZp17aXbNTpo1g+2205s6cR9VhFFOCaQ==}
     hasBin: true
 
-  '@pendle/v2-sy@https://codeload.github.com/pendle-finance/Pendle-SY-Public/tar.gz/f3275e6659e2cd2aa346893428830bbba42b0c65':
-    resolution: {tarball: https://codeload.github.com/pendle-finance/Pendle-SY-Public/tar.gz/f3275e6659e2cd2aa346893428830bbba42b0c65}
+  '@pendle/v2-sy@https://codeload.github.com/pendle-finance/Pendle-SY-Public/tar.gz/21ccfee6c24936fb73c1ae78d1a87c83b05f105c':
+    resolution: {tarball: https://codeload.github.com/pendle-finance/Pendle-SY-Public/tar.gz/21ccfee6c24936fb73c1ae78d1a87c83b05f105c}
     version: 1.0.0
     engines: {node: '>=10'}
 
@@ -592,9 +592,13 @@ packages:
     resolution: {integrity: sha512-c83qWb22rNRuB0UaVCI0uRPNRr8Z0FWnEIvT47jiHAmOIUHbBOg5XvV7pM5x+rKn9HRpjxquDbXYSXr3fAKFcw==}
     engines: {node: '>=12'}
 
-  '@safe-global/safe-contracts@https://codeload.github.com/safe-global/safe-smart-account/tar.gz/21dc82410445637820f600c7399a804ad55841d5':
-    resolution: {tarball: https://codeload.github.com/safe-global/safe-smart-account/tar.gz/21dc82410445637820f600c7399a804ad55841d5}
+  '@safe-global/safe-contracts@git+https://git@github.com:safe-global/safe-smart-account.git#21dc82410445637820f600c7399a804ad55841d5':
+    resolution: {commit: 21dc82410445637820f600c7399a804ad55841d5, repo: git@github.com:safe-global/safe-smart-account.git, type: git}
     version: 1.4.1-3
+
+  '@safe-global/safe-smart-account@https://github.com/safe-global/safe-smart-account/archive/refs/tags/v1.5.0.tar.gz':
+    resolution: {tarball: https://github.com/safe-global/safe-smart-account/archive/refs/tags/v1.5.0.tar.gz}
+    version: 1.5.0
 
   '@scure/base@1.1.9':
     resolution: {integrity: sha512-8YKhl8GHiNI/pU2VMaofa2Tor7PJRAjwQLBBuilkJ9L5+13yVbC7JO/wS7piioAvPSwR3JKM1IJ/u4xQzbcXKg==}
@@ -736,8 +740,8 @@ packages:
   ajv@8.17.1:
     resolution: {integrity: sha512-B/gBuNg5SiMTrPkC+A2+cW0RszwxYmn6VYxB/inlBStS5nx6xHIt/ehKRhIMhqusl7a8LjQoZnjCs5vhwxOQ1g==}
 
-  aladdin-v3-contracts@https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/bd1917967ccae6d8b08bb56eaee87d851705d978:
-    resolution: {tarball: https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/bd1917967ccae6d8b08bb56eaee87d851705d978}
+  aladdin-v3-contracts@https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/e1f912b09a4e28983900b5c1eef6a9ffadc9bfd4:
+    resolution: {tarball: https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/e1f912b09a4e28983900b5c1eef6a9ffadc9bfd4}
     version: 1.0.0
     engines: {node: '>=10.4.0'}
 
@@ -846,6 +850,9 @@ packages:
 
   bignumber.js@9.3.0:
     resolution: {integrity: sha512-EM7aMFTXbptt/wZdMlBv2t8IViwQL+h6SLHosp8Yf0dqJMTnY6iL32opnAB6kAdL0SZPuvcAzFr31o0c/R3/RA==}
+
+  bignumber.js@9.3.1:
+    resolution: {integrity: sha512-Ko0uX15oIUS7wJ3Rb30Fs6SkVbLmPBAKdlm7q9+ak9bbIeFf0MwuBsQV6z7+X768/cHsfg+WlysDWJcmthjsjQ==}
 
   binary-extensions@2.3.0:
     resolution: {integrity: sha512-Ceh+7ox5qe7LJuLHoY0feh3pHuUDHAcRUeyL2VYghZwfpkNIy/+8Ocg0a3UuSoYzavmylwuLWQOf3hl0jjMMIw==}
@@ -1092,6 +1099,15 @@ packages:
       supports-color:
         optional: true
 
+  debug@4.4.3:
+    resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
+    engines: {node: '>=6.0'}
+    peerDependencies:
+      supports-color: '*'
+    peerDependenciesMeta:
+      supports-color:
+        optional: true
+
   decamelize@4.0.0:
     resolution: {integrity: sha512-9iE1PgSik9HeIIw2JO94IidnE3eBoQrFJ3w7sFuzSX4DpmZ3v5sZpUiV5Swcf6mQEF+Y0ru8Neo+p+nyh2J+hQ==}
     engines: {node: '>=10'}
@@ -1157,8 +1173,8 @@ packages:
   encode-utf8@1.0.3:
     resolution: {integrity: sha512-ucAnuBEhUK4boH2HjVYG5Q2mQyPorvv0u/ocS+zhdw0S8AlHYY+GOFhP1Gio5z4icpP2ivFSvhtFjQi8+T9ppw==}
 
-  end-of-stream@1.4.4:
-    resolution: {integrity: sha512-+uw1inIHVPQoaVuHzRyXd21icM+cnt4CzD5rW+NC1wjOUSTOs+Te7FOv7AhN7vS9x/oIyhLP5PR1H+phQAHu5Q==}
+  end-of-stream@1.4.5:
+    resolution: {integrity: sha512-ooEGc6HP26xXq/N+GCGOT0JKCLDGrq2bQUZrQ7gyrJiZANJ/8YDTxTpQBXGMn+WbIQXNVpyWymm7KYVICQnyOg==}
 
   enquirer@2.4.1:
     resolution: {integrity: sha512-rRqJg/6gd538VHvR3PSrdRBb/1Vy2YfzHqzvbhGIQpDRKIa4FgV/54b5Q1xYSxOOwKvjXweS26E0Q+nAMwp2pQ==}
@@ -1295,13 +1311,13 @@ packages:
     resolution: {integrity: sha512-dKx12eRCVIzqCxFGplyFKJMPvLEWgmNtUrpTiJIR5u97zEhRG8ySrtboPHZXx7daLxQVrl643cTzbab2tkQjxg==}
     engines: {node: '>= 0.4'}
 
+  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/3f999523613ab5454a5c4ae4abeaa8ea2ba7bcae:
+    resolution: {tarball: https://codeload.github.com/foundry-rs/forge-std/tar.gz/3f999523613ab5454a5c4ae4abeaa8ea2ba7bcae}
+    version: 1.11.0
+
   forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66:
     resolution: {tarball: https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66}
     version: 1.9.5
-
-  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/f46d8301cf732f4f83846565aa475628265e51e0:
-    resolution: {tarball: https://codeload.github.com/foundry-rs/forge-std/tar.gz/f46d8301cf732f4f83846565aa475628265e51e0}
-    version: 1.9.7
 
   form-data-encoder@2.1.4:
     resolution: {integrity: sha512-yDYSgNMraqvnxiEXO4hi88+YZxaHC6QKzb5N84iRCTDeRO7ZALpir/lVmf/uXUhnwUr2O4HU8s/n6x+yNjQkHw==}
@@ -1751,8 +1767,8 @@ packages:
   murmur-128@0.2.1:
     resolution: {integrity: sha512-WseEgiRkI6aMFBbj8Cg9yBj/y+OdipwVC7zUo3W2W1JAJITwouUOtpqsmGSg67EQmwwSyod7hsVsWY5LsrfQVg==}
 
-  nan@2.22.2:
-    resolution: {integrity: sha512-DANghxFkS1plDdRsX0X9pm0Z6SJNN6gBdtXfanwoZ8hooC5gosGFSBGRYHUVPz1asKA/kMRqDRdHrluZ61SpBQ==}
+  nan@2.23.1:
+    resolution: {integrity: sha512-r7bBUGKzlqk8oPBDYxt6Z0aEdF1G1rwlMcLk8LCOMbOzf0mG+JUfUzG4fIMWwHWP0iyaLWEQZJmtB7nOHEm/qw==}
 
   napi-build-utils@1.0.2:
     resolution: {integrity: sha512-ONmRUqK7zj7DWX0D9ADe03wbwOBZxNAfF20PlGfCWQcD3+/MakShIHrMqx9YwPTfxDdF1zLeL+RGZiR9kGMLdg==}
@@ -1934,8 +1950,8 @@ packages:
   proxy-from-env@1.1.0:
     resolution: {integrity: sha512-D+zkORCbA9f1tdWRK0RaCR3GPv50cMxcrz4X8k5LTSUD1Dkw47mKJEZQNunItRTkWwgtaUSo1RVFRIG9ZXiFYg==}
 
-  pump@3.0.2:
-    resolution: {integrity: sha512-tUPXtzlGM8FE3P0ZL6DVs/3P58k9nk8/jZeQCurTJylQA8qFYzHFfhBJkuqyE0FifOsQ0uKWekiZ5g8wtr28cw==}
+  pump@3.0.3:
+    resolution: {integrity: sha512-todwxLMY7/heScKmntwQG8CXVkWUOdYxIvY2s0VWAAMh/nd8SoYiRaKjlr7+iCs984f2P8zvrfWcDDYVb73NfA==}
 
   punycode@2.3.1:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
@@ -2068,6 +2084,11 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
+  semver@7.7.3:
+    resolution: {integrity: sha512-SdsKMrI9TdgjdweUSR9MweHA4EJ8YxHn8DFaDisvhVlUOe4BF1tLD7GAj0lIqWVl+dPb/rExr0Btby5loQm20Q==}
+    engines: {node: '>=10'}
+    hasBin: true
+
   serialize-javascript@6.0.2:
     resolution: {integrity: sha512-Saa1xPByTTq2gdeFZYLLo+RFE35NHZkAbqZeWNd3BpzppeVisAqpDjcp8dyf6uIvEqJRd46jemmyA4iFIeVk8g==}
 
@@ -2125,9 +2146,9 @@ packages:
     resolution: {tarball: https://codeload.github.com/Vectorized/solady/tar.gz/aa7b67ae0a88fd9b17b7ccca1988d215177ecad0}
     version: 0.0.288
 
-  solady@https://codeload.github.com/vectorized/solady/tar.gz/b609a9c79ce541c2beca7a7d247665e7c93942a3:
-    resolution: {tarball: https://codeload.github.com/vectorized/solady/tar.gz/b609a9c79ce541c2beca7a7d247665e7c93942a3}
-    version: 0.1.19
+  solady@https://codeload.github.com/vectorized/solady/tar.gz/73f13dd1483707ef6b4d16cb0543570b7e1715a8:
+    resolution: {tarball: https://codeload.github.com/vectorized/solady/tar.gz/73f13dd1483707ef6b4d16cb0543570b7e1715a8}
+    version: 0.1.26
 
   solc@0.8.26:
     resolution: {integrity: sha512-yiPQNVf5rBFHwN6SIf3TUUvVAFKcQqmSUFeq+fb6pNRCo0ZCgpYOZDi3BVoezCPIAcKrVYd/qXlBLUP9wVrZ9g==}
@@ -2220,8 +2241,8 @@ packages:
     resolution: {integrity: sha512-9kY+CygyYM6j02t5YFHbNz2FN5QmYGv9zAjVp4lCDjlCw7amdckXlEt/bjMhUIfj4ThGRE4gCUH5+yGnNuPo5A==}
     engines: {node: '>=10.0.0'}
 
-  tar-fs@2.1.2:
-    resolution: {integrity: sha512-EsaAXwxmx8UB7FRKqeozqEPop69DXcmYwTQwXvyAPF352HJsPdkVhvTaDPYqfNgruveJIJy3TA2l+2zj8LJIJA==}
+  tar-fs@2.1.4:
+    resolution: {integrity: sha512-mDAjwmZdh7LTT6pNleZ05Yt65HC3E+NiQzl672vQG38jIrehtJk/J3mNwIg+vShQPcLF/LV7CMnDW6vjj6sfYQ==}
 
   tar-stream@2.2.0:
     resolution: {integrity: sha512-ujeqbceABgwMZxEJnk2HDY2DlnUZ+9oEcb1KzTVfYHio0UE6dG71n60d8D2I4qNvleWrrXpmjpt7vZeF1LnMZQ==}
@@ -2903,7 +2924,7 @@ snapshots:
       '@ledgerhq/errors': 5.50.0
       '@ledgerhq/logs': 5.50.0
       rxjs: 6.6.7
-      semver: 7.7.2
+      semver: 7.7.3
 
   '@ledgerhq/errors@5.50.0': {}
 
@@ -2912,7 +2933,7 @@ snapshots:
       '@ledgerhq/cryptoassets': 5.53.0
       '@ledgerhq/errors': 5.50.0
       '@ledgerhq/hw-transport': 5.51.1
-      bignumber.js: 9.3.0
+      bignumber.js: 9.3.1
       rlp: 2.2.7
 
   '@ledgerhq/hw-transport-node-hid-noevents@5.51.1':
@@ -3049,7 +3070,7 @@ snapshots:
       '@ethersproject/address': 5.8.0
       cbor: 8.1.0
       chalk: 2.4.2
-      debug: 4.4.1(supports-color@8.1.1)
+      debug: 4.4.3
       fs-extra: 7.0.1
       hardhat: 2.24.0
       lodash: 4.17.21
@@ -3141,7 +3162,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@pendle/v2-sy@https://codeload.github.com/pendle-finance/Pendle-SY-Public/tar.gz/f3275e6659e2cd2aa346893428830bbba42b0c65':
+  '@pendle/v2-sy@https://codeload.github.com/pendle-finance/Pendle-SY-Public/tar.gz/21ccfee6c24936fb73c1ae78d1a87c83b05f105c':
     dependencies:
       '@chainlink/contracts': 0.8.0(ethers@5.8.0)
       '@openzeppelin/contracts': 4.9.3
@@ -3163,7 +3184,9 @@ snapshots:
       '@pnpm/network.ca-file': 1.0.2
       config-chain: 1.1.13
 
-  '@safe-global/safe-contracts@https://codeload.github.com/safe-global/safe-smart-account/tar.gz/21dc82410445637820f600c7399a804ad55841d5': {}
+  '@safe-global/safe-contracts@git+https://git@github.com:safe-global/safe-smart-account.git#21dc82410445637820f600c7399a804ad55841d5': {}
+
+  '@safe-global/safe-smart-account@https://github.com/safe-global/safe-smart-account/archive/refs/tags/v1.5.0.tar.gz': {}
 
   '@scure/base@1.1.9': {}
 
@@ -3339,7 +3362,7 @@ snapshots:
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
 
-  aladdin-v3-contracts@https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/bd1917967ccae6d8b08bb56eaee87d851705d978:
+  aladdin-v3-contracts@https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/e1f912b09a4e28983900b5c1eef6a9ffadc9bfd4:
     dependencies:
       '@openzeppelin/contracts': 3.4.1-solc-0.7-2
       '@openzeppelin/contracts-upgradeable': 3.4.1-solc-0.7-2
@@ -3449,6 +3472,8 @@ snapshots:
   bech32@1.1.4: {}
 
   bignumber.js@9.3.0: {}
+
+  bignumber.js@9.3.1: {}
 
   binary-extensions@2.3.0: {}
 
@@ -3738,6 +3763,10 @@ snapshots:
     optionalDependencies:
       supports-color: 8.1.1
 
+  debug@4.4.3:
+    dependencies:
+      ms: 2.1.3
+
   decamelize@4.0.0: {}
 
   decompress-response@4.2.1:
@@ -3797,7 +3826,7 @@ snapshots:
 
   encode-utf8@1.0.3: {}
 
-  end-of-stream@1.4.4:
+  end-of-stream@1.4.5:
     dependencies:
       once: 1.4.0
     optional: true
@@ -3995,9 +4024,9 @@ snapshots:
     dependencies:
       is-callable: 1.2.7
 
-  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66: {}
+  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/3f999523613ab5454a5c4ae4abeaa8ea2ba7bcae: {}
 
-  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/f46d8301cf732f4f83846565aa475628265e51e0: {}
+  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66: {}
 
   form-data-encoder@2.1.4: {}
 
@@ -4537,7 +4566,7 @@ snapshots:
       fmix: 0.1.0
       imul: 1.0.1
 
-  nan@2.22.2:
+  nan@2.23.1:
     optional: true
 
   napi-build-utils@1.0.2:
@@ -4567,7 +4596,7 @@ snapshots:
   node-hid@1.3.0:
     dependencies:
       bindings: 1.5.0
-      nan: 2.22.2
+      nan: 2.23.1
       node-abi: 2.30.1
       prebuild-install: 5.3.6
     optional: true
@@ -4683,10 +4712,10 @@ snapshots:
       node-abi: 2.30.1
       noop-logger: 0.1.1
       npmlog: 4.1.2
-      pump: 3.0.2
+      pump: 3.0.3
       rc: 1.2.8
       simple-get: 3.1.1
-      tar-fs: 2.1.2
+      tar-fs: 2.1.4
       tunnel-agent: 0.6.0
       which-pm-runs: 1.1.0
     optional: true
@@ -4701,10 +4730,10 @@ snapshots:
       napi-build-utils: 1.0.2
       node-abi: 2.30.1
       npmlog: 4.1.2
-      pump: 3.0.2
+      pump: 3.0.3
       rc: 1.2.8
       simple-get: 3.1.1
-      tar-fs: 2.1.2
+      tar-fs: 2.1.4
       tunnel-agent: 0.6.0
     optional: true
 
@@ -4727,9 +4756,9 @@ snapshots:
 
   proxy-from-env@1.1.0: {}
 
-  pump@3.0.2:
+  pump@3.0.3:
     dependencies:
-      end-of-stream: 1.4.4
+      end-of-stream: 1.4.5
       once: 1.4.0
     optional: true
 
@@ -4857,6 +4886,8 @@ snapshots:
 
   semver@7.7.2: {}
 
+  semver@7.7.3: {}
+
   serialize-javascript@6.0.2:
     dependencies:
       randombytes: 2.1.0
@@ -4936,7 +4967,7 @@ snapshots:
 
   solady@https://codeload.github.com/Vectorized/solady/tar.gz/aa7b67ae0a88fd9b17b7ccca1988d215177ecad0: {}
 
-  solady@https://codeload.github.com/vectorized/solady/tar.gz/b609a9c79ce541c2beca7a7d247665e7c93942a3: {}
+  solady@https://codeload.github.com/vectorized/solady/tar.gz/73f13dd1483707ef6b4d16cb0543570b7e1715a8: {}
 
   solc@0.8.26(debug@4.4.1):
     dependencies:
@@ -5065,18 +5096,18 @@ snapshots:
       string-width: 4.2.3
       strip-ansi: 6.0.1
 
-  tar-fs@2.1.2:
+  tar-fs@2.1.4:
     dependencies:
       chownr: 1.1.4
       mkdirp-classic: 0.5.3
-      pump: 3.0.2
+      pump: 3.0.3
       tar-stream: 2.2.0
     optional: true
 
   tar-stream@2.2.0:
     dependencies:
       bl: 4.1.0
-      end-of-stream: 1.4.4
+      end-of-stream: 1.4.5
       fs-constants: 1.0.0
       inherits: 2.0.4
       readable-stream: 3.6.2
