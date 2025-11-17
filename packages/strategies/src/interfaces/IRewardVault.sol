@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {IERC4626} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
-import {IAccountant} from "src/interfaces/IAccountant.sol";
+import {IAccountant} from "./IAccountant.sol";
 
 /// @title IRewardVault
 /// @notice Interface for the RewardVault contract
