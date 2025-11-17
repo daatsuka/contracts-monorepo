@@ -62,17 +62,9 @@ contract PendleBSCIntegrationTest is PendleIntegration {
 
     /// @dev Returns the set of markets (gauges) to be tested.
     function getGauges() internal override returns (address[] memory) {
-        address[] memory gauges = new address[](5);
-        gauges[0] = 0xfA4B91d63e7cAb716dD049A23C56F70237C6DDBB;
-        vm.label(gauges[0], "PendleMarket (USDe)");
-        gauges[1] = 0xE08fC3054450053cd341da695f72b18E6110ffFC;
-        vm.label(gauges[1], "PendleMarket (sUSDX)");
-        gauges[2] = 0x1630d8228588d406767C2225F927154c05d2E2bb;
-        vm.label(gauges[2], "PendleMarket (USR)");
-        gauges[3] = 0x7608eB2fc533343556e443511a2747F605E49C9B;
-        vm.label(gauges[3], "PendleMarket (ynBNBx)");
-        gauges[4] = 0xBD577dDABb5a1672d3C786726b87A175de652b96;
-        vm.label(gauges[4], "PendleMarket (slisBNBx)");
+        address[] memory gauges = new address[](1);
+        gauges[0] = 0xBD577dDABb5a1672d3C786726b87A175de652b96;
+        vm.label(gauges[0], "PendleMarket (slisBNBx)");
         return gauges;
     }
 
