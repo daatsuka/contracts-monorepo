@@ -1,4 +1,4 @@
-name: Strategies - Tests
+name: Periphery - Tests
 
 env:
   FOUNDRY_PROFILE: "ci"
@@ -46,7 +46,7 @@ jobs:
           corepack prepare yarn@${{ env.YARN_VERSION }} --activate
 
       - name: Install dependencies
-        run: pnpm install --filter ./packages/periphery --ignore-scripts
+        run: pnpm install --ignore-scripts
 
       # the seed changes weekly to avoid burning through RPC allowance
       - name: Generate the weekly fuzz seed
