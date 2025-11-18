@@ -1,4 +1,4 @@
-name: Strategies - Tests
+name: Shared - Tests
 
 env:
   FOUNDRY_PROFILE: "ci"
