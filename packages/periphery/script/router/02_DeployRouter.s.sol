@@ -25,21 +25,24 @@ contract DeployRouter is Script {
         );
 
         // Setup the router with all the different modules
-        router.setModule(RouterIdentifierMapping.DEPOSIT, address(new RouterModules.Deposit()));
-        router.setModule(RouterIdentifierMapping.WITHDRAW, address(new RouterModules.Withdraw()));
+        router.setModule(RouterIdentifierMapping.DEPOSIT, address(new RouterModules.Deposit()), false);
+        router.setModule(RouterIdentifierMapping.WITHDRAW, address(new RouterModules.Withdraw()), false);
         router.setModule(
             RouterIdentifierMapping.CLAIM,
-            address(new RouterModules.Claim(vm.envOr("ACCOUNTANT", CurveStrategy.ACCOUNTANT)))
+            address(new RouterModules.Claim(vm.envOr("ACCOUNTANT", CurveStrategy.ACCOUNTANT))),
+            false
         );
-        router.setModule(RouterIdentifierMapping.MIGRATION_STAKEDAOV1, address(new RouterModules.MigrationStakeDAOV1()));
-        router.setModule(RouterIdentifierMapping.MIGRATION_CURVE, address(new RouterModules.MigrationCurve()));
-        router.setModule(RouterIdentifierMapping.MIGRATION_YEARN, address(new RouterModules.MigrationYearn()));
-        router.setModule(RouterIdentifierMapping.SD_TOKEN, address(new RouterModules.SDToken()));
-        router.setModule(RouterIdentifierMapping.ERC20_MANAGER, address(new RouterModules.ERC20Manager()));
         router.setModule(
-            RouterIdentifierMapping.ENSO, address(new RouterModules.Enso(vm.envOr("ENSO", CommonUniversal.ENSO)))
+            RouterIdentifierMapping.MIGRATION_STAKEDAOV1, address(new RouterModules.MigrationStakeDAOV1()), false
         );
-        router.setModule(RouterIdentifierMapping.REWARDS_FETCHER, address(new RouterModules.RewardsFetcher()));
+        router.setModule(RouterIdentifierMapping.MIGRATION_CURVE, address(new RouterModules.MigrationCurve()), false);
+        router.setModule(RouterIdentifierMapping.MIGRATION_YEARN, address(new RouterModules.MigrationYearn()), false);
+        router.setModule(RouterIdentifierMapping.SD_TOKEN, address(new RouterModules.SDToken()), false);
+        router.setModule(RouterIdentifierMapping.ERC20_MANAGER, address(new RouterModules.ERC20Manager()), false);
+        router.setModule(
+            RouterIdentifierMapping.ENSO, address(new RouterModules.Enso(vm.envOr("ENSO", CommonUniversal.ENSO))), false
+        );
+        router.setModule(RouterIdentifierMapping.REWARDS_FETCHER, address(new RouterModules.RewardsFetcher()), false);
 
         // Transfer ownership to the DAO
         Ownable(address(router)).transferOwnership(DAO.GOVERNANCE);

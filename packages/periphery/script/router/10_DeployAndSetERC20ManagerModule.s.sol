@@ -8,7 +8,7 @@ import {RouterModuleERC20Manager} from "src/router/modules/RouterModuleERC20Mana
 
 contract DeployAndSetERC20ManagerModule is Script {
     function _run(Router router) internal {
-        router.setModule(RouterIdentifierMapping.ERC20_MANAGER, address(new RouterModuleERC20Manager()));
+        router.setModule(RouterIdentifierMapping.ERC20_MANAGER, address(new RouterModuleERC20Manager()), true);
     }
 
     /// @notice Deploy the RouterModuleERC20Manager contract and set it in the Router
@@ -20,7 +20,7 @@ contract DeployAndSetERC20ManagerModule is Script {
         _run(router);
 
         require(
-            keccak256(bytes(router.getModuleName(RouterIdentifierMapping.ERC20_MANAGER)))
+            keccak256(bytes(router.getModule(RouterIdentifierMapping.ERC20_MANAGER).name()))
                 == keccak256(bytes(type(RouterModuleERC20Manager).name)),
             "Module incorrectly deployed"
         );

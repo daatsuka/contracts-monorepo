@@ -68,8 +68,8 @@ contract RouterModuleWithdrawFork is BaseRouterTest {
 
         // check that the tokens have been migrated
         assertEq(asset.balanceOf(account), balance);
-        assertEq(asset.balanceOf(router.getModule(RouterIdentifierMapping.WITHDRAW)), 0);
+        assertEq(asset.balanceOf(address(router.getModule(RouterIdentifierMapping.WITHDRAW))), 0);
         assertEq(IRewardVault(rewardVault).balanceOf(account), 0);
-        assertEq(IRewardVault(rewardVault).balanceOf(router.getModule(RouterIdentifierMapping.WITHDRAW)), 0);
+        assertEq(IRewardVault(rewardVault).balanceOf(address(router.getModule(RouterIdentifierMapping.WITHDRAW))), 0);
     }
 }

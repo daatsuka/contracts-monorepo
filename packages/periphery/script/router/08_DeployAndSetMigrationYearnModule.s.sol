@@ -8,7 +8,7 @@ import {RouterModuleMigrationYearn} from "src/router/modules/RouterModuleMigrati
 
 contract DeployAndSetMigrationYearnModule is Script {
     function _run(Router router) internal {
-        router.setModule(RouterIdentifierMapping.MIGRATION_YEARN, address(new RouterModuleMigrationYearn()));
+        router.setModule(RouterIdentifierMapping.MIGRATION_YEARN, address(new RouterModuleMigrationYearn()), true);
     }
 
     /// @notice Deploy the RouterModuleMigrationYearn contract and set it in the Router
@@ -20,7 +20,7 @@ contract DeployAndSetMigrationYearnModule is Script {
         _run(router);
 
         require(
-            keccak256(bytes(router.getModuleName(RouterIdentifierMapping.MIGRATION_YEARN)))
+            keccak256(bytes(router.getModule(RouterIdentifierMapping.MIGRATION_YEARN).name()))
                 == keccak256(bytes(type(RouterModuleMigrationYearn).name)),
             "Module incorrectly deployed"
         );

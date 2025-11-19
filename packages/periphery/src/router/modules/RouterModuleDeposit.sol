@@ -15,7 +15,7 @@ contract RouterModuleDeposit is RouterModuleBase {
     /// @param assets The amount of assets to deposit
     /// @dev The router must own the tokens to deposit when this function is called.
     ///      For doing so, the caller must have signed a permit2 authorization and used it by
-    ///      calling the function `transferFromPermit2Approve` of the RouterModuleERC20Manager module
+    ///      calling the function `transferFromPermit2AndApprove` of the RouterModuleERC20Manager module
     ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
     function deposit(address rewardVault, uint256 assets) external onlyDelegateCall returns (uint256) {
         return IRewardVault(rewardVault).deposit(assets, msg.sender, address(0));
@@ -27,7 +27,7 @@ contract RouterModuleDeposit is RouterModuleBase {
     /// @param referer The address of the referrer
     /// @dev The router must own the tokens to deposit when this function is called.
     ///      For doing so, the caller must have signed a permit2 authorization and used it by
-    ///      calling the function `transferFromPermit2Approve` of the RouterModuleERC20Manager module
+    ///      calling the function `transferFromPermit2AndApprove` of the RouterModuleERC20Manager module
     ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
     function deposit(address rewardVault, uint256 assets, address referer) external onlyDelegateCall returns (uint256) {
         return IRewardVault(rewardVault).deposit(assets, msg.sender, referer);

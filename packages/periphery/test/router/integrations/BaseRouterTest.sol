@@ -22,10 +22,10 @@ contract BaseRouterTest is BaseTest, DeployRouterScript {
         vm.label({account: routerOwner, newLabel: "RouterOwner"});
 
         for (uint8 i; i < type(uint8).max; i++) {
-            address module = router.getModule(i);
+            address module = address(router.getModule(i));
             if (module == address(0)) break;
 
-            string memory moduleName = router.getModuleName(i);
+            string memory moduleName = router.getModule(i).name();
             vm.label({account: module, newLabel: moduleName});
         }
     }
@@ -45,9 +45,9 @@ contract BaseRouterTest is BaseTest, DeployRouterScript {
     /// @param identifier The identifier of the module
     /// @param module The address of the module
     /// @dev The owner of the router is impersonated to set the module
-    function _cheat_setModule(uint8 identifier, address module) internal {
+    function _cheat_setModule(uint8 identifier, address module, bool safe) internal {
         vm.prank(routerOwner);
-        router.setModule(identifier, module);
+        router.setModule(identifier, module, safe);
     }
 
     /// @notice Crafts the calldata for a module call

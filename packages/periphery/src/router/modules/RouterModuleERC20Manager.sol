@@ -13,7 +13,7 @@ contract RouterModuleERC20Manager is RouterModuleBase {
     using Permit2 for IERC20;
 
     string public constant name = type(RouterModuleERC20Manager).name;
-    string public constant version = "2.0.0";
+    string public constant version = "2.1.0";
 
     function transferFromPermit2(
         IERC20 token,
@@ -26,7 +26,7 @@ contract RouterModuleERC20Manager is RouterModuleBase {
         token.permitTransferFrom(msg.sender, to, amount, nonce, deadline, signature);
     }
 
-    function transferFromPermit2Approve(
+    function transferFromPermit2AndApprove(
         IERC20 token,
         address to,
         address spender,
@@ -36,31 +36,19 @@ contract RouterModuleERC20Manager is RouterModuleBase {
         bytes calldata signature
     ) external onlyDelegateCall {
         token.permitTransferFrom(msg.sender, to, amount, nonce, deadline, signature);
-        approve(token, spender, amount);
-    }
-
-    function transferFromPermit2ForceApprove(
-        IERC20 token,
-        address to,
-        address spender,
-        uint256 amount,
-        uint256 nonce,
-        uint256 deadline,
-        bytes calldata signature
-    ) external onlyDelegateCall {
-        token.permitTransferFrom(msg.sender, to, amount, nonce, deadline, signature);
-        forceApprove(token, spender, amount);
-    }
-
-    ////////////////////////////////////////////////////////////////
-    /// INTERNAL FUNCTIONS
-    ///////////////////////////////////////////////////////////////
-
-    function approve(IERC20 token, address spender, uint256 amount) internal onlyDelegateCall {
         token.approve(spender, amount);
     }
 
-    function forceApprove(IERC20 token, address spender, uint256 amount) internal onlyDelegateCall {
+    function transferFromPermit2AndForceApprove(
+        IERC20 token,
+        address to,
+        address spender,
+        uint256 amount,
+        uint256 nonce,
+        uint256 deadline,
+        bytes calldata signature
+    ) external onlyDelegateCall {
+        token.permitTransferFrom(msg.sender, to, amount, nonce, deadline, signature);
         token.forceApprove(spender, amount);
     }
 }

@@ -8,7 +8,7 @@ import {RouterModuleMigrationCurve} from "src/router/modules/RouterModuleMigrati
 
 contract DeployAndSetMigrationCurveModule is Script {
     function _run(Router router) internal {
-        router.setModule(RouterIdentifierMapping.MIGRATION_CURVE, address(new RouterModuleMigrationCurve()));
+        router.setModule(RouterIdentifierMapping.MIGRATION_CURVE, address(new RouterModuleMigrationCurve()), true);
     }
 
     /// @notice Deploy the RouterModuleMigrationCurve contract and set it in the Router
@@ -20,7 +20,7 @@ contract DeployAndSetMigrationCurveModule is Script {
         _run(router);
 
         require(
-            keccak256(bytes(router.getModuleName(RouterIdentifierMapping.MIGRATION_CURVE)))
+            keccak256(bytes(router.getModule(RouterIdentifierMapping.MIGRATION_CURVE).name()))
                 == keccak256(bytes(type(RouterModuleMigrationCurve).name)),
             "Module incorrectly deployed"
         );

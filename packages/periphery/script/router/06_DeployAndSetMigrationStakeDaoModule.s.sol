@@ -9,7 +9,9 @@ import {RouterModuleMigrationStakeDAOV1} from "src/router/modules/RouterModuleMi
 contract DeployAndSetMigrationStakeDaoModule is Script {
     function _run(Router router) internal {
         Router(router)
-            .setModule(RouterIdentifierMapping.MIGRATION_STAKEDAOV1, address(new RouterModuleMigrationStakeDAOV1()));
+            .setModule(
+                RouterIdentifierMapping.MIGRATION_STAKEDAOV1, address(new RouterModuleMigrationStakeDAOV1()), true
+            );
     }
 
     /// @notice Deploy the RouterModuleMigrationStakeDAOV1 contract and set it in the Router
@@ -21,7 +23,7 @@ contract DeployAndSetMigrationStakeDaoModule is Script {
         _run(router);
 
         require(
-            keccak256(bytes(router.getModuleName(RouterIdentifierMapping.MIGRATION_STAKEDAOV1)))
+            keccak256(bytes(router.getModule(RouterIdentifierMapping.MIGRATION_STAKEDAOV1).name()))
                 == keccak256(bytes(type(RouterModuleMigrationStakeDAOV1).name)),
             "Module incorrectly deployed"
         );

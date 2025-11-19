@@ -9,7 +9,7 @@ import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
 
 contract DeployAndSetEnsoModule is Script {
     function _run(Router router, address ensoRouter) internal {
-        router.setModule(RouterIdentifierMapping.ENSO, address(new RouterModuleEnso(ensoRouter)));
+        router.setModule(RouterIdentifierMapping.ENSO, address(new RouterModuleEnso(ensoRouter)), true);
     }
 
     /// @notice Deploy the RouterModuleEnso contract and set it in the Router
@@ -23,7 +23,7 @@ contract DeployAndSetEnsoModule is Script {
         _run(router, ensoRouter);
 
         require(
-            keccak256(bytes(router.getModuleName(RouterIdentifierMapping.ENSO)))
+            keccak256(bytes(router.getModule(RouterIdentifierMapping.ENSO).name()))
                 == keccak256(bytes(type(RouterModuleEnso).name)),
             "Module incorrectly deployed"
         );

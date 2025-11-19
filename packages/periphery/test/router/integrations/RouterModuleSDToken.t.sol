@@ -39,7 +39,7 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
         bytes memory dataERC20ManagerModule = _craftModuleCall(
             RouterIdentifierMapping.ERC20_MANAGER,
             abi.encodeWithSelector(
-                RouterModules.ERC20Manager.transferFromPermit2Approve.selector,
+                RouterModules.ERC20Manager.transferFromPermit2AndApprove.selector,
                 token,
                 address(router),
                 CurveLocker.DEPOSITOR,
@@ -86,7 +86,7 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
         bytes memory dataERC20ManagerModule = _craftModuleCall(
             RouterIdentifierMapping.ERC20_MANAGER,
             abi.encodeWithSelector(
-                RouterModules.ERC20Manager.transferFromPermit2Approve.selector,
+                RouterModules.ERC20Manager.transferFromPermit2AndApprove.selector,
                 token,
                 address(router),
                 gauge,
@@ -131,7 +131,7 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
         bytes memory dataERC20ManagerModule = _craftModuleCall(
             RouterIdentifierMapping.ERC20_MANAGER,
             abi.encodeWithSelector(
-                RouterModules.ERC20Manager.transferFromPermit2Approve.selector,
+                RouterModules.ERC20Manager.transferFromPermit2AndApprove.selector,
                 token,
                 address(router),
                 CurveLocker.DEPOSITOR,

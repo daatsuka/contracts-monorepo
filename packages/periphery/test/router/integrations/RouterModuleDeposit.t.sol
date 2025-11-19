@@ -38,7 +38,7 @@ contract RouterModuleDepositFork is BaseRouterTest {
         bytes memory dataERC20ManagerModule = _craftModuleCall(
             RouterIdentifierMapping.ERC20_MANAGER,
             abi.encodeWithSelector(
-                RouterModules.ERC20Manager.transferFromPermit2Approve.selector,
+                RouterModules.ERC20Manager.transferFromPermit2AndApprove.selector,
                 address(asset),
                 address(router),
                 address(rewardVault),
@@ -63,8 +63,8 @@ contract RouterModuleDepositFork is BaseRouterTest {
 
         // check that the tokens have been migrated
         assertEq(asset.balanceOf(account), 0);
-        assertEq(asset.balanceOf(router.getModule(RouterIdentifierMapping.DEPOSIT)), 0);
+        assertEq(asset.balanceOf(address(router.getModule(RouterIdentifierMapping.DEPOSIT))), 0);
         assertEq(IRewardVault(rewardVault).balanceOf(account), amount);
-        assertEq(IRewardVault(rewardVault).balanceOf(router.getModule(RouterIdentifierMapping.DEPOSIT)), 0);
+        assertEq(IRewardVault(rewardVault).balanceOf(address(router.getModule(RouterIdentifierMapping.DEPOSIT))), 0);
     }
 }

@@ -13,7 +13,7 @@ contract Router__execute is RouterBaseTest {
 
         // set the module at the first slot
         vm.startPrank(owner);
-        router.setModule(correctIdentifier, address(module));
+        router.setModule(correctIdentifier, address(module), false);
         vm.stopPrank();
 
         // construct the data for the correct module
@@ -55,7 +55,7 @@ contract Router__execute is RouterBaseTest {
 
         // set the module at the first slot
         vm.startPrank(owner);
-        router.setModule(correctIdentifier, address(module));
+        router.setModule(correctIdentifier, address(module), false);
         vm.stopPrank();
 
         // construct the valid data
@@ -97,7 +97,7 @@ contract Router__execute is RouterBaseTest {
 
         // set the module at the first slot
         vm.startPrank(owner);
-        router.setModule(99, address(module));
+        router.setModule(99, address(module), false);
         vm.stopPrank();
 
         // construct the valid data
@@ -133,10 +133,10 @@ contract Router__execute is RouterBaseTest {
 
         // set the modules at 4 differents slots
         vm.startPrank(owner);
-        router.setModule(0, address(module1));
-        router.setModule(1, address(module2));
-        router.setModule(9, address(module3));
-        router.setModule(47, address(module4));
+        router.setModule(0, address(module1), false);
+        router.setModule(1, address(module2), false);
+        router.setModule(9, address(module3), false);
+        router.setModule(47, address(module4), false);
         vm.stopPrank();
 
         // construct the valid data for calling the 4 modules
@@ -216,7 +216,7 @@ contract Router__execute is RouterBaseTest {
 
         // set the module at the first slot
         vm.startPrank(owner);
-        router.setModule(99, address(module));
+        router.setModule(99, address(module), false);
         vm.stopPrank();
 
         // construct the data to call the `delegateCallOnly` function in the module

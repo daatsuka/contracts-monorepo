@@ -8,7 +8,7 @@ import {RouterModuleClaim} from "src/router/modules/RouterModuleClaim.sol";
 
 contract DeployAndSetClaimModule is Script {
     function _run(Router router, address accountant) internal {
-        router.setModule(RouterIdentifierMapping.CLAIM, address(new RouterModuleClaim(accountant)));
+        router.setModule(RouterIdentifierMapping.CLAIM, address(new RouterModuleClaim(accountant)), true);
     }
 
     /// @notice Deploy the RouterModuleClaim contract and set it in the Router
@@ -22,7 +22,7 @@ contract DeployAndSetClaimModule is Script {
         _run(router, accountant);
 
         require(
-            keccak256(bytes(router.getModuleName(RouterIdentifierMapping.CLAIM)))
+            keccak256(bytes(router.getModule(RouterIdentifierMapping.CLAIM).name()))
                 == keccak256(bytes(type(RouterModuleClaim).name)),
             "Module incorrectly deployed"
         );

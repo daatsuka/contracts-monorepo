@@ -8,7 +8,7 @@ import {RouterModuleRewardsFetcher} from "src/router/modules/RouterModuleRewards
 
 contract DeployAndSetRewardsFetcherModule is Script {
     function _run(Router router) internal {
-        router.setModule(RouterIdentifierMapping.REWARDS_FETCHER, address(new RouterModuleRewardsFetcher()));
+        router.setModule(RouterIdentifierMapping.REWARDS_FETCHER, address(new RouterModuleRewardsFetcher()), true);
     }
 
     /// @notice Deploy the RouterModuleRewardsFetcher contract and set it in the Router
@@ -20,7 +20,7 @@ contract DeployAndSetRewardsFetcherModule is Script {
         _run(router);
 
         require(
-            keccak256(bytes(router.getModuleName(RouterIdentifierMapping.REWARDS_FETCHER)))
+            keccak256(bytes(router.getModule(RouterIdentifierMapping.REWARDS_FETCHER).name()))
                 == keccak256(bytes(type(RouterModuleRewardsFetcher).name)),
             "Module incorrectly deployed"
         );

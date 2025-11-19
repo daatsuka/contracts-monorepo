@@ -74,6 +74,6 @@ contract RouterModuleMigrationCurveFork is BaseRouterTest {
         router.execute(calls);
 
         assertEq(IERC20(asset).balanceOf(account), 0);
-        assertEq(IERC20(asset).balanceOf(router.getModule(RouterIdentifierMapping.MIGRATION_CURVE)), 0);
+        assertEq(IERC20(asset).balanceOf(address(router.getModule(RouterIdentifierMapping.MIGRATION_CURVE))), 0);
     }
 }

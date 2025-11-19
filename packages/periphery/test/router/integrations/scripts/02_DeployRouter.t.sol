@@ -18,17 +18,16 @@ contract Router__DeployRouterModulesScript is Test, DeployRouter {
         Router router = _run();
         vm.stopPrank();
 
-        assertEq(router.getModuleName(RouterIdentifierMapping.DEPOSIT), type(RouterModules.Deposit).name);
-        assertEq(router.getModuleName(RouterIdentifierMapping.WITHDRAW), type(RouterModules.Withdraw).name);
-        assertEq(router.getModuleName(RouterIdentifierMapping.CLAIM), type(RouterModules.Claim).name);
-        assertEq(
-            router.getModuleName(RouterIdentifierMapping.MIGRATION_STAKEDAOV1),
-            type(RouterModules.MigrationStakeDAOV1).name
-        );
-        assertEq(router.getModuleName(RouterIdentifierMapping.MIGRATION_CURVE), type(RouterModules.MigrationCurve).name);
-        assertEq(router.getModuleName(RouterIdentifierMapping.MIGRATION_YEARN), type(RouterModules.MigrationYearn).name);
-        assertEq(router.getModuleName(RouterIdentifierMapping.SD_TOKEN), type(RouterModules.SDToken).name);
-        assertEq(router.getModuleName(RouterIdentifierMapping.ERC20_MANAGER), type(RouterModules.ERC20Manager).name);
-        assertEq(router.getModuleName(RouterIdentifierMapping.ENSO), type(RouterModules.Enso).name);
+        // forgefmt: disable-start
+        assertEq(router.getModule(RouterIdentifierMapping.DEPOSIT).name(), type(RouterModules.Deposit).name);
+        assertEq(router.getModule(RouterIdentifierMapping.WITHDRAW).name(), type(RouterModules.Withdraw).name);
+        assertEq(router.getModule(RouterIdentifierMapping.CLAIM).name(), type(RouterModules.Claim).name);
+        assertEq(router.getModule(RouterIdentifierMapping.MIGRATION_STAKEDAOV1).name(), type(RouterModules.MigrationStakeDAOV1).name);
+        assertEq(router.getModule(RouterIdentifierMapping.MIGRATION_CURVE).name(), type(RouterModules.MigrationCurve).name);
+        assertEq(router.getModule(RouterIdentifierMapping.MIGRATION_YEARN).name(), type(RouterModules.MigrationYearn).name);
+        assertEq(router.getModule(RouterIdentifierMapping.SD_TOKEN).name(), type(RouterModules.SDToken).name);
+        assertEq(router.getModule(RouterIdentifierMapping.ERC20_MANAGER).name(), type(RouterModules.ERC20Manager).name);
+        assertEq(router.getModule(RouterIdentifierMapping.ENSO).name(), type(RouterModules.Enso).name);
+        // forgefmt: disable-end
     }
 }

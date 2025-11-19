@@ -8,7 +8,7 @@ import {RouterModuleWithdraw} from "src/router/modules/RouterModuleWithdraw.sol"
 
 contract DeployAndSetWithdrawModule is Script {
     function _run(Router router) internal {
-        router.setModule(RouterIdentifierMapping.WITHDRAW, address(new RouterModuleWithdraw()));
+        router.setModule(RouterIdentifierMapping.WITHDRAW, address(new RouterModuleWithdraw()), true);
     }
 
     /// @notice Deploy the RouterModuleWithdraw contract and set it in the Router
@@ -20,7 +20,7 @@ contract DeployAndSetWithdrawModule is Script {
         _run(router);
 
         require(
-            keccak256(bytes(router.getModuleName(RouterIdentifierMapping.WITHDRAW)))
+            keccak256(bytes(router.getModule(RouterIdentifierMapping.WITHDRAW).name()))
                 == keccak256(bytes(type(RouterModuleWithdraw).name)),
             "Module incorrectly deployed"
         );

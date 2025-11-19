@@ -24,10 +24,10 @@ contract RouterModuleMigrationYearn__migrate is RouterModulesTest {
         super.setUp();
 
         module = new RouterModuleMigrationYearn();
-        _cheat_setModule(RouterIdentifierMapping.MIGRATION_YEARN, address(module));
+        _cheat_setModule(RouterIdentifierMapping.MIGRATION_YEARN, address(module), false);
 
         moduleERC20Manager = new RouterModuleERC20Manager();
-        _cheat_setModule(RouterIdentifierMapping.ERC20_MANAGER, address(moduleERC20Manager));
+        _cheat_setModule(RouterIdentifierMapping.ERC20_MANAGER, address(moduleERC20Manager), false);
     }
 
     function test_RevertsIfCalledByUnauthorizedAddress(bytes32 randomNonce) external {

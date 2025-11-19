@@ -35,7 +35,7 @@ contract RouterModuleSDToken is RouterModuleBase {
     /// @param amount Amount of tokens to deposit
     /// @dev The router must own the tokens to deposit when this function is called.
     ///      For doing so, the caller must have signed a permit2 authorization and used it by
-    ///      calling the function `transferFromPermit2Approve` of the RouterModuleERC20Manager module
+    ///      calling the function `transferFromPermit2AndApprove` of the RouterModuleERC20Manager module
     ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
     function deposit(address depositor, uint256 amount) external onlyDelegateCall {
         IDepositor(depositor).deposit(amount, msg.sender);
@@ -50,7 +50,7 @@ contract RouterModuleSDToken is RouterModuleBase {
     /// @param amount Amount of sdToken to stake
     /// @dev The router must own the tokens to state when this function is called.
     ///      For doing so, the caller must have signed a permit2 authorization and used it by
-    ///      calling the function `transferFromPermit2Approve` of the RouterModuleERC20Manager module
+    ///      calling the function `transferFromPermit2AndApprove` of the RouterModuleERC20Manager module
     ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
     function stake(address gauge, uint256 amount) external onlyDelegateCall {
         // sdToken.approve(gauge, amount);
@@ -67,7 +67,7 @@ contract RouterModuleSDToken is RouterModuleBase {
     /// @param amount Amount of tokens to deposit
     /// @dev The router must own the tokens to deposit when this function is called.
     ///      For doing so, the caller must have signed a permit2 authorization and used it by
-    ///      calling the function `transferFromPermit2Approve` of the RouterModuleERC20Manager module
+    ///      calling the function `transferFromPermit2AndApprove` of the RouterModuleERC20Manager module
     ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
     function depositAndStake(address depositor, address gauge, uint256 amount) external onlyDelegateCall {
         // 1. Mint sdToken using Token

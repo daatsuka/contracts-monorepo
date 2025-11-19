@@ -34,9 +34,9 @@ contract RouterModulesTest is RewardVaultBaseTest, Permit2TestLibrary {
         router = new Router();
     }
 
-    function _cheat_setModule(uint8 identifier, address module) internal {
+    function _cheat_setModule(uint8 identifier, address module, bool safe) internal {
         vm.prank(routerOwner);
-        router.setModule(identifier, module);
+        router.setModule(identifier, module, safe);
     }
 
     function _mock_test_dependencies(uint256 accountBalance)
