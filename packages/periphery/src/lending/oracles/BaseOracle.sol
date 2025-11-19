@@ -180,6 +180,12 @@ abstract contract BaseOracle is IOracle {
         return uint256(latestPrice);
     }
 
+    /// @notice Version of the oracle.
+    /// @return version The version of the oracle.
+    function version() external pure returns (string memory) {
+        return "1.1.0";
+    }
+
     ///////////////////////////////////////////////////////////////
     // --- VIRTUAL FUNCTIONS
     ///////////////////////////////////////////////////////////////

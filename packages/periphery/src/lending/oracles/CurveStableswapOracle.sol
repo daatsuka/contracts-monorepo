@@ -7,7 +7,7 @@ import {BaseOracle} from "src/lending/oracles/BaseOracle.sol";
 
 /**
  * @title  CurveStableswapOracle
- * @notice Read-only price oracle that returns the value of one Curve
+ * @notice Read‑only market-based price oracle that returns the value of one Curve
  *         **StableSwap** LP token expressed in an arbitrary **quote
  *         asset** (USDC, crvUSD, USDT, …).
  *
