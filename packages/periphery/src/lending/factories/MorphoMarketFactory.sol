@@ -151,7 +151,7 @@ contract MorphoMarketFactory is ILendingFactory {
         vault.approve(morphoMarketParams.collateralToken, collateralToSupply);
 
         // Bootstrap utilisation: post enough collateral to reach 95 % of LLTV
-        IStrategyWrapper(morphoMarketParams.collateralToken).depositShares(collateralToSupply);
+        IStrategyWrapper(morphoMarketParams.collateralToken).depositShares(collateralToSupply, address(this));
 
         // Bootstrap utilisation: borrow 90 % of that
         MORPHO_BLUE.borrow({

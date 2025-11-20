@@ -10,10 +10,8 @@ interface IStrategyWrapper is IERC20, IERC20Metadata {
     function LENDING_PROTOCOL() external view returns (address);
 
     // Deposit
-    function depositShares() external;
-    function depositShares(uint256 amount) external;
-    function depositAssets() external;
-    function depositAssets(uint256 amount) external;
+    function depositShares(uint256 amount, address receiver) external;
+    function depositAssets(uint256 amount, address receiver) external;
 
     // Withdraw
     function withdraw() external;

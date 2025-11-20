@@ -122,7 +122,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     ///////////////////////////////////////////////////////////////
 
     event Claimed(address indexed token, address indexed account, uint256 amount);
-    event Deposited(address indexed user, uint256 amount, bytes32 marketId);
+    event Deposited(address indexed caller, address indexed receiver, uint256 amount, bytes32 marketId);
     event Withdrawn(address indexed user, uint256 amount);
     event Liquidated(address indexed liquidator, address indexed victim, uint256 amount);
     event MarketAdded(bytes32 marketId);
@@ -190,38 +190,21 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     // --- DEPOSIT
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Wrap **all** RewardVault shares owned by the caller into wrapper tokens (1:1 ratio)
-    /// @dev Use this when you ALREADY hold RewardVault shares.
-    ///      If you already have wrapped tokens, any pending main and extra rewards will be
-    ///      automatically claimed before the new deposit to prevent reward loss.
-    /// @custom:reverts ZeroAmount If the caller's share balance is zero
-    function depositShares() external {
-        depositShares(REWARD_VAULT.balanceOf(msg.sender));
-    }
-
     /// @notice Wrap `amount` RewardVault shares into wrapper tokens (1:1 ratio)
     /// @param amount Number of RewardVault shares the caller wants to wrap
     /// @dev Use this when you ALREADY hold RewardVault shares and wish to wrap a specific portion of them.
     ///      If you already have wrapped tokens, any pending main and extra rewards will be
     ///      automatically claimed before the new deposit to prevent reward loss.
+    /// @param receiver The address to receive the minted wrapper tokens
     /// @custom:reverts ZeroAmount If `amount` is zero
-    function depositShares(uint256 amount) public nonReentrant onlyInitialized {
+    function depositShares(uint256 amount, address receiver) public nonReentrant onlyInitialized {
         require(amount > 0, ZeroAmount());
+        if (receiver == address(0)) receiver = msg.sender;
 
         // 1. Transfer caller's shares to this contract (checkpoint)
         IERC20(address(REWARD_VAULT)).safeTransferFrom(msg.sender, address(this), amount);
 
-        _deposit(msg.sender, amount);
-    }
-
-    /// @notice Convert **all** underlying LP tokens owned by the caller into RewardVault
-    ///         shares and immediately wrap those shares into wrapper tokens (LP → share → wrapper)
-    /// @dev Use this when you DO NOT own RewardVault shares yet, only the raw LP tokens.
-    ///      If you already have wrapped tokens, any pending main and extra rewards will be
-    ///      automatically claimed before the new deposit to prevent reward loss.
-    /// @custom:reverts ZeroAmount If the caller's LP balance is zero
-    function depositAssets() external {
-        depositAssets(IERC20(REWARD_VAULT.asset()).balanceOf(msg.sender));
+        _deposit(receiver, amount);
     }
 
     /// @notice Convert `amount` underlying LP tokens into RewardVault shares and
@@ -231,30 +214,32 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     ///      and wish to wrap a specific portion of them.
     ///      If you already have wrapped tokens, any pending main and extra rewards will be
     ///      automatically claimed before the new deposit to prevent reward loss.
+    /// @param receiver The address to receive the minted wrapper tokens
     /// @custom:reverts ZeroAmount If `amount` is zero
-    function depositAssets(uint256 amount) public nonReentrant onlyInitialized {
+    function depositAssets(uint256 amount, address receiver) public nonReentrant onlyInitialized {
         require(amount > 0, ZeroAmount());
+        if (receiver == address(0)) receiver = msg.sender;
 
         // 1. Get RewardVault's shares by depositing the underlying protocol LP tokens (checkpoint)
         IERC20(REWARD_VAULT.asset()).safeTransferFrom(msg.sender, address(this), amount);
         uint256 shares = REWARD_VAULT.deposit(amount, address(this), address(this));
 
-        _deposit(msg.sender, shares);
+        _deposit(receiver, shares);
     }
 
-    function _deposit(address account, uint256 amount) internal {
+    function _deposit(address receiver, uint256 amount) internal {
         // 1. Update the user checkpoint
-        _updateUserCheckpoint(account, amount);
+        _updateUserCheckpoint(receiver, amount);
 
         // 2. Mint wrapped tokens (1:1)
         _update(address(0), address(this), amount);
 
         // 3. Supply the minted tokens as collateral to the expected lending market
         depositUnlocked = true;
-        _supplyLendingProtocol(account, amount);
+        _supplyLendingProtocol(receiver, amount);
         depositUnlocked = false;
 
-        emit Deposited(account, amount, lendingMarketId);
+        emit Deposited(msg.sender, receiver, amount, lendingMarketId);
     }
 
     ///////////////////////////////////////////////////////////////

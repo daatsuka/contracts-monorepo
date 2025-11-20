@@ -492,7 +492,7 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         assertEq(rewardVault.balanceOf(user), position.baseAmount, "User: should have the correct reward vault balance");
         vm.startPrank(user);
         rewardVault.approve(address(wrapper), position.baseAmount);
-        wrapper.depositShares();
+        wrapper.depositShares(position.baseAmount, user);
         assertEq(rewardVault.balanceOf(user), 0, "User: should have no reward vault balance");
         assertEq(
             rewardVault.balanceOf(address(wrapper)),
@@ -649,7 +649,7 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         rewardVault.approve(address(wrapper), amount);
 
         // 3. Deposit the shares token into the wrapper
-        wrapper.depositShares();
+        wrapper.depositShares(rewardVault.balanceOf(account), account);
         vm.stopPrank();
     }
 
