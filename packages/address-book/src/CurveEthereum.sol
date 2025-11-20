@@ -61,7 +61,7 @@ library CurveStrategy {
     address internal constant CONVEX_SIDECAR_IMPLEMENTATION = 0xef7cfFDeF21538B63Cc541bf206BB382d922A216;
     address internal constant CONVEX_SIDECAR_FACTORY = 0x6DFA6232eC23E029d4322115f491a912De9cF9E7;
 
-    address internal constant REGISTRAR= 0x1c3A4d06532D9D1C631F99eC50dD72dA43a5c6De;
+    address internal constant REGISTRAR = 0x1c3A4d06532D9D1C631F99eC50dD72dA43a5c6De;
     address internal constant FACTORY = 0xEf9bef9AB7b578eb0654F0cD2C75519c9A3f7FE1;
     address internal constant ALLOCATOR = 0x3680cCE0D97BbbfA47765D7429ff207d03a7364F;
 

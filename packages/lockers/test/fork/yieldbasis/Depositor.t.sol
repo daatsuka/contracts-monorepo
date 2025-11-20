@@ -45,7 +45,6 @@ contract YieldBasisDepositorForkTest is BaseDepositorTest {
         safe = ISafe(address(SafeLibrary.deploySafe(owners, 1, 0)));
         locker = address(safe);
 
-
         // Deploy DepositorBase Contract first
         depositor = new YieldBasisDepositor(token, locker, sdToken, address(safe), VE_YB);
 
@@ -68,7 +67,6 @@ contract YieldBasisDepositorForkTest is BaseDepositorTest {
         vm.prank(address(safe));
         safe.enableModule(address(depositor));
 
-
         // Seed initial lock for YieldBasis (required for deposit functionality)
         _seedInitialLock();
 
@@ -81,7 +79,11 @@ contract YieldBasisDepositorForkTest is BaseDepositorTest {
     }
 
     function test_setup_handler() public {
-        assertEq(YieldBasisFallbackHandler(address(fallbackHandler)).DEPOSITOR(), address(depositor), "Depositor address mismatch");
+        assertEq(
+            YieldBasisFallbackHandler(address(fallbackHandler)).DEPOSITOR(),
+            address(depositor),
+            "Depositor address mismatch"
+        );
     }
 
     // Test that verifies YieldBasis deposit behavior (tokens go to veToken, residue stays in locker)
@@ -224,11 +226,7 @@ contract YieldBasisDepositorForkTest is BaseDepositorTest {
             safeLockedAfter,
             "Last synced lock amount should be updated"
         );
-        assertEq(
-            IVeToken(VE_YB).locked__end(locker),
-            type(uint256).max,
-            "Locker should remain in infinite lock mode"
-        );
+        assertEq(IVeToken(VE_YB).locked__end(locker), type(uint256).max, "Locker should remain in infinite lock mode");
     }
 
     function test_VeNFTTransferCannotBeSpoofed() public {
@@ -262,11 +260,7 @@ contract YieldBasisDepositorForkTest is BaseDepositorTest {
 
         address attacker = makeAddr("attacker");
         bytes memory data = abi.encodeWithSelector(
-            YieldBasisFallbackHandler.onERC721Received.selector,
-            address(0),
-            user,
-            userLockId,
-            bytes("")
+            YieldBasisFallbackHandler.onERC721Received.selector, address(0), user, userLockId, bytes("")
         );
 
         vm.expectRevert(YieldBasisFallbackHandler.NotVeToken.selector);

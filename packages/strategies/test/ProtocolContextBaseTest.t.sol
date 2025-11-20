@@ -62,10 +62,8 @@ contract MockAccountant {
 }
 
 contract MockModuleManager {
-    function execTransactionFromModule(
-        address to,
-        uint256 value,
-        bytes memory data,
-        IModuleManager.Operation operation
-    ) external returns (bool success) {}
+    function execTransactionFromModule(address to, uint256 value, bytes memory data, IModuleManager.Operation operation)
+        external
+        returns (bool success)
+    {}
 }

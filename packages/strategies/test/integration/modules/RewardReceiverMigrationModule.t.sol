@@ -15,7 +15,6 @@ import {Safe, Enum} from "@safe/contracts/Safe.sol";
 import {ProtocolController} from "src/ProtocolController.sol";
 import {ProtocolTimelock} from "src/governance/ProtocolTimelock.sol";
 
-
 import {Registrar} from "src/Registrar.sol";
 import {RewardRouter} from "src/RewardRouter.sol";
 import {RewardReceiver} from "src/RewardReceiver.sol";
@@ -44,7 +43,7 @@ contract RewardReceiverMigrationModuleTest is Test {
     address internal constant TARGET_GAUGE = 0xf69Fb60B79E463384b40dbFDFB633AB5a863C9A2;
 
     ProtocolTimelock public protocolTimelock = ProtocolTimelock(payable(CS.PROTOCOL_TIMELOCK));
-    ProtocolController public protocolController   = ProtocolController(CS.PROTOCOL_CONTROLLER);
+    ProtocolController public protocolController = ProtocolController(CS.PROTOCOL_CONTROLLER);
 
     address public constant OLD_SIDECAR_FACTORY = 0x7Fa7fDb80b17f502C323D14Fa654a1e56B03C592;
 
@@ -77,7 +76,8 @@ contract RewardReceiverMigrationModuleTest is Test {
         registrar = new Registrar({_protocolController: address(protocolController)});
 
         /// 1. Deploy the reward router.
-        rewardRouter = new RewardRouter({_protocolController: address(protocolController), _merkleDistributor: merkleDistributor});
+        rewardRouter =
+            new RewardRouter({_protocolController: address(protocolController), _merkleDistributor: merkleDistributor});
 
         /// 2. Deploy the reward receiver.
         rewardReceiverImplementation = new RewardReceiver();
@@ -120,10 +120,7 @@ contract RewardReceiverMigrationModuleTest is Test {
 
         /// 6. Curve Strategy.
         strategy = new CurveStrategy({
-            _registry: address(protocolController),
-            _locker: CL.LOCKER,
-            _gateway: CS.GATEWAY,
-            _minter: CP.MINTER
+            _registry: address(protocolController), _locker: CL.LOCKER, _gateway: CS.GATEWAY, _minter: CP.MINTER
         });
 
         CurveFactory.ConstructorParams memory params = CurveFactory.ConstructorParams({
@@ -143,9 +140,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         });
 
         /// 7. Curve Factory.
-        factory = new CurveFactory(
-            params
-        );
+        factory = new CurveFactory(params);
 
         // Compute prevModule values ONCE at the initial state
         // Both schedule and execute will use these same values
@@ -169,7 +164,9 @@ contract RewardReceiverMigrationModuleTest is Test {
 
         vm.startPrank(DAO.GOVERNANCE);
         protocolController.setPermission(address(rewardRouter), address(this), RewardRouter.execute.selector, true);
-        protocolController.setPermission(address(allocator), address(CL.LOCKER), OnlyBoostAllocator.setLockerOnly.selector, true);
+        protocolController.setPermission(
+            address(allocator), address(CL.LOCKER), OnlyBoostAllocator.setLockerOnly.selector, true
+        );
         vm.stopPrank();
     }
 
@@ -218,7 +215,9 @@ contract RewardReceiverMigrationModuleTest is Test {
         uint256 legacyPid;
         if (hadLegacySidecar) {
             legacyPid = ConvexSidecar(legacySidecar).pid();
-            assertTrue(protocolController.isValidAllocationTarget(gauge, legacySidecar), "Legacy sidecar not whitelisted");
+            assertTrue(
+                protocolController.isValidAllocationTarget(gauge, legacySidecar), "Legacy sidecar not whitelisted"
+            );
             assertFalse(allocator.lockerOnly(gauge), "Allocator unexpectedly locker-only");
 
             vm.expectEmit(true, true, true, true, address(allocator));
@@ -231,10 +230,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         bytes memory initData = abi.encodePacked(vault, legacyRewardReceiver, address(rewardRouter));
         bytes32 salt = keccak256(initData);
         address expectedNewRewardReceiver = Clones.predictDeterministicAddressWithImmutableArgs(
-            factory.REWARD_RECEIVER_IMPLEMENTATION(),
-            initData,
-            salt,
-            address(module)
+            factory.REWARD_RECEIVER_IMPLEMENTATION(), initData, salt, address(module)
         );
 
         module.migrate(gauge);
@@ -261,7 +257,9 @@ contract RewardReceiverMigrationModuleTest is Test {
         if (hadLegacySidecar) {
             assertEq(ConvexSidecar(legacySidecar).balanceOf(), 0, "Legacy sidecar not fully drained");
             assertNotEq(newSidecar, address(0), "New sidecar not created");
-            assertFalse(protocolController.isValidAllocationTarget(gauge, legacySidecar), "Legacy sidecar still whitelisted");
+            assertFalse(
+                protocolController.isValidAllocationTarget(gauge, legacySidecar), "Legacy sidecar still whitelisted"
+            );
             assertTrue(protocolController.isValidAllocationTarget(gauge, newSidecar), "New sidecar not whitelisted");
             assertEq(ConvexSidecar(newSidecar).pid(), legacyPid, "Sidecar PID mismatch");
         } else {
@@ -273,11 +271,17 @@ contract RewardReceiverMigrationModuleTest is Test {
         // Re-running the migrate must not alter state or resurrect legacy sidecar
         module.migrate(gauge);
 
-        assertEq(protocolController.rewardReceiver(gauge), newRewardReceiver, "Reward receiver changed after idempotent call");
+        assertEq(
+            protocolController.rewardReceiver(gauge), newRewardReceiver, "Reward receiver changed after idempotent call"
+        );
         if (hadLegacySidecar) {
             assertEq(sidecarFactory.sidecar(gauge), newSidecar, "Sidecar changed after idempotent call");
-            assertFalse(protocolController.isValidAllocationTarget(gauge, legacySidecar), "Legacy sidecar re-whitelisted");
-            assertTrue(protocolController.isValidAllocationTarget(gauge, newSidecar), "New sidecar no longer whitelisted");
+            assertFalse(
+                protocolController.isValidAllocationTarget(gauge, legacySidecar), "Legacy sidecar re-whitelisted"
+            );
+            assertTrue(
+                protocolController.isValidAllocationTarget(gauge, newSidecar), "New sidecar no longer whitelisted"
+            );
         } else {
             assertEq(sidecarFactory.sidecar(gauge), address(0), "Sidecar unexpectedly deployed on idempotent call");
         }
@@ -289,7 +293,7 @@ contract RewardReceiverMigrationModuleTest is Test {
         address[] memory gauges = new address[](1);
         gauges[0] = gauge;
 
-        /// 1b.1 
+        /// 1b.1
         IAccountant(CS.ACCOUNTANT).harvest(gauges, harvestData, msg.sender);
 
         bytes[] memory calls = new bytes[](1);
@@ -298,24 +302,25 @@ contract RewardReceiverMigrationModuleTest is Test {
         rewardRouter.execute(calls);
     }
 
-      function test_migrate_revertsWhenFactorySidecarMismatch() public {
-          address wrongSidecarFactory = address(0xBEEF);
-          MockCurveFactory fakeFactory = new MockCurveFactory(address(rewardReceiverImplementation), wrongSidecarFactory);
+    function test_migrate_revertsWhenFactorySidecarMismatch() public {
+        address wrongSidecarFactory = address(0xBEEF);
+        MockCurveFactory fakeFactory = new MockCurveFactory(address(rewardReceiverImplementation), wrongSidecarFactory);
 
-          vm.prank(address(protocolTimelock));
-          protocolController.setFactory(PROTOCOL_ID, address(fakeFactory));
+        vm.prank(address(protocolTimelock));
+        protocolController.setFactory(PROTOCOL_ID, address(fakeFactory));
 
-          vm.expectRevert(
-              abi.encodeWithSelector(
-                  RewardReceiverMigrationModule.UnexpectedSidecarFactory.selector, address(sidecarFactory), wrongSidecarFactory
-              )
-          );
-          module.migrate(TARGET_GAUGE);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                RewardReceiverMigrationModule.UnexpectedSidecarFactory.selector,
+                address(sidecarFactory),
+                wrongSidecarFactory
+            )
+        );
+        module.migrate(TARGET_GAUGE);
 
-          vm.prank(address(protocolTimelock));
-          protocolController.setFactory(PROTOCOL_ID, address(factory));
-
-      }
+        vm.prank(address(protocolTimelock));
+        protocolController.setFactory(PROTOCOL_ID, address(factory));
+    }
 
     //////////////////////////////////////////////////////
     // --- INTERNAL FUNCTIONS
@@ -430,13 +435,14 @@ contract RewardReceiverMigrationModuleTest is Test {
         // 15. Revoke legacy strategy minting rights
         targets[14] = CS.GATEWAY;
         values[14] = 0;
-        payloads[14] =
-            _buildLockerExecutePayload(CP.MINTER, abi.encodeWithSignature("toggle_approve_mint(address)", OLD_STRATEGY));
-
+        payloads[14] = _buildLockerExecutePayload(
+            CP.MINTER, abi.encodeWithSignature("toggle_approve_mint(address)", OLD_STRATEGY)
+        );
 
         targets[15] = address(protocolController);
         values[15] = 0;
-        payloads[15] = abi.encodeWithSelector(protocolController.setPermissionSetter.selector, address(DAO.GOVERNANCE), true);
+        payloads[15] =
+            abi.encodeWithSelector(protocolController.setPermissionSetter.selector, address(DAO.GOVERNANCE), true);
 
         bytes32 predecessor = bytes32(0);
         bytes32 salt = keccak256("RewardReceiverMigration");
@@ -515,12 +521,14 @@ contract RewardReceiverMigrationModuleTest is Test {
 
         targets[14] = CS.GATEWAY;
         values[14] = 0;
-        payloads[14] =
-            _buildLockerExecutePayload(CP.MINTER, abi.encodeWithSignature("toggle_approve_mint(address)", OLD_STRATEGY));
+        payloads[14] = _buildLockerExecutePayload(
+            CP.MINTER, abi.encodeWithSignature("toggle_approve_mint(address)", OLD_STRATEGY)
+        );
 
         targets[15] = address(protocolController);
         values[15] = 0;
-        payloads[15] = abi.encodeWithSelector(protocolController.setPermissionSetter.selector, address(DAO.GOVERNANCE), true);
+        payloads[15] =
+            abi.encodeWithSelector(protocolController.setPermissionSetter.selector, address(DAO.GOVERNANCE), true);
 
         bytes32 predecessor = bytes32(0);
         bytes32 salt = keccak256("RewardReceiverMigration");
@@ -544,7 +552,11 @@ contract RewardReceiverMigrationModuleTest is Test {
     /// @param prevModule The previous module in the linked list
     /// @param moduleToDisable The module address to disable
     /// @return payload The encoded Safe.execTransaction call
-    function _buildDisableModulePayload(address prevModule, address moduleToDisable) internal view returns (bytes memory payload) {
+    function _buildDisableModulePayload(address prevModule, address moduleToDisable)
+        internal
+        view
+        returns (bytes memory payload)
+    {
         payload = abi.encodeCall(
             Safe.execTransaction,
             (
@@ -587,7 +599,11 @@ contract RewardReceiverMigrationModuleTest is Test {
     /// @param target The contract the locker should interact with.
     /// @param callData Calldata to forward to the target.
     /// @return payload Encoded Safe.execTransaction call ready for the timelock.
-    function _buildLockerExecutePayload(address target, bytes memory callData) internal view returns (bytes memory payload) {
+    function _buildLockerExecutePayload(address target, bytes memory callData)
+        internal
+        view
+        returns (bytes memory payload)
+    {
         payload = abi.encodeCall(
             Safe.execTransaction,
             (
@@ -604,7 +620,6 @@ contract RewardReceiverMigrationModuleTest is Test {
             )
         );
     }
-
 }
 
 contract MockCurveFactory is ICurveFactory {

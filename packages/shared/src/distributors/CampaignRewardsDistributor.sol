@@ -169,9 +169,14 @@ contract CampaignRewardsDistributor is UniversalRewardsDistributor {
     /// @dev Tokens are transferred from msg.sender to this contract
     /// @dev The incentive starts immediately (block.timestamp)
     /// @dev fromChainId is set to block.chainid and sender is set to msg.sender
-    function addIncentive(address gauge, address reward, uint256 startTimestamp, uint256 duration, uint256 amount, address manager)
-        external
-    {
+    function addIncentive(
+        address gauge,
+        address reward,
+        uint256 startTimestamp,
+        uint256 duration,
+        uint256 amount,
+        address manager
+    ) external {
         // Transfer reward tokens from caller to this contract
         SafeTransferLib.safeTransferFrom(reward, msg.sender, address(this), amount);
 
@@ -232,9 +237,12 @@ contract CampaignRewardsDistributor is UniversalRewardsDistributor {
     /// @param campaignIncentives Array of incentive data to process
     /// @param chainId Chain ID where the incentives originate from
     /// @param sender Address of the sender who created the incentives
-    function _addIncentiveBatch(CampaignIncentive[] memory campaignIncentives, uint startTimestamp, uint256 chainId, address sender)
-        internal
-    {
+    function _addIncentiveBatch(
+        CampaignIncentive[] memory campaignIncentives,
+        uint256 startTimestamp,
+        uint256 chainId,
+        address sender
+    ) internal {
         uint256 length = campaignIncentives.length;
 
         // Process each incentive in the batch

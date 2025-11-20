@@ -18,7 +18,6 @@ import {Safe, Enum} from "@safe/contracts/Safe.sol";
 import {ProtocolController} from "src/ProtocolController.sol";
 import {ProtocolTimelock} from "src/governance/ProtocolTimelock.sol";
 
-
 import {Registrar} from "src/Registrar.sol";
 import {RewardRouter} from "src/RewardRouter.sol";
 import {RewardReceiver} from "src/RewardReceiver.sol";
@@ -45,7 +44,7 @@ contract DeployRewardMigrationModule is Script {
     address public constant OLD_STRATEGY = 0x69D61428d089C2F35Bf6a472F540D0F82D1EA2cd;
 
     ProtocolTimelock public protocolTimelock = ProtocolTimelock(payable(CS.PROTOCOL_TIMELOCK));
-    ProtocolController public protocolController   = ProtocolController(CS.PROTOCOL_CONTROLLER);
+    ProtocolController public protocolController = ProtocolController(CS.PROTOCOL_CONTROLLER);
 
     RewardRouter public rewardRouter;
     OnlyBoostAllocator public allocator;
@@ -57,45 +56,45 @@ contract DeployRewardMigrationModule is Script {
 
     Registrar public registrar;
     RewardReceiverMigrationModule module;
+
     function run() public {
         vm.startBroadcast();
 
         /// 0. Registrar.
-        registrar = new Registrar({
-            _protocolController: address(protocolController)
+        registrar = new Registrar({_protocolController: address(protocolController)});
+
+        /// 1. Deploy the reward router.
+        rewardRouter =
+            new RewardRouter({_protocolController: address(protocolController), _merkleDistributor: address(0)});
+
+        /// 2. Deploy the reward receiver.
+        rewardReceiverImplementation = new RewardReceiver();
+
+        /// 3. Convex Implementation.
+        sidecarImplementation = new ConvexSidecar({
+            _accountant: CS.ACCOUNTANT,
+            _protocolController: address(protocolController),
+            _cvx: CP.CONVEX_TOKEN,
+            _booster: CP.CONVEX_BOOSTER
         });
 
-         /// 1. Deploy the reward router.
-         rewardRouter = new RewardRouter({_protocolController: address(protocolController), _merkleDistributor: address(0)});
+        /// 4. Convex Sidecar Factory.
+        sidecarFactory = new ConvexSidecarFactory({
+            _implementation: address(sidecarImplementation),
+            _protocolController: address(protocolController),
+            _booster: CP.CONVEX_BOOSTER
+        });
 
-         /// 2. Deploy the reward receiver.
-         rewardReceiverImplementation = new RewardReceiver();
-
-         /// 3. Convex Implementation.
-         sidecarImplementation = new ConvexSidecar({
-             _accountant: CS.ACCOUNTANT,
-             _protocolController: address(protocolController),
-             _cvx: CP.CONVEX_TOKEN,
-             _booster: CP.CONVEX_BOOSTER
-         });
-
-         /// 4. Convex Sidecar Factory.
-         sidecarFactory = new ConvexSidecarFactory({
-             _implementation: address(sidecarImplementation),
-             _protocolController: address(protocolController),
-             _booster: CP.CONVEX_BOOSTER
-         });
-
-         /// 5. Reward Receiver Migration Module.
-         module = new RewardReceiverMigrationModule({
-             _protocolId: PROTOCOL_ID,
-             _protocolController: address(protocolController),
-             _locker: CL.LOCKER,
-             _gateway: CS.GATEWAY,
-             _rewardRouter: address(rewardRouter),
-             _oldSidecarFactory: CS.CONVEX_SIDECAR_FACTORY,
-             _newSidecarFactory: address(sidecarFactory)
-         });
+        /// 5. Reward Receiver Migration Module.
+        module = new RewardReceiverMigrationModule({
+            _protocolId: PROTOCOL_ID,
+            _protocolController: address(protocolController),
+            _locker: CL.LOCKER,
+            _gateway: CS.GATEWAY,
+            _rewardRouter: address(rewardRouter),
+            _oldSidecarFactory: CS.CONVEX_SIDECAR_FACTORY,
+            _newSidecarFactory: address(sidecarFactory)
+        });
 
         /// 5. Only Boost Allocator.
         allocator = new OnlyBoostAllocator({
@@ -107,13 +106,10 @@ contract DeployRewardMigrationModule is Script {
             _convexBoostHolder: CP.CONVEX_PROXY
         });
 
-         /// 6. Curve Strategy.
-         strategy = new CurveStrategy({
-             _registry: address(protocolController),
-             _locker: CL.LOCKER,
-             _gateway: CS.GATEWAY,
-             _minter: CP.MINTER
-         });
+        /// 6. Curve Strategy.
+        strategy = new CurveStrategy({
+            _registry: address(protocolController), _locker: CL.LOCKER, _gateway: CS.GATEWAY, _minter: CP.MINTER
+        });
 
         CurveFactory.ConstructorParams memory params = CurveFactory.ConstructorParams({
             gaugeController: CP.GAUGE_CONTROLLER,
@@ -132,9 +128,7 @@ contract DeployRewardMigrationModule is Script {
         });
 
         /// 7. Curve Factory.
-        factory = new CurveFactory(
-            params
-        );
+        factory = new CurveFactory(params);
 
         vm.stopBroadcast();
     }

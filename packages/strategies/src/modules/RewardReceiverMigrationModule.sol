@@ -20,7 +20,6 @@ import {ConvexSidecarFactory} from "src/integrations/curve/ConvexSidecarFactory.
 
 /// @notice RewardReceiverMigrationModule is a module that migrates the reward receiver from a legacy reward receiver to a new reward receiver.
 contract RewardReceiverMigrationModule is ProtocolContext {
-
     /// @notice Cache struct to avoid stack too deep errors.
     struct Cache {
         address vault;
@@ -53,11 +52,19 @@ contract RewardReceiverMigrationModule is ProtocolContext {
     error UnexpectedSidecarFactory(address expected, address actual);
 
     /// @notice Emitted when the migration is completed.
-    event MigrationCompleted(address indexed vault, address indexed gauge, address newSidecar, address newRewardReceiver);
+    event MigrationCompleted(
+        address indexed vault, address indexed gauge, address newSidecar, address newRewardReceiver
+    );
 
-    constructor(bytes4 _protocolId, address _protocolController, address _locker, address _gateway, address _rewardRouter, address _oldSidecarFactory, address _newSidecarFactory)
-        ProtocolContext(_protocolId, _protocolController, _locker, _gateway)
-    {
+    constructor(
+        bytes4 _protocolId,
+        address _protocolController,
+        address _locker,
+        address _gateway,
+        address _rewardRouter,
+        address _oldSidecarFactory,
+        address _newSidecarFactory
+    ) ProtocolContext(_protocolId, _protocolController, _locker, _gateway) {
         REWARD_ROUTER = _rewardRouter;
         OLD_SIDECAR_FACTORY = _oldSidecarFactory;
         NEW_SIDECAR_FACTORY = _newSidecarFactory;
@@ -80,18 +87,21 @@ contract RewardReceiverMigrationModule is ProtocolContext {
             newRewardReceiverImplementation: ICurveFactory(factory).REWARD_RECEIVER_IMPLEMENTATION()
         });
 
-        require (cache.sidecarFactory == NEW_SIDECAR_FACTORY, UnexpectedSidecarFactory(NEW_SIDECAR_FACTORY, cache.sidecarFactory));
+        require(
+            cache.sidecarFactory == NEW_SIDECAR_FACTORY,
+            UnexpectedSidecarFactory(NEW_SIDECAR_FACTORY, cache.sidecarFactory)
+        );
 
         address legacyRewardReceiver = _getLegacyRewardReceiver(cache.rewardReceiver);
         bytes memory data = abi.encodePacked(cache.vault, legacyRewardReceiver, REWARD_ROUTER);
 
         /// 0b. Check if the migration is possible.
-        if(_isAlreadyMigrated(gauge, cache.factory, cache.newRewardReceiverImplementation, data)) return;
+        if (_isAlreadyMigrated(gauge, cache.factory, cache.newRewardReceiverImplementation, data)) return;
 
         /// 1a. Flush residual rewards if the old sidecar is not zero address.
-        uint pid;
+        uint256 pid;
         address newSidecar;
-        if(cache.sidecar != address(0)) {
+        if (cache.sidecar != address(0)) {
             /// 1b. Flush residual rewards using `ConvexSidecar.claimExtraRewards()`
             ConvexSidecar(cache.sidecar).claimExtraRewards();
 
@@ -99,34 +109,46 @@ contract RewardReceiverMigrationModule is ProtocolContext {
             pid = ConvexSidecar(cache.sidecar).pid();
 
             /// 1d. Freeze Convex allocations using `OnlyBoostAllocator.setLockerOnly(gauge, true)`
-            require(_executeTransaction(address(cache.allocator), abi.encodeWithSelector(OnlyBoostAllocator.setLockerOnly.selector, gauge, true)), SetLockerOnlyFailed());
+            require(
+                _executeTransaction(
+                    address(cache.allocator),
+                    abi.encodeWithSelector(OnlyBoostAllocator.setLockerOnly.selector, gauge, true)
+                ),
+                SetLockerOnlyFailed()
+            );
 
             /// 1e. Rebalance the strategy to drain the old sidecar.
             IStrategy(cache.strategy).rebalance(gauge);
 
-            /// 1f. Disable old sidecar in the ProtocolController using `removeValidAllocationTarget(gauge, oldSidecar)` 
+            /// 1f. Disable old sidecar in the ProtocolController using `removeValidAllocationTarget(gauge, oldSidecar)`
             PROTOCOL_CONTROLLER.removeValidAllocationTarget(gauge, cache.sidecar);
 
             /// 1g. Deploy new sidecar using `ConvexSidecarFactory.create(gauge, abi.encode(pid))` using the new ConvexSidecarFactory contract
             newSidecar = ConvexSidecarFactory(cache.sidecarFactory).sidecar(gauge);
 
-            if(newSidecar == address(0)) {
+            if (newSidecar == address(0)) {
                 newSidecar = ConvexSidecarFactory(cache.sidecarFactory).create(gauge, abi.encode(pid));
             }
 
             /// 1i. Reenable Convex allocations using `OnlyBoostAllocator.setLockerOnly(gauge, false)`
-            require(_executeTransaction(address(cache.allocator), abi.encodeWithSelector(OnlyBoostAllocator.setLockerOnly.selector, gauge, false)), SetLockerOnlyFailed());
+            require(
+                _executeTransaction(
+                    address(cache.allocator),
+                    abi.encodeWithSelector(OnlyBoostAllocator.setLockerOnly.selector, gauge, false)
+                ),
+                SetLockerOnlyFailed()
+            );
 
             /// 1j. Repopulate the new sidecar using `Strategy.rebalance(gauge)`
             IStrategy(cache.strategy).rebalance(gauge);
         }
 
-
         /// 2 Generate a deterministic salt based on the initialization data.
         bytes32 salt = keccak256(data);
 
         /// 2b. Clone the reward receiver implementation with the initialization data.
-        address newRewardReceiver = Clones.cloneDeterministicWithImmutableArgs(cache.newRewardReceiverImplementation, data, salt);
+        address newRewardReceiver =
+            Clones.cloneDeterministicWithImmutableArgs(cache.newRewardReceiverImplementation, data, salt);
 
         /// 3. Update the reward receiver in the ProtocolController.
         PROTOCOL_CONTROLLER.registerVault(gauge, cache.vault, cache.asset, newRewardReceiver, PROTOCOL_ID);
@@ -141,17 +163,29 @@ contract RewardReceiverMigrationModule is ProtocolContext {
     /// @notice Checks if the migration is possible.
     /// @dev The migration is onlu possible if the gauge was not already migrated.
     /// It should not revert. This function is used in the Factory to migrate before syncing extra rewards.
-    function _isAlreadyMigrated(address gauge, address factory, address newRewardReceiverImplementation, bytes memory data) internal view returns (bool) {
-        return PROTOCOL_CONTROLLER.rewardReceiver(gauge) == getRewardReceiverAddress(newRewardReceiverImplementation, factory, data)
-            || PROTOCOL_CONTROLLER.rewardReceiver(gauge) == getRewardReceiverAddress(newRewardReceiverImplementation, address(this), data);
+    function _isAlreadyMigrated(
+        address gauge,
+        address factory,
+        address newRewardReceiverImplementation,
+        bytes memory data
+    ) internal view returns (bool) {
+        return PROTOCOL_CONTROLLER.rewardReceiver(gauge)
+                == getRewardReceiverAddress(newRewardReceiverImplementation, factory, data)
+            || PROTOCOL_CONTROLLER.rewardReceiver(gauge)
+                == getRewardReceiverAddress(newRewardReceiverImplementation, address(this), data);
     }
 
     /// @notice Computes the reward receiver address for a given deployer and data.
     /// @param deployer The deployer of the reward receiver (factory or module).
     /// @return rewardReceiver The address of the reward receiver.
-    function getRewardReceiverAddress(address newRewardReceiverImplementation, address deployer, bytes memory data) internal pure returns (address rewardReceiver) {
+    function getRewardReceiverAddress(address newRewardReceiverImplementation, address deployer, bytes memory data)
+        internal
+        pure
+        returns (address rewardReceiver)
+    {
         bytes32 salt = keccak256(data);
-        return Clones.predictDeterministicAddressWithImmutableArgs(newRewardReceiverImplementation, data, salt, deployer);
+        return
+            Clones.predictDeterministicAddressWithImmutableArgs(newRewardReceiverImplementation, data, salt, deployer);
     }
 
     /// @notice Computes the legacy reward receiver address for a given current reward receiver.

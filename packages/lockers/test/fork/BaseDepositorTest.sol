@@ -310,7 +310,6 @@ abstract contract BaseDepositorTest is CommonBase, Test {
         depositor.deposit(amount, user);
     }
 
-
     function test_depositAll_RevertIfZeroBalance() public {
         address user = makeAddr("user");
 
@@ -322,7 +321,6 @@ abstract contract BaseDepositorTest is CommonBase, Test {
         vm.expectRevert(DepositorBase.AMOUNT_ZERO.selector);
         depositor.depositAll(user);
     }
-
 
     function test_deposit_DifferentUserAndCaller() public {
         address caller = makeAddr("caller");
@@ -355,5 +353,4 @@ abstract contract BaseDepositorTest is CommonBase, Test {
         );
         assertEq(IERC20(sdToken).balanceOf(caller), 0, "Caller sdToken balance should remain zero");
     }
-
 }

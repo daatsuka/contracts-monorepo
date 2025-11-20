@@ -261,7 +261,8 @@ contract ZeroLendTest is BaseZeroLendTokenTest {
         uint256 endLockTimestamp =
             ILockerToken(address(zeroLockerToken)).locked(ISdZeroDepositor(address(depositor)).zeroLockedTokenId()).end;
         uint256 zeroLockedAmount =
-            ILockerToken(address(zeroLockerToken)).locked(ISdZeroDepositor(address(depositor)).zeroLockedTokenId())
+            ILockerToken(address(zeroLockerToken))
+        .locked(ISdZeroDepositor(address(depositor)).zeroLockedTokenId())
         .amount;
 
         // fast forward to 4 years after locking

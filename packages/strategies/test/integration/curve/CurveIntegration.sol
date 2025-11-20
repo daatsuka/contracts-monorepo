@@ -129,13 +129,9 @@ abstract contract CurveIntegration is BaseIntegrationTest {
             registrar: address(registrar)
         });
 
-        factory = address(
-            new CurveFactory(
-                params
-            )
-        );
+        factory = address(new CurveFactory(params));
 
-         /// 4. Ensure manual overrides can be configured through the allocator.
+        /// 4. Ensure manual overrides can be configured through the allocator.
         protocolController.setPermission(
             address(allocator), address(this), OnlyBoostAllocator.setGaugeWeights.selector, true
         );

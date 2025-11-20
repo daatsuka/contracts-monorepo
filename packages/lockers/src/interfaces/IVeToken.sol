@@ -21,8 +21,7 @@ interface IVeToken {
 
     function locked(address) external view returns (LockedBalance memory);
 
-
-    /// ERC721 
+    /// ERC721
     function infinite_lock_toggle() external;
 
     function transferFrom(address from, address to, uint256 tokenId) external;

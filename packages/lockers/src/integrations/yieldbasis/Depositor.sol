@@ -15,7 +15,6 @@ import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 /// @author StakeDAO
 /// @custom:contact contact@stakedao.org
 contract YieldBasisDepositor is DepositorBase, SafeModule {
-
     ///////////////////////////////////////////////////////////////
     /// --- IMMUTABLES
     ///////////////////////////////////////////////////////////////
@@ -35,7 +34,6 @@ contract YieldBasisDepositor is DepositorBase, SafeModule {
 
     /// @notice Snapshot of the locker's ve balance used to compute incremental gains.
     uint256 public lastSyncedLockAmount;
-
 
     /// @notice Throws when the caller is not the fallback handler.
     error NotFallbackHandler();

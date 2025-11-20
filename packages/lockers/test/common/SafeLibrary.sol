@@ -15,7 +15,12 @@ library SafeLibrary {
     /// @notice Fallback handler address. Same address on all chains.
     address public constant FALLBACK_HANDLER = Common.SAFE_FALLBACK_HANDLER;
 
-    function deploySafeWithFallbackHandler(address[] memory _owners, address _fallbackHandler, uint256 _threshold, uint256 _saltNonce) public returns (Safe) {
+    function deploySafeWithFallbackHandler(
+        address[] memory _owners,
+        address _fallbackHandler,
+        uint256 _threshold,
+        uint256 _saltNonce
+    ) public returns (Safe) {
         bytes memory initializer = abi.encodeWithSelector(
             Safe.setup.selector,
             _owners, // Owners.
@@ -34,7 +39,6 @@ library SafeLibrary {
                 }))
         );
     }
-
 
     function deploySafe(address[] memory _owners, uint256 _threshold, uint256 _saltNonce) public returns (Safe) {
         bytes memory initializer = abi.encodeWithSelector(

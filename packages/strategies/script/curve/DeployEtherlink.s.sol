@@ -27,10 +27,7 @@ contract DeployEtherlink is BaseCurveDeploy {
         convex: ConvexConfig({isOnlyBoost: false, cvx: address(0), convexBoostHolder: address(0), booster: address(0)})
     });
 
-    address[] public gauges = [
-        0x3Bcf2E8D954d5FB7E99B02bB84075b43d689B85F,
-        0x7427969F795e2f53B0FbeB12b0C3EA8EE7ce29B0
-    ];
+    address[] public gauges = [0x3Bcf2E8D954d5FB7E99B02bB84075b43d689B85F, 0x7427969F795e2f53B0FbeB12b0C3EA8EE7ce29B0];
 
     constructor() BaseCurveDeploy(_config) {
         admin = CommonUniversal.DEPLOYER_1;

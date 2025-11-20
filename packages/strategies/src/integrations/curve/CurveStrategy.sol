@@ -149,7 +149,8 @@ contract CurveStrategy is Strategy {
         address rewardReceiver = PROTOCOL_CONTROLLER.rewardReceiver(gauge);
         require(rewardReceiver != address(0), NoRewardReceiverSet());
 
-        bytes memory data = abi.encodeWithSignature("claim_rewards(address,address)", address(LOCKER), address(rewardReceiver));
+        bytes memory data =
+            abi.encodeWithSignature("claim_rewards(address,address)", address(LOCKER), address(rewardReceiver));
         require(_executeTransaction(gauge, data), ClaimExtraRewards());
     }
 

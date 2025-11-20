@@ -24,7 +24,7 @@ contract Deploy is Script {
 
     SafeProxyFactory internal safeProxyFactory = SafeProxyFactory(Common.SAFE_PROXY_FACTORY);
     address internal safeSingleton = Common.SAFE_L2_SINGLETON;
-    address internal deployer =0x000755Fbe4A24d7478bfcFC1E561AfCE82d1ff62; 
+    address internal deployer = 0x000755Fbe4A24d7478bfcFC1E561AfCE82d1ff62;
 
     function run() public {
         vm.createSelectFork("mainnet");
@@ -34,15 +34,8 @@ contract Deploy is Script {
 
         sdYB = address(new SdToken("Stake DAO YieldBasis Token", "sdYB"));
 
-        depositor = address(
-            new YieldBasisDepositor(
-                YieldBasisProtocol.YB,
-                locker,
-                sdYB,
-                locker,
-                YieldBasisProtocol.VE_YB
-            )
-        );
+        depositor =
+            address(new YieldBasisDepositor(YieldBasisProtocol.YB, locker, sdYB, locker, YieldBasisProtocol.VE_YB));
 
         fallbackHandler = address(new YieldBasisFallbackHandler(depositor, YieldBasisProtocol.VE_YB, locker));
 

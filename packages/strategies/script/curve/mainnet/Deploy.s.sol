@@ -85,9 +85,7 @@ contract Deploy is Base {
         });
 
         /// 4. Deploy the factory.
-        curveFactory = new CurveFactory(
-            params
-        );
+        curveFactory = new CurveFactory(params);
 
         /// 7. Deploy Allocator.
         curveAllocator = new OnlyBoostAllocator({

@@ -19,8 +19,11 @@ contract DeployCRD is Script, Test {
 
         ImmutableCreate2Factory factory = ImmutableCreate2Factory(Common.CREATE2_FACTORY);
 
-        bytes32 initalizeCode =
-            keccak256(abi.encodePacked(type(CampaignRewardsDistributor).creationCode, abi.encode(OWNER, 0, bytes32(0), bytes32(0))));
+        bytes32 initalizeCode = keccak256(
+            abi.encodePacked(
+                type(CampaignRewardsDistributor).creationCode, abi.encode(OWNER, 0, bytes32(0), bytes32(0))
+            )
+        );
         console.logBytes32(initalizeCode);
 
         bytes32 salt = bytes32(
@@ -32,7 +35,11 @@ contract DeployCRD is Script, Test {
 
         address expectedAddress = computeCreate2Address(
             salt,
-            keccak256(abi.encodePacked(type(CampaignRewardsDistributor).creationCode, abi.encode(OWNER, 0, bytes32(0), bytes32(0)))),
+            keccak256(
+                abi.encodePacked(
+                    type(CampaignRewardsDistributor).creationCode, abi.encode(OWNER, 0, bytes32(0), bytes32(0))
+                )
+            ),
             address(factory)
         );
 
@@ -43,7 +50,10 @@ contract DeployCRD is Script, Test {
 
     function _deployMerkleDistributor(ImmutableCreate2Factory factory, bytes32 salt, address expectedAddress) internal {
         factory.safeCreate2(
-            salt, abi.encodePacked(type(CampaignRewardsDistributor).creationCode, abi.encode(OWNER, 0, bytes32(0), bytes32(0)))
+            salt,
+            abi.encodePacked(
+                type(CampaignRewardsDistributor).creationCode, abi.encode(OWNER, 0, bytes32(0), bytes32(0))
+            )
         );
 
         CampaignRewardsDistributor cRD = CampaignRewardsDistributor(address(expectedAddress));

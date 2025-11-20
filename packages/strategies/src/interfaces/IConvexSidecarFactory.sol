@@ -5,4 +5,3 @@ interface IConvexSidecarFactory {
     function getSidecar(address gauge) external view returns (address);
 }
 
-

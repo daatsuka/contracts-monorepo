@@ -62,7 +62,7 @@ contract RewardRouter {
     /// @notice Execute a batch of routing operations.
     /// @dev Each payload should encode one of the helper selectors below (e.g. `pullToMerkle`, `pullAndDistribute`, `distributeAll`).
     function execute(bytes[] calldata calls) external onlyAllowed {
-        for (uint256 i; i < calls.length; ) {
+        for (uint256 i; i < calls.length;) {
             bytes calldata callData = calls[i];
 
             require(callData.length >= 4, InvalidCallData());
@@ -103,7 +103,6 @@ contract RewardRouter {
         IERC20(token).safeTransfer(distributor, amount);
         emit RewardsPulledToMerkle(gauge, token, amount);
     }
-
 
     function _distribute(address gauge, address token) internal {
         IRewardReceiver receiver = IRewardReceiver(PROTOCOL_CONTROLLER.rewardReceiver(gauge));

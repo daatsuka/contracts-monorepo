@@ -31,11 +31,7 @@ contract DeployGauge is Script {
         );
 
         gauge = address(
-            new TransparentUpgradeableProxy(
-                Common.LIQUIDITY_GAUGE_V4_IMPLEMENTATION,
-                DAO.PROXY_ADMIN,
-                initData
-            )
+            new TransparentUpgradeableProxy(Common.LIQUIDITY_GAUGE_V4_IMPLEMENTATION, DAO.PROXY_ADMIN, initData)
         );
 
         vm.stopBroadcast();

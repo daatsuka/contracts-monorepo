@@ -37,9 +37,6 @@ contract CurveFactory is Factory {
     /// @notice Convex Minimal Proxy Factory for Only Boost.
     address public immutable CONVEX_SIDECAR_FACTORY;
 
-   
-
-
     /// @notice Error thrown when the set reward receiver fails.
     error SetRewardReceiverFailed();
 
@@ -49,9 +46,8 @@ contract CurveFactory is Factory {
     /// @notice Event emitted when a vault is deployed.
     event VaultDeployed(address gauge, address vault, address rewardReceiver, address sidecar);
 
-
     /// @notice Constructor parameters to avoid stack too deep errors.
-     struct ConstructorParams {
+    struct ConstructorParams {
         address gaugeController;
         address cvx;
         address oldStrategy;
@@ -67,10 +63,18 @@ contract CurveFactory is Factory {
         address registrar;
     }
 
-    constructor(
-        ConstructorParams memory params
-    )
-        Factory(params.protocolController, params.vaultImplementation, params.rewardReceiverImplementation, params.rewardReceiverMigrationModule,params.rewardRouter, CURVE_PROTOCOL_ID, params.locker, params.gateway, params.registrar)
+    constructor(ConstructorParams memory params)
+        Factory(
+            params.protocolController,
+            params.vaultImplementation,
+            params.rewardReceiverImplementation,
+            params.rewardReceiverMigrationModule,
+            params.rewardRouter,
+            CURVE_PROTOCOL_ID,
+            params.locker,
+            params.gateway,
+            params.registrar
+        )
     {
         GAUGE_CONTROLLER = params.gaugeController;
         CVX = params.cvx;
@@ -112,24 +116,24 @@ contract CurveFactory is Factory {
     }
 
     function _isValidGauge(address _gauge) internal view virtual override returns (bool) {
-      bool inController = false;
-    bool isKilled = false;
+        bool inController = false;
+        bool isKilled = false;
 
-    // Check if gauge is in controller
-    try IGaugeController(GAUGE_CONTROLLER).gauge_types(_gauge) {
-        inController = true;
-    } catch {}
+        // Check if gauge is in controller
+        try IGaugeController(GAUGE_CONTROLLER).gauge_types(_gauge) {
+            inController = true;
+        } catch {}
 
-    // Check if gauge is killed
-    try ILiquidityGauge(_gauge).is_killed() returns (bool _isKilled) {
-        isKilled = _isKilled;
-    } catch {}
+        // Check if gauge is killed
+        try ILiquidityGauge(_gauge).is_killed() returns (bool _isKilled) {
+            isKilled = _isKilled;
+        } catch {}
 
-    // Check whitelist
-    bool whitelisted = REGISTRAR.isWhitelisted(PROTOCOL_ID, _gauge);
+        // Check whitelist
+        bool whitelisted = REGISTRAR.isWhitelisted(PROTOCOL_ID, _gauge);
 
-    // Final condition
-    return !isKilled && (inController || whitelisted);
+        // Final condition
+        return !isKilled && (inController || whitelisted);
     }
 
     /// @notice Check if the gauge is shutdown in the old strategy.

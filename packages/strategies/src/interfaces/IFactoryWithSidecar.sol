@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {IFactory} from 'src/interfaces/IFactory.sol';
+import {IFactory} from "src/interfaces/IFactory.sol";
 
 /// @title IFactoryWithSidecar.
 /// @author Stake DAO
