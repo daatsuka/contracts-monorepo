@@ -258,11 +258,6 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
         withdraw(amount);
     }
 
-    /// @notice Withdraws all the assets and claims pending rewards for the caller
-    function withdraw() external {
-        withdraw(balanceOf(msg.sender));
-    }
-
     /// @notice Withdraws the given amount of assets and claims main/extra pending rewards
     /// @param amount Amount of wrapped tokens to burn
     /// @custom:reverts ZeroAmount if the given amount is zero

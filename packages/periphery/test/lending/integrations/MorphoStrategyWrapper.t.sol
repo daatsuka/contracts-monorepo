@@ -563,7 +563,7 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         // 7. Receiver tries to withdraw from the wrapper contract -- impossible
         vm.prank(receiver);
         vm.expectRevert();
-        wrapper.withdraw();
+        wrapper.withdraw(position.baseAmount);
 
         // 8. Receiver exit the contract by "liquidating" the original holder
         vm.prank(receiver);
@@ -602,7 +602,7 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         morpho.createMarket(marketParams);
         Id maliciousLendingMarketId = MarketParamsLib.id(marketParams);
 
-        // 3. User withdraws from Morpho
+        // 3. User withdraws from Morpho -- He now has the custody of the collateral tokens directly
         marketParams.lltv = oldlltv; // get back to the legit market
         vm.prank(user);
         morpho.withdrawCollateral(marketParams, position.baseAmount, user, user);
@@ -613,7 +613,8 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         vm.expectRevert();
         morpho.supplyCollateral(marketParams, position.baseAmount, user, "");
 
-        // 5. User tries to deposit back to the legit market -- impossible
+        // 5. User tries to deposit back to the legit market by using Morpo directly
+        //    (not using the wrapper contract) -- impossible
         marketParams.lltv = oldlltv;
         vm.prank(user);
         vm.expectRevert();
@@ -624,9 +625,9 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         vm.expectRevert();
         IERC20(marketParams.collateralToken).transfer(_to, position.baseAmount);
 
-        // 7. User can withdraw from the wrapper contract
+        // 7. User can withdraw from the collateral tokens using the wrapper contract
         vm.prank(user);
-        wrapper.withdraw();
+        wrapper.withdraw(position.baseAmount);
         assertEq(wrapper.balanceOf(user), 0, "User: should have no wrapper balance");
         assertEq(
             wrapper.REWARD_VAULT().balanceOf(user),

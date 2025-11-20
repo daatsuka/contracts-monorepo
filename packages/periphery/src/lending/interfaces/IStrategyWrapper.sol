@@ -14,7 +14,7 @@ interface IStrategyWrapper is IERC20, IERC20Metadata {
     function depositAssets(uint256 amount, address receiver) external;
 
     // Withdraw
-    function withdraw() external;
+    function withdrawCollateral(uint256 amount) external;
     function withdraw(uint256 amount) external;
 
     // Claim main reward token (e.g. CRV)
