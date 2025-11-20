@@ -10,6 +10,7 @@ on:
       - main
     paths:
       - "packages/address-book/**"
+      - ".github/workflows/book_synchronization.yml" # this file
 
 jobs:
   address-book-update:
@@ -44,5 +45,9 @@ jobs:
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
           git add data/address-book
-          git commit -m "Sync the address book from the monorepo repository"
-          git push origin main
+          if git diff --cached --quiet; then
+            echo "No address book changes to sync."
+          else
+            git commit -m "Sync the address book from the monorepo repository"
+            git push origin main
+          fi
