@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {IYbGaugeController} from "src/interfaces/IYbGaugeController.sol";
-import {YbProtocol, YbLocker} from "@address-book/src/YbBase.sol";
+import {YieldBasisProtocol, YieldBasisLocker} from "@address-book/src/YieldBasisEthereum.sol";
 import {YbVoter} from "src/integrations/yb/YbVoter.sol";
 import {VoterPermissionManager} from "src/VoterPermissionManager.sol";
 import {DAO} from "@address-book/src/DaoBase.sol";
@@ -19,7 +19,7 @@ contract YbVoterTest is Test {
         vm.createSelectFork(vm.rpcUrl("mainnet"), 23_869_423);
 
         // Deploy the gateway
-        address gateway = address(YbLocker.LOCKER);
+        address gateway = address(YieldBasisLocker.LOCKER);
 
         // Deploy the voter
         ybVoter = new YbVoter(gateway);
@@ -55,11 +55,11 @@ contract YbVoterTest is Test {
         vm.stopPrank();
 
         // Check if the vote is applied
-        IYbGaugeController gc = IYbGaugeController(YbProtocol.GAUGE_CONTROLLER);
+        IYbGaugeController gc = IYbGaugeController(YieldBasisProtocol.GAUGE_CONTROLLER);
         uint256 sumPower = 0;
         for(uint256 i = 0; i < nbGauges; i++) {
             address gauge = _gauges[i];
-            (,,uint256 power,) = gc.vote_user_slopes(YbLocker.LOCKER, gauge);
+            (,,uint256 power,) = gc.vote_user_slopes(YieldBasisLocker.LOCKER, gauge);
 
             assertEq(power, _weights[i], "Invalid final state");
 
@@ -87,11 +87,11 @@ contract YbVoterTest is Test {
         vm.stopPrank();
 
         // Check if the vote is applied
-        IYbGaugeController gc = IYbGaugeController(YbProtocol.GAUGE_CONTROLLER);
+        IYbGaugeController gc = IYbGaugeController(YieldBasisProtocol.GAUGE_CONTROLLER);
         uint256 sumPower = 0;
         for(uint256 i = 0; i < nbGauges; i++) {
             address gauge = _gauges[i];
-            (,,uint256 power,) = gc.vote_user_slopes(YbLocker.LOCKER, gauge);
+            (,,uint256 power,) = gc.vote_user_slopes(YieldBasisLocker.LOCKER, gauge);
 
             assertEq(power, 0, "Invalid final state");
 
