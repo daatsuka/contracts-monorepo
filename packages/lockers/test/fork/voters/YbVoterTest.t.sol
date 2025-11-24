@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.28;
 
-import {IVoting, VoterState} from "@interfaces/curve/IVoting.sol";
 import {Test} from "forge-std/src/Test.sol";
 import {IYbGaugeController} from "src/interfaces/IYbGaugeController.sol";
 import {YbProtocol, YbLocker} from "@address-book/src/YbBase.sol";
 import {YbVoter} from "src/integrations/yb/YbVoter.sol";
 import {VoterPermissionManager} from "src/VoterPermissionManager.sol";
-import {MockGateway} from "test/common/MockGateway.sol";
 import {DAO} from "@address-book/src/DaoBase.sol";
 import {ISafeLocker, ISafe} from "src/interfaces/ISafeLocker.sol";
 import {Enum} from "@safe/contracts/Safe.sol";
