@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+pragma solidity >=0.8.0;
+
+library YbProtocol {
+    address internal constant YB = 0x01791F726B4103694969820be083196cC7c045fF;
+    address internal constant VEYB = 0x8235c179E9e84688FBd8B12295EfC26834dAC211;
+    address internal constant GAUGE_CONTROLLER = 0x1Be14811A3a06F6aF4fA64310a636e1Df04c1c21;
+}
+
+library YbLocker {
+    address internal constant TOKEN = 0x01791F726B4103694969820be083196cC7c045fF;
+    address internal constant SDTOKEN = 0x0c057598dcE1891688829581f890DD2a3685a43f;
+    address internal constant LOCKER = 0x0070D9adC687a28FBAcC0a0Aab24B90c037AD24e;
+    address internal constant DEPOSITOR = 0xFB9Aa699f1BaDb31A7C4B40F7Fa1f49469595785;
+    address internal constant GAUGE = 0x28604Ff7B4aEAE28d4d9e54d14038c910844343a;
+}
