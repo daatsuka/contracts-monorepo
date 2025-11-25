@@ -7,7 +7,7 @@ import {IProtocolController} from "@strategies/src/interfaces/IProtocolControlle
 import {CurveStableswapOracle} from "src/lending/oracles/CurveStableswapOracle.sol";
 import {CurveCryptoswapOracle} from "src/lending/oracles/CurveCryptoswapOracle.sol";
 import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
-import {IOracle} from "src/lending/interfaces/IOracle.sol";
+import {IOracle, OracleType} from "src/lending/interfaces/IOracle.sol";
 import {ILendingFactory} from "src/lending/interfaces/ILendingFactory.sol";
 
 /// @title Curve Lending Market Factory
@@ -45,12 +45,6 @@ contract CurveLendingMarketFactory is Ownable {
 
     /// @dev Thrown when the transfer of ownership fails.
     error FailedToReunceOwnership();
-
-    enum OracleType {
-        UNKNOWN, // safeguard against using the default value
-        STABLESWAP,
-        CRYPTOSWAP
-    }
 
     /// @dev The parameters for creating a Curve oracle (both stableswap and cryptoswap).
     struct OracleParams {

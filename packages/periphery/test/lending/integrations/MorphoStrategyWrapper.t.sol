@@ -13,7 +13,7 @@ import {
 import {IProtocolController} from "@strategies/src/interfaces/IProtocolController.sol";
 import {IRewardVault} from "@strategies/src/interfaces/IRewardVault.sol";
 import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
-import {IOracle} from "src/lending/interfaces/IOracle.sol";
+import {IOracle, OracleType} from "src/lending/interfaces/IOracle.sol";
 import {MorphoStrategyWrapper} from "src/lending/wrappers/MorphoStrategyWrapper.sol";
 import {CurveLendingMarketFactory} from "src/lending/factories/CurveLendingMarketFactory.sol";
 import {MorphoMarketFactory} from "src/lending/factories/MorphoMarketFactory.sol";
@@ -86,7 +86,7 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
             token0ToUsdHeartbeats: new uint256[](0)
         });
         (, IOracle _oracle, bytes memory data) = curveLendingMarketFactory.deploy(
-            _wrapper, CurveLendingMarketFactory.OracleType.STABLESWAP, oracleParams, marketParams, morphoMarketFactory
+            _wrapper, OracleType.STABLESWAP, oracleParams, marketParams, morphoMarketFactory
         );
 
         wrapper = MorphoStrategyWrapper(address(_wrapper));

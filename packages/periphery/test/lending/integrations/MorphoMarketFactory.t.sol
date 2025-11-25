@@ -18,6 +18,7 @@ import {MorphoMarketFactory} from "src/lending/factories/MorphoMarketFactory.sol
 import {CurveLendingMarketFactory} from "src/lending/factories/CurveLendingMarketFactory.sol";
 import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
 import {MorphoStrategyWrapper, IRewardVault} from "src/lending/wrappers/MorphoStrategyWrapper.sol";
+import {OracleType} from "src/lending/interfaces/IOracle.sol";
 
 contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
     MorphoMarketFactory internal morphoMarketFactory;
@@ -128,7 +129,7 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
                 poolAssetFeeds[i],
                 poolAssetHeartbeats[i],
                 vaults[i],
-                CurveLendingMarketFactory.OracleType.STABLESWAP
+                OracleType.STABLESWAP
             );
         }
     }
@@ -172,7 +173,7 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
                 token0ToUsdFeeds[i],
                 token0ToUsdHeartbeats[i],
                 vaults[i + stablePoolsLength],
-                CurveLendingMarketFactory.OracleType.CRYPTOSWAP
+                OracleType.CRYPTOSWAP
             );
         }
     }
@@ -184,7 +185,7 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
         address[] memory token0ToUsdFeeds,
         uint256[] memory token0ToUsdHeartbeats,
         RewardVault rewardVault,
-        CurveLendingMarketFactory.OracleType oracleType
+        OracleType oracleType
     ) internal {
         address deployer = position.account;
         // Deploy the Curve lending market factory

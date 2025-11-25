@@ -2,9 +2,9 @@
 pragma solidity 0.8.28;
 
 import {Script} from "forge-std/src/Script.sol";
-import {CurveLendingMarketFactory} from "src/lending/factories/CurveLendingMarketFactory.sol";
 import {CurveMorphoMarketDeployer} from "script/lending/markets/CurveMorphoMarketDeployer.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
+import {OracleType} from "src/lending/interfaces/IOracle.sol";
 
 contract DeployCurveMorpho_Stable_USDCcrvUSDScript is CurveMorphoMarketDeployer {
     function run() external override returns (address collateral, address oracle, bytes32 marketId) {
@@ -21,7 +21,7 @@ contract DeployCurveMorpho_Stable_USDCcrvUSDScript is CurveMorphoMarketDeployer 
             quoteAssetFeedHeartbeat: 0, // no need
             token0ToUsdFeeds: new address[](0), // no need
             token0ToUsdHeartbeats: new uint256[](0), // no need
-            oracleType: CurveLendingMarketFactory.OracleType.STABLESWAP
+            oracleType: OracleType.STABLESWAP
         });
 
         // Market Inputs

@@ -9,10 +9,9 @@ import {IMorpho, MarketParams, Id, MarketParamsLib} from "@shared/src/interfaces
 import {IRewardVault} from "@strategies/src/interfaces/IRewardVault.sol";
 import {ICurvePool} from "@strategies/src/interfaces/ICurvePool.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
-import {IOracle} from "src/lending/interfaces/IOracle.sol";
+import {IOracle, OracleType} from "src/lending/interfaces/IOracle.sol";
 import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
 import {IChainlinkFeed} from "src/lending/interfaces/IChainlinkFeed.sol";
-import {CurveLendingMarketFactory} from "src/lending/factories/CurveLendingMarketFactory.sol";
 import {MorphoStrategyWrapper} from "src/lending/wrappers/MorphoStrategyWrapper.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IProtocolController} from "@strategies/src/interfaces/IProtocolController.sol";
@@ -78,7 +77,7 @@ abstract contract CurveMorphoMarketDeployer is Script {
         uint256 quoteAssetFeedHeartbeat;
         address[] token0ToUsdFeeds;
         uint256[] token0ToUsdHeartbeats;
-        CurveLendingMarketFactory.OracleType oracleType;
+        OracleType oracleType;
     }
 
     struct MarketInputs {
@@ -147,7 +146,7 @@ abstract contract CurveMorphoMarketDeployer is Script {
 
     function _deployOracle(Inputs memory inputs) internal virtual returns (IOracle oracle) {
         vm.startBroadcast();
-        if (inputs.oracle.oracleType == CurveLendingMarketFactory.OracleType.STABLESWAP) {
+        if (inputs.oracle.oracleType == OracleType.STABLESWAP) {
             oracle = new CurveStableswapOracle(
                 inputs.curvePool,
                 inputs.oracle.quoteAsset,
@@ -157,7 +156,7 @@ abstract contract CurveMorphoMarketDeployer is Script {
                 inputs.oracle.token0ToUsdHeartbeats,
                 PROTOCOL_SCALING_EXPONENT
             );
-        } else if (inputs.oracle.oracleType == CurveLendingMarketFactory.OracleType.CRYPTOSWAP) {
+        } else if (inputs.oracle.oracleType == OracleType.CRYPTOSWAP) {
             oracle = new CurveCryptoswapOracle(
                 inputs.curvePool,
                 inputs.oracle.quoteAsset,
@@ -280,9 +279,7 @@ abstract contract CurveMorphoMarketDeployer is Script {
         prompt = prompt.append("\n\n\n--------------------------------\n");
         prompt = prompt.append(
             "You are about to deploy a lending market based on a Curve ",
-            inputs.oracle.oracleType == CurveLendingMarketFactory.OracleType.STABLESWAP
-                ? "**Stableswap**"
-                : "**Cryptoswap**",
+            inputs.oracle.oracleType == OracleType.STABLESWAP ? "**Stableswap**" : "**Cryptoswap**",
             " pool.\n\n"
         );
         prompt = prompt.append("Here are the parameters of the market you are about to deploy:\n");
@@ -309,9 +306,7 @@ abstract contract CurveMorphoMarketDeployer is Script {
             "\n"
         );
         prompt = prompt.append(
-            "- Oracle Type: ",
-            inputs.oracle.oracleType == CurveLendingMarketFactory.OracleType.STABLESWAP ? "STABLESWAP" : "CRYPTOSWAP",
-            "\n"
+            "- Oracle Type: ", inputs.oracle.oracleType == OracleType.STABLESWAP ? "STABLESWAP" : "CRYPTOSWAP", "\n"
         );
         prompt = prompt.append("- IRM: ", vm.toString(inputs.market.irm), "\n");
         prompt = prompt.append("- LLTV: ", vm.toString(inputs.market.lltv / 1e15), "/1000" "\n");

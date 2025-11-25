@@ -5,7 +5,7 @@ import {Ownable, Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step
 import {IRewardVault} from "@strategies/src/interfaces/IRewardVault.sol";
 import {CurveLendingMarketFactory} from "src/lending/factories/CurveLendingMarketFactory.sol";
 import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
-import {IOracle} from "src/lending/interfaces/IOracle.sol";
+import {IOracle, OracleType} from "src/lending/interfaces/IOracle.sol";
 import {MorphoStrategyWrapper} from "src/lending/wrappers/MorphoStrategyWrapper.sol";
 import {MorphoMarketFactory} from "src/lending/factories/MorphoMarketFactory.sol";
 
@@ -102,11 +102,7 @@ contract MonolithicCurveMorphoMarketFactory is IMonolithicCurveMorphoMarketFacto
 
         // 2. call the curve lending market factory to create the market
         (, oracle, data) = CURVE_LENDING_MARKET_FACTORY.deploy(
-            collateral,
-            CurveLendingMarketFactory.OracleType.STABLESWAP,
-            oracleParams,
-            marketParams,
-            MORPHO_MARKET_FACTORY
+            collateral, OracleType.STABLESWAP, oracleParams, marketParams, MORPHO_MARKET_FACTORY
         );
 
         return (collateral, oracle, data);

@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Script} from "forge-std/src/Script.sol";
-import {CurveLendingMarketFactory} from "src/lending/factories/CurveLendingMarketFactory.sol";
+import {OracleType} from "src/lending/interfaces/IOracle.sol";
 import {CurveMorphoMarketDeployer} from "script/lending/markets/CurveMorphoMarketDeployer.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
 
@@ -21,7 +21,7 @@ contract DeployCurveMorpho_Stable_ETHstETHScript is CurveMorphoMarketDeployer {
             quoteAssetFeedHeartbeat: 1 days,
             token0ToUsdFeeds: new address[](1),
             token0ToUsdHeartbeats: new uint256[](1),
-            oracleType: CurveLendingMarketFactory.OracleType.STABLESWAP
+            oracleType: OracleType.STABLESWAP
         });
         inputs.oracle.token0ToUsdFeeds[0] = 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419; // ETH/USD
         inputs.oracle.token0ToUsdHeartbeats[0] = 1 hours;
