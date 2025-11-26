@@ -13,3 +13,4 @@ import {RouterModuleSDToken as SDToken} from "src/router/modules/RouterModuleSDT
 import {RouterModuleERC20Manager as ERC20Manager} from "src/router/modules/RouterModuleERC20Manager.sol";
 import {RouterModuleEnso as Enso} from "src/router/modules/RouterModuleEnso.sol";
 import {RouterModuleRewardsFetcher as RewardsFetcher} from "src/router/modules/RouterModuleRewardsFetcher.sol";
+import {RouterModuleLending as Lending} from "src/router/modules/RouterModuleLending.sol";

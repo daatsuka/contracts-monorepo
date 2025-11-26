@@ -28,6 +28,7 @@ contract Router__DeployRouterModulesScript is Test, DeployRouter {
         assertEq(router.getModule(RouterIdentifierMapping.SD_TOKEN).name(), type(RouterModules.SDToken).name);
         assertEq(router.getModule(RouterIdentifierMapping.ERC20_MANAGER).name(), type(RouterModules.ERC20Manager).name);
         assertEq(router.getModule(RouterIdentifierMapping.ENSO).name(), type(RouterModules.Enso).name);
+        assertEq(router.getModule(RouterIdentifierMapping.LENDING).name(), type(RouterModules.Lending).name);
         // forgefmt: disable-end
     }
 }

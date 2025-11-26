@@ -12,4 +12,5 @@ library RouterIdentifierMapping {
     uint8 internal constant ERC20_MANAGER = 0x07;
     uint8 internal constant ENSO = 0x08;
     uint8 internal constant REWARDS_FETCHER = 0x09;
+    uint8 internal constant LENDING = 0x0A;
 }
