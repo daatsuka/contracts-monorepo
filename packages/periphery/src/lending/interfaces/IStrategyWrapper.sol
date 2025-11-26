@@ -25,6 +25,10 @@ interface IStrategyWrapper is IERC20, IERC20Metadata {
     // Liquidation
     function claimLiquidation(address liquidator, address victim, uint256 liquidatedAmount) external;
 
+    // Permissions
+    function operators(address account) external view returns (address operator);
+    function setOperator(address operator) external;
+
     /*──────────────────────────────────────────
       VIEW HELPERS
     ──────────────────────────────────────────*/

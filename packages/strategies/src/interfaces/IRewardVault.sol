@@ -3,6 +3,7 @@ pragma solidity 0.8.28;
 
 import {IERC4626} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
 import {IAccountant} from "./IAccountant.sol";
+import {IProtocolController} from "./IProtocolController.sol";
 
 /// @title IRewardVault
 /// @notice Interface for the RewardVault contract
@@ -56,4 +57,6 @@ interface IRewardVault is IERC4626 {
     function checkpoint(address account) external;
 
     function PROTOCOL_ID() external view returns (bytes4);
+
+    function PROTOCOL_CONTROLLER() external view returns (IProtocolController);
 }

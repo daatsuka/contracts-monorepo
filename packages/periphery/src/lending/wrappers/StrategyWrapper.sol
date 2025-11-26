@@ -10,6 +10,7 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {IRewardVault} from "@strategies/src/interfaces/IRewardVault.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
+import {IProtocolController} from "@strategies/src/interfaces/IProtocolController.sol";
 
 interface IAccountant {
     /// @notice Tracks reward and supply data for each vault.
@@ -75,6 +76,9 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     /// @notice Gauge backing the wrapped RewardVault
     address internal immutable GAUGE;
 
+    /// @notice The address of the protocol controller contract
+    IProtocolController internal immutable PROTOCOL_CONTROLLER;
+
     /// @notice The address of the accountant contract
     IAccountant internal immutable ACCOUNTANT;
 
@@ -110,6 +114,10 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     /// @dev    The main reward token is tracked by fetching the latest value from the Accountant.
     mapping(address token => uint256 amount) public extraRewardPerToken;
 
+    /// @notice Maps an account to its operator.
+    /// @dev    The operator is the address that is allowed to deposit or claim on behalf of the account.
+    mapping(address account => address operator) public operators;
+
     /// @dev The purpose of this transient variable is to ensure that this token can only be
     /// used as collateral in the predefined lending market. When this variable is set to
     /// false (the default value), transfers to the lending protocol are unauthorized.
@@ -126,6 +134,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     event Withdrawn(address indexed user, uint256 amount);
     event Liquidated(address indexed liquidator, address indexed victim, uint256 amount);
     event MarketAdded(bytes32 marketId);
+    event OperatorSet(address indexed account, address indexed operator);
 
     error ZeroAmount();
     error ZeroAddress();
@@ -142,6 +151,8 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     error InvalidDepositFlow();
     /// @dev The caller must call `setAuthorization` on the lending protocol to authorize this contract to withdraw on behalf of the caller
     error NotAuthorizedToWithdrawCollateral();
+    /// @dev The caller is not allowed to deposit or claim on behalf of another account
+    error Unauthorized();
 
     /// @param rewardVault The reward vault contract
     /// @param lendingProtocol The lending protocol contract
@@ -154,6 +165,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
 
         // Store the immutable variables
         GAUGE = rewardVault.gauge();
+        PROTOCOL_CONTROLLER = rewardVault.PROTOCOL_CONTROLLER();
         ACCOUNTANT = accountant;
         REWARD_VAULT = rewardVault;
         MAIN_REWARD_TOKEN = IERC20(accountant.REWARD_TOKEN());
@@ -200,6 +212,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     function depositShares(uint256 amount, address receiver) public nonReentrant onlyInitialized {
         require(amount > 0, ZeroAmount());
         if (receiver == address(0)) receiver = msg.sender;
+        require(_isAllowed(receiver), Unauthorized());
 
         // 1. Transfer caller's shares to this contract (checkpoint)
         IERC20(address(REWARD_VAULT)).safeTransferFrom(msg.sender, address(this), amount);
@@ -219,6 +232,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     function depositAssets(uint256 amount, address receiver) public nonReentrant onlyInitialized {
         require(amount > 0, ZeroAmount());
         if (receiver == address(0)) receiver = msg.sender;
+        require(_isAllowed(receiver), Unauthorized());
 
         // 1. Get RewardVault's shares by depositing the underlying protocol LP tokens (checkpoint)
         IERC20(REWARD_VAULT.asset()).safeTransferFrom(msg.sender, address(this), amount);
@@ -538,6 +552,43 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
         IERC20(address(REWARD_VAULT)).safeTransfer(liquidator, liquidatedAmount);
 
         emit Liquidated(liquidator, victim, liquidatedAmount);
+    }
+
+    ///////////////////////////////////////////////////////////////
+    // --- PERMISSIONS
+    ///////////////////////////////////////////////////////////////
+
+    // bytes4 private constant CLAIM_ACTION = bytes4(keccak256("claimz(address,address[],address)"));
+
+    /// @notice Checks if the caller is allowed to claim on behalf of another account.
+    /// @param receiver The address of the receiver of the claim.
+    /// @return True if the caller is allowed; false otherwise.
+    /// @dev This function is expected to be used during a deposit flow to ensure the caller has permission
+    ///      for the auto-claiming function that is automatically triggered when the receiver already owns some tokens.
+    ///      In order to be allowed, the caller must:
+    ///      - Be the receiver of the deposit or claim
+    ///      - Be authorized by the receiver to deposit or claim on their behalf,
+    ///        which is achieved by setting an operator for the receiver
+    ///      - Be allowed by the protocol controller to claim on behalf of the receiver.
+    ///        Only specific contracts have this permission, as granted by the Stake DAO's DAO.
+    ///        Stake DAO's Router is expected to have this permission, allowing any user
+    ///        to claim rewards from multiple StrategyWrappers at once
+    function _isAllowed(address receiver) internal view returns (bool) {
+        if (msg.sender == receiver) return true;
+        if (operators[receiver] == msg.sender) return true;
+        if (PROTOCOL_CONTROLLER.allowed(
+                address(REWARD_VAULT), msg.sender, bytes4(keccak256("claim(address,address[],address)"))
+            )) return true;
+
+        return false;
+    }
+
+    /// @notice Sets the operator for the caller
+    /// @param operator The address of the operator
+    /// @dev The operator is the address that is allowed to deposit or claim on behalf of the caller
+    function setOperator(address operator) external {
+        operators[msg.sender] = operator;
+        emit OperatorSet(msg.sender, operator);
     }
 
     ///////////////////////////////////////////////////////////////

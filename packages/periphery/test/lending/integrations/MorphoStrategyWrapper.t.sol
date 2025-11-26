@@ -18,6 +18,7 @@ import {MorphoStrategyWrapper} from "src/lending/wrappers/MorphoStrategyWrapper.
 import {CurveLendingMarketFactory} from "src/lending/factories/CurveLendingMarketFactory.sol";
 import {MorphoMarketFactory} from "src/lending/factories/MorphoMarketFactory.sol";
 import {MorphoLiquidationModule} from "src/lending/MorphoLiquidationModule.sol";
+import {StrategyWrapper} from "src/lending/wrappers/StrategyWrapper.sol";
 import {Test} from "forge-std/src/Test.sol";
 
 contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
@@ -315,6 +316,153 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         assertGt(extraTokenBalanceAfter, extraTokenBalanceBefore, "Extra rewards should be auto-claimed");
         assertGt(mainTokenBalanceAfter - mainTokenBalanceBefore, 1e18, "Significant main rewards claimed");
         assertGt(extraTokenBalanceAfter - extraTokenBalanceBefore, 1e16, "Significant extra rewards claimed");
+    }
+
+    /// @notice Test that deposit on behalf of another account works as expected
+    function test_DepositOnBehalfOf(address caller) external {
+        ///////////////////////////////////////////////////////////////
+        // --- SETUP
+        ///////////////////////////////////////////////////////////////
+
+        AccountPosition memory position = fuzzedPosition;
+        address account = position.account;
+        vm.label(account, "Receiver");
+        vm.assume(caller != account);
+        vm.label(caller, "Caller");
+
+        uint256 initialDeposit = position.baseAmount;
+        uint256 additionalDeposit = position.additionalAmount;
+        uint256 rewardAmount = fuzzedReward;
+
+        RewardVault rewardVault = RewardVault(address(wrapper.REWARD_VAULT()));
+
+        // Add extra reward token
+        vm.mockCall(
+            address(protocolController),
+            abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
+            abi.encode(true)
+        );
+        rewardVault.addRewardToken(Common.WETH, address(this));
+        uint256 initialMorphoBalance = wrapper.balanceOf(address(morpho));
+
+        ///////////////////////////////////////////////////////////////
+        // --- TEST EXECUTION
+        ///////////////////////////////////////////////////////////////
+
+        // 1. Mint the shares token by depositing into the reward vault
+        deposit(rewardVault, caller, initialDeposit);
+
+        // 2. Approve the shares token to be spent by the wrapper
+        vm.startPrank(caller);
+        rewardVault.approve(address(wrapper), initialDeposit);
+
+        // 3. Deposit the shares token into the wrapper
+        //    Fails because the caller is not the operator of the account
+        vm.expectRevert(StrategyWrapper.Unauthorized.selector);
+        wrapper.depositShares(initialDeposit, account);
+        vm.stopPrank();
+
+        // 4. Set the operator for the account
+        vm.prank(account);
+        wrapper.setOperator(caller);
+
+        // 5. Deposit the shares token into the wrapper
+        vm.prank(caller);
+        wrapper.depositShares(initialDeposit, account);
+
+        assertEq(wrapper.balanceOf(account), 0, "Initial deposit should succeed");
+        assertEq(
+            wrapper.balanceOf(address(morpho)), initialDeposit + initialMorphoBalance, "Initial deposit should succeed"
+        );
+        assertEq(
+            morpho.position(Id.wrap(wrapper.lendingMarketId()), account).collateral,
+            initialDeposit,
+            "Account should have the correct collateral balance"
+        );
+        assertEq(
+            morpho.position(Id.wrap(wrapper.lendingMarketId()), caller).collateral,
+            0,
+            "Caller should have no collateral balance"
+        );
+        assertEq(
+            morpho.position(Id.wrap(wrapper.lendingMarketId()), address(wrapper)).collateral,
+            0,
+            "Wrapper should have no collateral balance"
+        );
+    }
+
+    /// @notice Test that re-depositing into the wrapper automatically claims pending rewards to prevent loss
+    function test_RouterDepositOnBehalfOf() external {
+        ///////////////////////////////////////////////////////////////
+        // --- SETUP
+        ///////////////////////////////////////////////////////////////
+
+        AccountPosition memory position = fuzzedPosition;
+        address account = position.account;
+        vm.label(account, "Receiver");
+
+        uint256 initialDeposit = position.baseAmount;
+        uint256 additionalDeposit = position.additionalAmount;
+        uint256 rewardAmount = fuzzedReward;
+
+        RewardVault rewardVault = RewardVault(address(wrapper.REWARD_VAULT()));
+
+        // Add extra reward token
+        vm.mockCall(
+            address(protocolController),
+            abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
+            abi.encode(true)
+        );
+        rewardVault.addRewardToken(Common.WETH, address(this));
+        uint256 initialMorphoBalance = wrapper.balanceOf(address(morpho));
+
+        address router = makeAddr("router");
+        vm.label(router, "Router");
+
+        ///////////////////////////////////////////////////////////////
+        // --- TEST EXECUTION
+        ///////////////////////////////////////////////////////////////
+
+        // 1. Mint the shares token by depositing into the reward vault
+        deposit(rewardVault, router, initialDeposit);
+
+        // 2. Approve the shares token to be spent by the wrapper
+        vm.prank(router);
+        rewardVault.approve(address(wrapper), initialDeposit);
+
+        // 3. Deposit the shares token into the wrapper
+        vm.mockCall(
+            address(protocolController),
+            abi.encodeWithSelector(
+                IProtocolController.allowed.selector,
+                address(rewardVault),
+                router,
+                bytes4(keccak256("claim(address,address[],address)"))
+            ),
+            abi.encode(true)
+        );
+        vm.prank(router);
+        wrapper.depositShares(initialDeposit, account);
+
+        assertEq(wrapper.balanceOf(account), 0, "Initial deposit should succeed");
+        assertEq(
+            wrapper.balanceOf(address(morpho)), initialDeposit + initialMorphoBalance, "Initial deposit should succeed"
+        );
+        assertEq(
+            morpho.position(Id.wrap(wrapper.lendingMarketId()), account).collateral,
+            initialDeposit,
+            "Account should have the correct collateral balance"
+        );
+        assertEq(
+            morpho.position(Id.wrap(wrapper.lendingMarketId()), router).collateral,
+            0,
+            "Caller should have no collateral balance"
+        );
+        assertEq(
+            morpho.position(Id.wrap(wrapper.lendingMarketId()), address(wrapper)).collateral,
+            0,
+            "Wrapper should have no collateral balance"
+        );
     }
 
     // // @dev Test the extra rewards distribution is fair between users (second user gets 0)
