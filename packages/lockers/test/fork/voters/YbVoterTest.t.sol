@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {IYbGaugeController} from "src/interfaces/IYbGaugeController.sol";
 import {YieldBasisProtocol, YieldBasisLocker} from "@address-book/src/YieldBasisEthereum.sol";
-import {YbVoter} from "src/integrations/yb/YbVoter.sol";
+import {YbVoter} from "src/integrations/yieldbasis/YbVoter.sol";
 import {VoterPermissionManager} from "src/VoterPermissionManager.sol";
 import {DAO} from "@address-book/src/DaoBase.sol";
 import {ISafeLocker, ISafe} from "src/interfaces/ISafeLocker.sol";
