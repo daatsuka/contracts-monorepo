@@ -209,6 +209,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     ///      automatically claimed before the new deposit to prevent reward loss.
     /// @param receiver The address to receive the minted wrapper tokens
     /// @custom:reverts ZeroAmount If `amount` is zero
+    /// @custom:reverts Unauthorized if the caller is not allowed to deposit on behalf of the receiver
     function depositShares(uint256 amount, address receiver) public nonReentrant onlyInitialized {
         require(amount > 0, ZeroAmount());
         if (receiver == address(0)) receiver = msg.sender;
@@ -229,6 +230,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     ///      automatically claimed before the new deposit to prevent reward loss.
     /// @param receiver The address to receive the minted wrapper tokens
     /// @custom:reverts ZeroAmount If `amount` is zero
+    /// @custom:reverts Unauthorized if the caller is not allowed to deposit on behalf of the receiver
     function depositAssets(uint256 amount, address receiver) public nonReentrant onlyInitialized {
         require(amount > 0, ZeroAmount());
         if (receiver == address(0)) receiver = msg.sender;
@@ -299,9 +301,14 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     ///////////////////////////////////////////////////////////////
 
     /// @notice Claims the caller's main reward token for himself
+    /// @param receiver The address to receive the claimed rewards
+    /// @custom:reverts Unauthorized if the caller is not allowed to claim on behalf of the receiver
     /// @return amount Amount of main reward tokens claimed
-    function claim() external nonReentrant returns (uint256 amount) {
-        return _claim(msg.sender);
+    function claim(address receiver) external nonReentrant returns (uint256 amount) {
+        if (receiver == address(0)) receiver = msg.sender;
+        require(_isAllowed(receiver), Unauthorized());
+
+        return _claim(receiver);
     }
 
     function _claim(address account) internal returns (uint256 amount) {
@@ -335,16 +342,30 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     }
 
     /// @notice Claims all the caller's extra reward tokens for himself
+    /// @param receiver The address to receive the claimed rewards
+    /// @custom:reverts Unauthorized if the caller is not allowed to claim on behalf of the receiver
     /// @return amounts Array of claimed amounts
-    function claimExtraRewards() external nonReentrant returns (uint256[] memory amounts) {
-        return _claimExtraRewards(REWARD_VAULT.getRewardTokens(), msg.sender);
+    function claimExtraRewards(address receiver) external nonReentrant returns (uint256[] memory amounts) {
+        if (receiver == address(0)) receiver = msg.sender;
+        require(_isAllowed(receiver), Unauthorized());
+
+        return _claimExtraRewards(REWARD_VAULT.getRewardTokens(), receiver);
     }
 
     /// @notice Claims the rewards for the given extra reward tokens for the caller
+    /// @param receiver The address to receive the claimed rewards
     /// @param tokens Array of extra reward tokens to claim
+    /// @custom:reverts Unauthorized if the caller is not allowed to claim on behalf of the receiver
     /// @return amounts Array of claimed amounts
-    function claimExtraRewards(address[] calldata tokens) external nonReentrant returns (uint256[] memory amounts) {
-        return _claimExtraRewards(tokens, msg.sender);
+    function claimExtraRewards(address receiver, address[] calldata tokens)
+        external
+        nonReentrant
+        returns (uint256[] memory amounts)
+    {
+        if (receiver == address(0)) receiver = msg.sender;
+        require(_isAllowed(receiver), Unauthorized());
+
+        return _claimExtraRewards(tokens, receiver);
     }
 
     function _claimExtraRewards(address[] memory tokens, address account) internal returns (uint256[] memory amounts) {

@@ -812,14 +812,14 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
 
     function _claimFromWrapper(address user) internal {
         vm.prank(user);
-        wrapper.claim();
+        wrapper.claim(user);
     }
 
     function _claimExtraRewardsFromWrapper(address user) internal {
         address[] memory tokens = new address[](1);
         tokens[0] = Common.WETH;
         vm.prank(user);
-        wrapper.claimExtraRewards(tokens);
+        wrapper.claimExtraRewards(user, tokens);
     }
 }
 
