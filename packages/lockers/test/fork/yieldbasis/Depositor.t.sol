@@ -5,7 +5,7 @@ import {CreateX} from "@shared/src/create/CreateX.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 
-import {YieldBasisProtocol} from "@address-book/src/YieldBasisEthereum.sol";
+import {YieldBasisProtocol} from "@address-book/src/YieldbasisEthereum.sol";
 
 import {ISafe} from "src/interfaces/ISafe.sol";
 import {IVeToken} from "src/interfaces/IVeToken.sol";

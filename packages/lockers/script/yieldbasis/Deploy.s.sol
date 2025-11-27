@@ -8,7 +8,7 @@ import {Safe, Enum} from "@safe/contracts/Safe.sol";
 
 import {Common} from "@address-book/src/CommonEthereum.sol";
 import {DAO} from "@address-book/src/DaoEthereum.sol";
-import {YieldBasisProtocol} from "@address-book/src/YieldBasisEthereum.sol";
+import {YieldBasisProtocol} from "@address-book/src/YieldbasisEthereum.sol";
 
 import {YieldBasisDepositor} from "src/integrations/yieldbasis/Depositor.sol";
 import {YieldBasisFallbackHandler} from "src/utils/YieldBasisFallbackHandler.sol";
