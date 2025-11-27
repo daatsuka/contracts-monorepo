@@ -17,6 +17,7 @@ library CurveLocker {
 }
 
 library CurveVotemarket {
+    address internal constant PLATFORM = 0x8c2c5A295450DDFf4CB360cA73FCCC12243D14D9;
     address internal constant CURVE_STAKE_DAO_LOCKER_VM_RECIPIENT = 0x6Bd5A9D7f683Db92F45fEd77b2291139E854bf20;
 }
 
