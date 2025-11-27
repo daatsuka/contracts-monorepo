@@ -33,25 +33,21 @@ base = { key = "${ETHERSCAN_KEY}", chain = 8453 }
 mainnet = { key = "${ETHERSCAN_KEY}", chain = 1 }
 arbitrum = { key = "${ETHERSCAN_KEY}", chain = 42161 }
 optimism = { key = "${ETHERSCAN_KEY}", chain = 10 }
-zksync = { key = "${ETHERSCAN_KEY}", chain = 324 }
 polygon = { key = "${ETHERSCAN_KEY}", chain = 137 }
-polygonzkevm = { key = "${ETHERSCAN_KEY}", chain = 1101 }
 sonic = { key = "${ETHERSCAN_KEY}", chain = 146 }
 taiko = { key = "${ETHERSCAN_KEY}", chain = 167000 }
 
 [rpc_endpoints]
-sonic = "https://sonic.gateway.tenderly.co"
-taiko = "https://taiko-mainnet.gateway.tenderly.co"
-bnb = "https://bnb-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}"
-frax = "https://fraxtal.gateway.tenderly.co"
+mainnet = "https://rpc.stakedao.org/main/evm/1"
+base = "https://rpc.stakedao.org/base/evm/8453"
+arbitrum = "https://rpc.stakedao.org/arbitrum/evm/42161"
+optimism = "https://rpc.stakedao.org/optimism/evm/10"
+frax = "https://rpc.stakedao.org/fraxtal/evm/252"
+sonic = "https://rpc.stakedao.org/sonic/evm/146"
+bnb = "https://rpc.stakedao.org/bsc/evm/56"
+etherlink = "https://rpc.stakedao.org/etherlink/evm/42793"
+polygon = "https://rpc.stakedao.org/polygon/evm/137"
+linea = "https://rpc.stakedao.org/linea/evm/59144"
+taiko = "https://rpc.stakedao.org/taiko/evm/167000"
 sepolia = "https://sepolia.gateway.tenderly.co"
-base = "https://base.gateway.tenderly.co"
 base-sepolia = "https://base-sepolia.gateway.tenderly.co"
-mainnet = "https://mainnet.gateway.tenderly.co"
-arbitrum = "https://arbitrum.gateway.tenderly.co"
-optimism = "https://optimism.gateway.tenderly.co"
-zksync = "https://zksync-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}"
-polygon = "https://polygon-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}"
-polygonzkevm = "https://polygonzkevm-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}"
-linea = "https://linea.gateway.tenderly.co"
-etherlink = "https://rpc.ankr.com/etherlink_mainnet"

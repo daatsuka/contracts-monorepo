@@ -6,7 +6,6 @@ env:
   PNPM_VERSION: "9.4.0"
   YARN_VERSION: "3.6.4"
   VYPER_VERSION: "0.3.10"
-  ALCHEMY_KEY: ${{ secrets.ALCHEMY_KEY }}
   MNEMONIC: ${{ secrets.MNEMONIC }}
 
 concurrency:
