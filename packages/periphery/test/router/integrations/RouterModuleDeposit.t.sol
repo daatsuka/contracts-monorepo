@@ -63,8 +63,8 @@ contract RouterModuleDepositFork is BaseRouterTest {
 
         // check that the tokens have been migrated
         assertEq(asset.balanceOf(account), 0);
-        assertEq(asset.balanceOf(address(router.getModule(RouterIdentifierMapping.DEPOSIT))), 0);
+        assertEq(asset.balanceOf(address(router)), 0);
         assertEq(IRewardVault(rewardVault).balanceOf(account), amount);
-        assertEq(IRewardVault(rewardVault).balanceOf(address(router.getModule(RouterIdentifierMapping.DEPOSIT))), 0);
+        assertEq(IRewardVault(rewardVault).balanceOf(address(router)), 0);
     }
 }

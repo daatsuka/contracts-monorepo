@@ -71,7 +71,7 @@ contract RouterModuleMigrationStakeDAOV1Fork is BaseRouterTest {
         router.execute(calls);
 
         assertEq(gauge.balanceOf(account), 0);
-        assertEq(gauge.balanceOf(address(router.getModule(RouterIdentifierMapping.MIGRATION_STAKEDAOV1))), 0);
+        assertEq(gauge.balanceOf(address(router)), 0);
     }
 }
 
