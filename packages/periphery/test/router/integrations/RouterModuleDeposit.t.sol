@@ -40,7 +40,6 @@ contract RouterModuleDepositFork is BaseRouterTest {
             abi.encodeWithSelector(
                 RouterModules.ERC20Manager.transferFromPermit2AndApprove.selector,
                 address(asset),
-                address(router),
                 address(rewardVault),
                 amount,
                 permit.nonce,

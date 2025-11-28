@@ -46,7 +46,6 @@ contract RouterModuleWithdrawFork is BaseRouterTest {
             abi.encodeWithSelector(
                 RouterModules.ERC20Manager.transferFromPermit2.selector,
                 address(rewardVault),
-                address(router),
                 amount,
                 permit.nonce,
                 permit.deadline,

@@ -13,44 +13,39 @@ contract RouterModuleERC20Manager is RouterModuleBase {
     using Permit2 for IERC20;
 
     string public constant name = type(RouterModuleERC20Manager).name;
-    string public constant version = "2.1.0";
+    string public constant version = "2.2.0";
 
     function transferFromPermit2(
         IERC20 token,
-        address to,
         uint256 amount,
         uint256 nonce,
         uint256 deadline,
         bytes calldata signature
     ) public onlyDelegateCall {
-        token.permitTransferFrom(msg.sender, to, amount, nonce, deadline, signature);
+        token.permitTransferFrom(msg.sender, address(this), amount, nonce, deadline, signature);
     }
 
-    /// REVIEW: Should we put to as router. In which case would we consider to have "to" open ?
     function transferFromPermit2AndApprove(
         IERC20 token,
-        address to,
         address spender,
         uint256 amount,
         uint256 nonce,
         uint256 deadline,
         bytes calldata signature
     ) external onlyDelegateCall {
-        token.permitTransferFrom(msg.sender, to, amount, nonce, deadline, signature);
+        token.permitTransferFrom(msg.sender, address(this), amount, nonce, deadline, signature);
         token.approve(spender, amount);
     }
 
-    /// REVIEW: See comment above
     function transferFromPermit2AndForceApprove(
         IERC20 token,
-        address to,
         address spender,
         uint256 amount,
         uint256 nonce,
         uint256 deadline,
         bytes calldata signature
     ) external onlyDelegateCall {
-        token.permitTransferFrom(msg.sender, to, amount, nonce, deadline, signature);
+        token.permitTransferFrom(msg.sender, address(this), amount, nonce, deadline, signature);
         token.forceApprove(spender, amount);
     }
 }

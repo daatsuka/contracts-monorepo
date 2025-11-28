@@ -52,7 +52,6 @@ contract RouterModuleMigrationCurveFork is BaseRouterTest {
             abi.encodeWithSelector(
                 RouterModules.ERC20Manager.transferFromPermit2.selector,
                 address(gauge),
-                address(router),
                 amount,
                 permit.nonce,
                 permit.deadline,

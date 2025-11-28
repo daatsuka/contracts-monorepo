@@ -41,7 +41,6 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
             abi.encodeWithSelector(
                 RouterModules.ERC20Manager.transferFromPermit2AndApprove.selector,
                 token,
-                address(router),
                 CurveLocker.DEPOSITOR,
                 amount,
                 permit.nonce,
@@ -88,7 +87,6 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
             abi.encodeWithSelector(
                 RouterModules.ERC20Manager.transferFromPermit2AndApprove.selector,
                 token,
-                address(router),
                 gauge,
                 amount,
                 permit.nonce,
@@ -133,7 +131,6 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
             abi.encodeWithSelector(
                 RouterModules.ERC20Manager.transferFromPermit2AndApprove.selector,
                 token,
-                address(router),
                 CurveLocker.DEPOSITOR,
                 amount,
                 permit.nonce,

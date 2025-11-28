@@ -108,9 +108,8 @@ contract RouterModuleMigrationYearn__migrate is RouterModulesTest {
         bytes memory dataERC20ManagerModule = bytes.concat(
             bytes1(RouterIdentifierMapping.ERC20_MANAGER),
             abi.encodeWithSelector(
-                bytes4(keccak256("transferFromPermit2(address,address,uint256,uint256,uint256,bytes)")),
+                bytes4(keccak256("transferFromPermit2(address,uint256,uint256,uint256,bytes)")),
                 address(from),
-                address(router),
                 shares,
                 permit.nonce,
                 permit.deadline,
