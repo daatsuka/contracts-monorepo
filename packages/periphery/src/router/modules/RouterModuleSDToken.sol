@@ -24,9 +24,10 @@ contract RouterModuleSDToken is RouterModuleBase {
     /// @param amount Amount of tokens to deposit
     /// @dev The router must own the tokens to deposit when this function is called.
     ///      For doing so, the caller must have signed a permit2 authorization and used it by
-    ///      calling the function `transferFromPermit2AndApprove` of the RouterModuleERC20Manager module
+    ///      calling the function `transferFromPermit2` of the RouterModuleERC20Manager module
     ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
     function deposit(address depositor, uint256 amount) external onlyDelegateCall {
+        IERC20(IDepositor(depositor).token()).approve(depositor, amount);
         IDepositor(depositor).deposit(amount, msg.sender);
     }
 
@@ -39,10 +40,10 @@ contract RouterModuleSDToken is RouterModuleBase {
     /// @param amount Amount of sdToken to stake
     /// @dev The router must own the tokens to state when this function is called.
     ///      For doing so, the caller must have signed a permit2 authorization and used it by
-    ///      calling the function `transferFromPermit2AndApprove` of the RouterModuleERC20Manager module
+    ///      calling the function `transferFromPermit2` of the RouterModuleERC20Manager module
     ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
     function stake(address gauge, uint256 amount) external onlyDelegateCall {
-        // sdToken.approve(gauge, amount);
+        IERC20(ILiquidityGauge(gauge).staking_token()).approve(gauge, amount);
         ILiquidityGauge(gauge).deposit(amount, msg.sender);
     }
 
@@ -56,10 +57,11 @@ contract RouterModuleSDToken is RouterModuleBase {
     /// @param amount Amount of tokens to deposit
     /// @dev The router must own the tokens to deposit when this function is called.
     ///      For doing so, the caller must have signed a permit2 authorization and used it by
-    ///      calling the function `transferFromPermit2AndApprove` of the RouterModuleERC20Manager module
+    ///      calling the function `transferFromPermit2` of the RouterModuleERC20Manager module
     ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
     function depositAndStake(address depositor, address gauge, uint256 amount) external onlyDelegateCall {
         // 1. Mint sdToken using Token
+        IERC20(IDepositor(depositor).token()).approve(depositor, amount);
         IDepositor(depositor).deposit(amount, address(this));
 
         // 2. Stake sdToken into the liquidity gauge for the caller

@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {IRewardVault} from "@strategies/src/interfaces/IRewardVault.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {RouterModuleBase} from "src/router/modules/RouterModuleBase.sol";
 
 /// @title RouterModuleDeposit
@@ -15,21 +16,27 @@ contract RouterModuleDeposit is RouterModuleBase {
     /// @param assets The amount of assets to deposit
     /// @dev The router must own the tokens to deposit when this function is called.
     ///      For doing so, the caller must have signed a permit2 authorization and used it by
-    ///      calling the function `transferFromPermit2AndApprove` of the RouterModuleERC20Manager module
+    ///      calling the function `transferFromPermit2` of the RouterModuleERC20Manager module
     ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
     function deposit(address rewardVault, uint256 assets) external onlyDelegateCall returns (uint256) {
+        IERC20(IRewardVault(rewardVault).asset()).approve(rewardVault, assets);
         return IRewardVault(rewardVault).deposit(assets, msg.sender, address(0));
     }
 
-    /// @notice Deposit assets into the reward vault
+    /// @notice Deposit assets into the reward vault with a referrer
     /// @param rewardVault The address of the reward vault to call
     /// @param assets The amount of assets to deposit
-    /// @param referer The address of the referrer
+    /// @param referrer The address of the referrer
     /// @dev The router must own the tokens to deposit when this function is called.
     ///      For doing so, the caller must have signed a permit2 authorization and used it by
-    ///      calling the function `transferFromPermit2AndApprove` of the RouterModuleERC20Manager module
+    ///      calling the function `transferFromPermit2` of the RouterModuleERC20Manager module
     ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
-    function deposit(address rewardVault, uint256 assets, address referer) external onlyDelegateCall returns (uint256) {
-        return IRewardVault(rewardVault).deposit(assets, msg.sender, referer);
+    function deposit(address rewardVault, uint256 assets, address referrer)
+        external
+        onlyDelegateCall
+        returns (uint256)
+    {
+        IERC20(IRewardVault(rewardVault).asset()).approve(rewardVault, assets);
+        return IRewardVault(rewardVault).deposit(assets, msg.sender, referrer);
     }
 }

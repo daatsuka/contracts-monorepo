@@ -26,7 +26,7 @@ The Stake DAO Router is the modular, and minimalist entrypoint that sits on top 
 - New modules can be registered over time. Any infinite native approval would automatically be visible to every future module.
 - Permit2 grants precise, secure, revokable and expiring permissions (amount, deadline, signature) so tokens move only within the intended transaction bundle.
 
-Always compose flows by first calling `RouterModuleERC20Manager` (`transferFromPermit2`, `transferFromPermit2AndApprove`, or `transferFromPermit2AndForceApprove`) inside the same `Router.execute` batch that consumes the tokens. If a workflow appears to need a native approval, stop and rework it around Permit2. Always compose your calls to handle the completion of your action in the same tx. Using native approvals is unsupported and unsafe.
+Always compose flows by first calling `RouterModuleERC20Manager.transferFromPermit2` inside the same `Router.execute` batch that consumes the tokens. If a workflow appears to need a native approval, stop and rework it around Permit2. Always compose your calls to handle the completion of your action in the same tx. Using native approvals is unsupported and unsafe.
 
 ## Architecture
 
@@ -84,11 +84,11 @@ Always compose flows by first calling `RouterModuleERC20Manager` (`transferFromP
 ```solidity
 bytes[] memory calls = new bytes[](2);
 
-// 1. Pull tokens into the Router using Permit2 and approve the reward vault in a single step.
+// 1. Pull tokens into the Router using Permit2
 calls[0] = bytes.concat(
     bytes1(RouterIdentifierMapping.ERC20_MANAGER),
     abi.encodeWithSelector(
-        RouterModuleERC20Manager.transferFromPermit2AndApprove.selector,
+        RouterModuleERC20Manager.transferFromPermit2.selector,
         token,
         address(router),
         rewardVault,
@@ -141,7 +141,7 @@ const permitCall = concat([
   toHex(Module.ERC20_MANAGER, { size: 1 }),
   encodeFunctionData({
     abi: routerModuleERC20ManagerAbi,
-    functionName: "transferFromPermit2AndApprove",
+    functionName: "transferFromPermit2",
     args: [
       token,
       routerAddress,
@@ -184,14 +184,14 @@ const hash = await walletClient.writeContract(request);
 ### 1. Deposit
 
 1. User approves Permit2 off-chain.
-2. `transferFromPermit2AndApprove` moves the underlying token into the Router and approves the target vault.
-3. `deposit` mints reward vault shares and credits them to `msg.sender`.
+2. `transferFromPermit2` moves the underlying token into the Router.
+3. `deposit` approves the target vault and mints reward vault shares and credits them to `msg.sender`.
 
 ### 2. Withdraw & harvest
 
 1. User approves Permit2 off-chain.
-2. `transferFromPermit2AndApprove` moves the underlying token into the Router and approves the target vault.
-3. `withdraw` burns the users' vault shares and transfers assets back to the users.
+2. `transferFromPermit2` moves the underlying token into the Router.
+3. `withdraw` approves the target vault and burns the users' vault shares and transfers assets back to the users.
 4. Combine with another module (e.g. `RouterModuleEnso.zap`) to immediately swap the redeemed asset.
 
 ### 3. Migrate legacy positions

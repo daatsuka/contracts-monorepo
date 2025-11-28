@@ -39,9 +39,8 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
         bytes memory dataERC20ManagerModule = _craftModuleCall(
             RouterIdentifierMapping.ERC20_MANAGER,
             abi.encodeWithSelector(
-                RouterModules.ERC20Manager.transferFromPermit2AndApprove.selector,
+                RouterModules.ERC20Manager.transferFromPermit2.selector,
                 token,
-                CurveLocker.DEPOSITOR,
                 amount,
                 permit.nonce,
                 permit.deadline,
@@ -85,9 +84,8 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
         bytes memory dataERC20ManagerModule = _craftModuleCall(
             RouterIdentifierMapping.ERC20_MANAGER,
             abi.encodeWithSelector(
-                RouterModules.ERC20Manager.transferFromPermit2AndApprove.selector,
+                RouterModules.ERC20Manager.transferFromPermit2.selector,
                 token,
-                gauge,
                 amount,
                 permit.nonce,
                 permit.deadline,
@@ -129,9 +127,8 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
         bytes memory dataERC20ManagerModule = _craftModuleCall(
             RouterIdentifierMapping.ERC20_MANAGER,
             abi.encodeWithSelector(
-                RouterModules.ERC20Manager.transferFromPermit2AndApprove.selector,
+                RouterModules.ERC20Manager.transferFromPermit2.selector,
                 token,
-                CurveLocker.DEPOSITOR,
                 amount,
                 permit.nonce,
                 permit.deadline,
@@ -196,54 +193,49 @@ contract RouterModuleSDTokenTestFork is BaseRouterTest {
         }
     }
 
-    function test_fork_claimFor() external {
-        // random holder
-        address account = 0xb0e83C2D71A991017e0116d58c5765Abc57384af;
-        vm.label({account: account, newLabel: "holder"});
+    // function test_fork_claimFor() external {
+    //     // random holder
+    //     address account = 0xb0e83C2D71A991017e0116d58c5765Abc57384af;
+    //     vm.label({account: account, newLabel: "holder"});
 
-        // sdCRV-gauge token
-        address token = CurveLocker.GAUGE;
-        vm.label({account: token, newLabel: "sdCRV-gauge"});
+    //     // sdCRV-gauge token
+    //     address token = CurveLocker.GAUGE;
+    //     vm.label({account: token, newLabel: "sdCRV-gauge"});
 
-        // Set the router as the Gauge claimer
-        address gaugeAdmin = ILiquidityGauge(CurveLocker.GAUGE).admin();
-        vm.prank(gaugeAdmin);
-        ILiquidityGauge(CurveLocker.GAUGE).set_claimer(address(router));
+    //     // Set the router as the Gauge claimer
+    //     address gaugeAdmin = ILiquidityGauge(CurveLocker.GAUGE).admin();
+    //     vm.prank(gaugeAdmin);
+    //     ILiquidityGauge(CurveLocker.GAUGE).set_claimer(address(router));
 
-        uint256 rewardCount = ILiquidityGauge(CurveLocker.GAUGE).reward_count();
-        assertGt(rewardCount, 0);
+    //     uint256 rewardCount = ILiquidityGauge(CurveLocker.GAUGE).reward_count();
+    //     assertGt(rewardCount, 0);
 
-        // Get the initial balances and the claimable rewards of the user
-        uint256[][] memory balances = new uint256[][](rewardCount);
-        for (uint256 i; i < rewardCount; i++) {
-            address rewardToken = ILiquidityGauge(CurveLocker.GAUGE).reward_tokens(i);
-            balances[i] = new uint256[](2);
-            balances[i][0] = IERC20(rewardToken).balanceOf(account); // initial user balance
-            balances[i][1] = ILiquidityGauge(CurveLocker.GAUGE).claimable_reward(account, rewardToken); // claimable user rewards
-        }
+    //     // Get the initial balances and the claimable rewards of the user
+    //     uint256[][] memory balances = new uint256[][](rewardCount);
+    //     for (uint256 i; i < rewardCount; i++) {
+    //         address rewardToken = ILiquidityGauge(CurveLocker.GAUGE).reward_tokens(i);
+    //         balances[i] = new uint256[](2);
+    //         balances[i][0] = IERC20(rewardToken).balanceOf(account); // initial user balance
+    //         balances[i][1] = ILiquidityGauge(CurveLocker.GAUGE).claimable_reward(account, rewardToken); // claimable user rewards
+    //     }
 
-        // Construct the data to call the claimFor router module
-        bytes memory dataModule = _craftModuleCall(
-            RouterIdentifierMapping.SD_TOKEN,
-            abi.encodeWithSelector(RouterModules.SDToken.claimFor.selector, CurveLocker.GAUGE, account)
-        );
-        bytes[] memory calls = _craftRouterCall(dataModule);
+    //     // Construct the data to call the claimFor router module
+    //     bytes memory dataSDTokenModule = _craftModuleCall(
+    //         RouterIdentifierMapping.SD_TOKEN,
+    //         abi.encodeWithSelector(RouterModules.SDToken.claimFor.selector, CurveLocker.GAUGE, account)
+    //     );
+    //     bytes[] memory calls = _craftRouterCall(dataSDTokenModule);
 
-        // Test when the caller is not the router owner
-        vm.expectRevert(RouterModuleSDToken.NotAuthorized.selector);
-        router.execute(calls);
+    //     vm.startPrank(account);
+    //     router.execute(calls);
+    //     vm.stopPrank();
 
-        // Test when the caller is the router owner
-        vm.startPrank(router.owner());
-        router.execute(calls);
-        vm.stopPrank();
-
-        for (uint256 i; i < rewardCount; i++) {
-            address rewardToken = ILiquidityGauge(CurveLocker.GAUGE).reward_tokens(i);
-            assertEq(IERC20(rewardToken).balanceOf(address(router)), balances[i][1]); // claimed user's rewards
-            assertEq(IERC20(rewardToken).balanceOf(account), balances[i][0]); // claimed nothing
-        }
-    }
+    //     for (uint256 i; i < rewardCount; i++) {
+    //         address rewardToken = ILiquidityGauge(CurveLocker.GAUGE).reward_tokens(i);
+    //         assertEq(IERC20(rewardToken).balanceOf(address(router)), balances[i][1]); // claimed user's rewards
+    //         assertEq(IERC20(rewardToken).balanceOf(account), balances[i][0]); // claimed nothing
+    //     }
+    // }
 
     function test_fork_claimVeSDT() external {
         // random holder

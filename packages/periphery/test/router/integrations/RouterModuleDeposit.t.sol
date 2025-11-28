@@ -38,9 +38,8 @@ contract RouterModuleDepositFork is BaseRouterTest {
         bytes memory dataERC20ManagerModule = _craftModuleCall(
             RouterIdentifierMapping.ERC20_MANAGER,
             abi.encodeWithSelector(
-                RouterModules.ERC20Manager.transferFromPermit2AndApprove.selector,
+                RouterModules.ERC20Manager.transferFromPermit2.selector,
                 address(asset),
-                address(rewardVault),
                 amount,
                 permit.nonce,
                 permit.deadline,
