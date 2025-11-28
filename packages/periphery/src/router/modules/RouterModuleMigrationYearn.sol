@@ -26,11 +26,11 @@ contract RouterModuleMigrationYearn is RouterModuleBase {
         require(IYearnVault(from).token() == asset, VaultNotCompatible());
 
         // Withdraw the tokens in the old vault
-        IYearnVault(from).withdraw(shares);
+        uint256 received = IYearnVault(from).withdraw(shares);
 
         // Deposit the tokens in the reward vault
-        IYearnVault(asset).forceApprove(to, shares);
-        IERC4626(to).deposit(shares, msg.sender);
+        IYearnVault(asset).forceApprove(to, received);
+        IERC4626(to).deposit(received, msg.sender);
     }
 }
 
