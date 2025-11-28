@@ -6,7 +6,7 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {RouterModuleBase} from "src/router/modules/RouterModuleBase.sol";
 
 contract RouterModuleMigrationYearn is RouterModuleBase {
-    using SafeERC20 for IYearnVault;
+    using SafeERC20 for IERC20;
 
     string public constant name = type(RouterModuleMigrationYearn).name;
     string public constant version = "2.0.0";
@@ -29,7 +29,7 @@ contract RouterModuleMigrationYearn is RouterModuleBase {
         uint256 received = IYearnVault(from).withdraw(shares);
 
         // Deposit the tokens in the reward vault
-        IYearnVault(asset).forceApprove(to, received);
+        IERC20(asset).forceApprove(to, received);
         IERC4626(to).deposit(received, msg.sender);
     }
 }

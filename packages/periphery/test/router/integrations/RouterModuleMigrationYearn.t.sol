@@ -9,6 +9,19 @@ import {
 import {IERC20, IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {ISignatureTransfer} from "@shared/test/permit2/Permit2TestLibrary.sol";
 
+interface IYearnVaultFork {
+    function token() external view returns (address);
+    function deposit(uint256 amount) external returns (uint256);
+    function withdraw(uint256 maxShares) external returns (uint256);
+    function pricePerShare() external view returns (uint256);
+    function balanceOf(address account) external view returns (uint256);
+    function totalAssets() external view returns (uint256);
+    function totalSupply() external view returns (uint256);
+    function lockedProfit() external view returns (uint256);
+    function lockedProfitDegradation() external view returns (uint256);
+    function lastReport() external view returns (uint256);
+}
+
 /// @notice Extends the unit test with integration tests for the forked mainnet parameters
 contract RouterModuleMigrationYearnFork is RouterModuleMigrationYearn__migrate {
     function setUp() public virtual override {
@@ -42,15 +55,27 @@ contract RouterModuleMigrationYearnFork is RouterModuleMigrationYearn__migrate {
         vm.stopPrank();
         assertNotEq(from.balanceOf(account.addr), 0);
 
-        balance = from.balanceOf(account.addr);
+        uint256 shares = from.balanceOf(account.addr);
+
+        // Calculate expected assets using Yearn's internal formula: shares * freeFunds / totalSupply
+        // where freeFunds = totalAssets - lockedProfit (after degradation)
+        IYearnVaultFork vault = IYearnVaultFork(address(from));
+        uint256 lockedFundsRatio = (block.timestamp - vault.lastReport()) * vault.lockedProfitDegradation();
+        uint256 DEGRADATION_COEFFICIENT = 1e18;
+        uint256 currentLockedProfit;
+        if (lockedFundsRatio < DEGRADATION_COEFFICIENT) {
+            currentLockedProfit = vault.lockedProfit() - (lockedFundsRatio * vault.lockedProfit() / DEGRADATION_COEFFICIENT);
+        }
+        uint256 freeFunds = vault.totalAssets() - currentLockedProfit;
+        uint256 expectedAssets = shares * freeFunds / vault.totalSupply();
 
         // ------------------------------------------------------------
 
         // set the infinite allowance for permit2
         _utils_setInitialPermit2Allowance(address(from), account.addr);
         (ISignatureTransfer.PermitTransferFrom memory permit, bytes memory sig,) =
-            _utils_generatePermit2Payload(address(from), address(router), balance, account.privateKey);
+            _utils_generatePermit2Payload(address(from), address(router), shares, account.privateKey);
 
-        _test_token_migrationPermit2(account.addr, balance, permit, sig);
+        _test_token_migrationPermit2(account.addr, shares, expectedAssets, permit, sig);
     }
 }

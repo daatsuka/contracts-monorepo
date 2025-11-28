@@ -58,7 +58,8 @@ contract RouterModuleMigrationYearn__migrate is RouterModulesTest {
 
     function _test_token_migrationPermit2(
         address account,
-        uint256 amount,
+        uint256 shares,
+        uint256 expectedAssets,
         ISignatureTransfer.PermitTransferFrom memory permit,
         bytes memory signature
     ) internal _cheat_replaceRewardVaultWithRewardVaultHarness {
@@ -73,7 +74,7 @@ contract RouterModuleMigrationYearn__migrate is RouterModulesTest {
         vm.label({account: address(cloneRewardVault), newLabel: "cloneRewardVault"});
 
         // mock the dependencies needed for the deposit function flow
-        (, IStrategy.PendingRewards memory pendingRewards) = _mock_test_dependencies(amount);
+        (, IStrategy.PendingRewards memory pendingRewards) = _mock_test_dependencies(expectedAssets);
 
         // expect the checkpoint to be called with the account as the recipient
         vm.expectCall(
@@ -83,7 +84,7 @@ contract RouterModuleMigrationYearn__migrate is RouterModulesTest {
                 gauge,
                 address(0),
                 account,
-                uint128(amount),
+                uint128(expectedAssets),
                 pendingRewards,
                 IStrategy.HarvestPolicy.CHECKPOINT,
                 address(0)
@@ -110,7 +111,7 @@ contract RouterModuleMigrationYearn__migrate is RouterModulesTest {
                 bytes4(keccak256("transferFromPermit2(address,address,uint256,uint256,uint256,bytes)")),
                 address(from),
                 address(router),
-                amount,
+                shares,
                 permit.nonce,
                 permit.deadline,
                 signature
@@ -119,7 +120,7 @@ contract RouterModuleMigrationYearn__migrate is RouterModulesTest {
         bytes memory dataMigrationModule = bytes.concat(
             bytes1(RouterIdentifierMapping.MIGRATION_YEARN),
             abi.encodeWithSelector(
-                bytes4(keccak256("migrate(address,address,uint256)")), address(from), address(cloneRewardVault), amount
+                bytes4(keccak256("migrate(address,address,uint256)")), address(from), address(cloneRewardVault), shares
             )
         );
         bytes[] memory calls = new bytes[](2);
@@ -128,13 +129,13 @@ contract RouterModuleMigrationYearn__migrate is RouterModulesTest {
 
         // execute the calls as the router owner
         vm.expectEmit(true, true, true, true);
-        emit IERC4626.Deposit(address(router), account, amount, amount);
+        emit IERC4626.Deposit(address(router), account, expectedAssets, expectedAssets);
 
         vm.prank(account);
         router.execute(calls);
 
         assertEq(ERC20Mock(asset).balanceOf(account), 0);
-        assertEq(ERC20Mock(asset).balanceOf(address(module)), 0);
+        assertEq(ERC20Mock(asset).balanceOf(address(router)), 0);
     }
 }
 
