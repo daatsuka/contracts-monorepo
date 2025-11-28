@@ -28,7 +28,7 @@ contract RouterModuleClaimFork is BaseRouterTest {
         gauges[0] = 0x156527deF9a2AB4F54C849575f23dC4BB439d9d9;
         bytes memory dataClaimModule = _craftModuleCall(
             RouterIdentifierMapping.CLAIM,
-            abi.encodeWithSelector(bytes4(keccak256("claim(address[],bytes[],address)")), gauges, hex"", account)
+            abi.encodeWithSelector(bytes4(keccak256("claim(address[],bytes[])")), gauges, hex"")
         );
         bytes[] memory calls = _craftRouterCall(dataClaimModule);
 

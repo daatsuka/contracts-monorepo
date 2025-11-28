@@ -145,6 +145,17 @@ contract RouterModuleSDToken is RouterModuleBase {
         sdToken.transfer(msg.sender, sdToken.balanceOf(address(this)) - sdTokenBalance);
     }
 
+    /// @notice Withdraw the caller's sdToken from the liquidity gauge to the router for composition
+    /// @param gauge Address of the liquidity gauge
+    /// @param amount Amount of sdToken to withdraw
+    /// @dev The router must own the tokens to withdraw when this function is called.
+    ///      For doing so, the caller must have signed a permit2 authorization and used it by
+    ///      calling the function `transferFromPermit2` of the RouterModuleERC20Manager module
+    ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
+    function withdrawFor(address gauge, uint256 amount) public onlyDelegateCall {
+        ILiquidityGauge(gauge).withdraw(amount);
+    }
+
     ////////////////////////////////////////////////////////////////
     /// --- CLAIM & WITHDRAW (sdToken-gauge -> sdToken)
     ///////////////////////////////////////////////////////////////
@@ -159,6 +170,18 @@ contract RouterModuleSDToken is RouterModuleBase {
     function claimAndWithdraw(address gauge, uint256 amount) external onlyDelegateCall {
         claim(gauge);
         withdraw(gauge, amount);
+    }
+
+    /// @notice Claim rewards and withdraw the caller's sdToken from the liquidity gauge to the router for composition
+    /// @param gauge Address of the liquidity gauge
+    /// @param amount Amount of sdToken to withdraw
+    /// @dev The router must own the tokens to withdraw when this function is called.
+    ///      For doing so, the caller must have signed a permit2 authorization and used it by
+    ///      calling the function `transferFromPermit2` of the RouterModuleERC20Manager module
+    ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
+    function claimAndWithdrawFor(address gauge, uint256 amount) external onlyDelegateCall {
+        claim(gauge);
+        withdrawFor(gauge, amount);
     }
 }
 
