@@ -2,6 +2,7 @@
 pragma solidity >=0.8.0;
 
 library Morpho {
+    address internal constant STAKEDAO_VAULT = 0x8EDCC305E633d29BFB383872e79401c506cE9E6f;
     address internal constant FACTORY_CURVE = 0x4A43f1157D66213A946d833AF9Bb09F2Ff6Ce6cc;
     address internal constant FACTORY_MORPHO = 0xBEa04221fA0f56D7f1e4b04C659bf1eF6a144A96;
     address internal constant PUBLIC_FACTORY_MONOLITHIC = 0x63ae9CFF25092f630d816ED4d75F5e9A9AAED004;
