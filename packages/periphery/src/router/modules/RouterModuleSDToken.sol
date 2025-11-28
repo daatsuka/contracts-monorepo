@@ -110,10 +110,19 @@ contract RouterModuleSDToken is RouterModuleBase {
     /// --- CLAIM veSDT REWARDS
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Claim rewards from the veSDTFeeDistributor
+    /// @notice Claim rewards from the veSDTFeeDistributor for the caller
     /// @param veSDTFeeDistributor Address of the veSDTFeeDistributor
     function claimVeSDT(address veSDTFeeDistributor) external onlyDelegateCall {
         IFeeDistributor(veSDTFeeDistributor).claim(msg.sender);
+    }
+
+    /// @notice Claims rewards from the veSDTFeeDistributor for up to 20 accounts at once,
+    ///         or to make multiple claims for the same address when that address has
+    ///         significant veCRV history
+    /// @param veSDTFeeDistributor Address of the veSDTFeeDistributor
+    /// @param receivers Array of up to 20 addresses of the accounts to claim rewards for
+    function claimsVeSDT(address veSDTFeeDistributor, address[20] calldata receivers) external onlyDelegateCall {
+        IFeeDistributor(veSDTFeeDistributor).claim_many(receivers);
     }
 
     ////////////////////////////////////////////////////////////////
