@@ -3,7 +3,6 @@ pragma solidity 0.8.28;
 
 import {IFeeDistributor} from "@interfaces/curve/IFeeDistributor.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Permit2} from "@shared/src/permit2/Permit2.sol";
 import {RouterModuleBase} from "src/router/modules/RouterModuleBase.sol";
@@ -14,18 +13,7 @@ contract RouterModuleSDToken is RouterModuleBase {
     using Permit2 for IERC20;
 
     string public constant name = type(RouterModuleSDToken).name;
-    string public constant version = "2.0.0";
-
-    /// @notice Thrown when the caller is not the router owner
-    error NotAuthorized();
-
-    /// @notice Modifier to restrict functions to the router owner
-    /// @dev Modules are called in the context of a delegatecall
-    /// REVIEW: What's the usecase of this check here ?
-    modifier onlyRouterOwner() {
-        require(Ownable(address(this)).owner() == msg.sender, NotAuthorized());
-        _;
-    }
+    string public constant version = "2.1.0";
 
     ////////////////////////////////////////////////////////////////
     /// --- DEPOSIT (token -> sdToken)
@@ -98,27 +86,21 @@ contract RouterModuleSDToken is RouterModuleBase {
         }
     }
 
-    /// @notice Claim account's reward tokens to the router for composition
+    /// @notice Claim caller's reward tokens to the router for composition
     /// @param gauge Address of the liquidity gauge
-    /// @param account Address to claim for
     /// @dev This function is expected to be chain with another module's function in order to
     ///      put the claimed rewards on work
-    /// @custom:throws NotAuthorized if the caller is not the admin of the liquidity gauge
-    /// REVIEW: How to compose with this function. It should be claimFor(gauge) using msg.sender as account and address(this) as receiver.
-    /// Then, use can call another module in the same batch to swap or transfer the rewards.
-    function claimFor(address gauge, address account) external onlyDelegateCall onlyRouterOwner {
-        ILiquidityGauge(gauge).claim_rewards_for(account, address(this));
+    function claimFor(address gauge) external onlyDelegateCall {
+        ILiquidityGauge(gauge).claim_rewards_for(msg.sender, address(this));
     }
 
-    /// @notice Claim account's reward tokens to the router for composition
+    /// @notice Claim caller's reward tokens to the router for composition
     /// @param gauges Addresses of the liquidity gauges
-    /// @param account Address to claim for
     /// @dev This function is expected to be chain with another module's function in order to
     ///      put the claimed rewards on work
-    /// @custom:throws NotAuthorized if the caller is not the router owner
-    function claimsFor(address[] calldata gauges, address account) external onlyDelegateCall onlyRouterOwner {
+    function claimsFor(address[] calldata gauges) external onlyDelegateCall {
         for (uint256 i; i < gauges.length; i++) {
-            ILiquidityGauge(gauges[i]).claim_rewards_for(account, address(this));
+            ILiquidityGauge(gauges[i]).claim_rewards_for(msg.sender, address(this));
         }
     }
 
