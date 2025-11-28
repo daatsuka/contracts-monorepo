@@ -21,6 +21,7 @@ contract RouterModuleSDToken is RouterModuleBase {
 
     /// @notice Modifier to restrict functions to the router owner
     /// @dev Modules are called in the context of a delegatecall
+    /// REVIEW: What's the usecase of this check here ?
     modifier onlyRouterOwner() {
         require(Ownable(address(this)).owner() == msg.sender, NotAuthorized());
         _;
@@ -103,6 +104,8 @@ contract RouterModuleSDToken is RouterModuleBase {
     /// @dev This function is expected to be chain with another module's function in order to
     ///      put the claimed rewards on work
     /// @custom:throws NotAuthorized if the caller is not the admin of the liquidity gauge
+    /// REVIEW: How to compose with this function. It should be claimFor(gauge) using msg.sender as account and address(this) as receiver.
+    /// Then, use can call another module in the same batch to swap or transfer the rewards.
     function claimFor(address gauge, address account) external onlyDelegateCall onlyRouterOwner {
         ILiquidityGauge(gauge).claim_rewards_for(account, address(this));
     }
