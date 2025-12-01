@@ -579,8 +579,6 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     // --- PERMISSIONS
     ///////////////////////////////////////////////////////////////
 
-    // bytes4 private constant CLAIM_ACTION = bytes4(keccak256("claimz(address,address[],address)"));
-
     /// @notice Checks if the caller is allowed to claim on behalf of another account.
     /// @param receiver The address of the receiver of the claim.
     /// @return True if the caller is allowed; false otherwise.
