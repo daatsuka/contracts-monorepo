@@ -10,6 +10,9 @@ interface ICurvePool {
     function lp_token() external view returns (IERC20Metadata); // Oldest pools
     function token() external view returns (address);
     function N_COINS() external view returns (uint256);
+    function remove_liquidity_one_coin(uint256 _burn_amount, int128 i, uint256 _min_received, address _receiver)
+        external
+        returns (uint256);
 }
 
 interface ICurveStableSwapPool is ICurvePool {
