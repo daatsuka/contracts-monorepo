@@ -7,7 +7,7 @@ import {TransparentUpgradeableProxy} from "@openzeppelin/contracts/proxy/transpa
 import {Common} from "@address-book/src/CommonEthereum.sol";
 import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {YbVoter} from "src/integrations/yieldbasis/YbVoter.sol";
-import {YieldBasisLocker} from "@address-book/src/YieldBasisEthereum.sol";
+import {YieldBasisLocker} from "@address-book/src/YieldbasisEthereum.sol";
 
 /// @notice Deployment script for a voter.
 contract YbVoterDeploy is Script {

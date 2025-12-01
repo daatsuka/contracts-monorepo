@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {YieldBasisProtocol, YieldBasisLocker} from "@address-book/src/YieldBasisEthereum.sol";
+import {YieldBasisProtocol, YieldBasisLocker} from "@address-book/src/YieldbasisEthereum.sol";
 import {IYbGaugeController} from "src/interfaces/IYbGaugeController.sol";
 import {VoterBase} from "src/VoterBase.sol";
 

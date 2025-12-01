@@ -6,7 +6,7 @@ import {TransparentUpgradeableProxy} from "@openzeppelin/contracts/proxy/transpa
 
 import {Common} from "@address-book/src/CommonEthereum.sol";
 import {DAO} from "@address-book/src/DaoEthereum.sol";
-import {YieldBasisLocker} from "@address-book/src/YieldBasisEthereum.sol";
+import {YieldBasisLocker} from "@address-book/src/YieldbasisEthereum.sol";
 
 /// @notice Deployment script for a veSDT-boosted GaugeLiquidityV4 staking sdYB.
 /// @dev Required env var:
