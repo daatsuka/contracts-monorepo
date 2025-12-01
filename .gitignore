@@ -7,6 +7,7 @@ out/
 broadcast/
 .DS_Store
 temp/
+tmp/
 .local/
 .cursor/
 .venv

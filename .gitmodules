@@ -1,6 +1,0 @@
-[submodule "packages/shared/lib/weiroll"]
-	path = packages/shared/lib/weiroll
-	url = https://github.com/weiroll/weiroll
-[submodule "packages/shared/lib/forge-std"]
-	path = packages/shared/lib/forge-std
-	url = https://github.com/foundry-rs/forge-std
