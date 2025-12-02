@@ -23,7 +23,6 @@ interface ISpectraGovernance {
 /// @title SpectraVotingClaimer
 /// @notice This contract is used to claim all the rewards from the Spectra voting app
 /// @author StakeDAO
-/// @custom:contact contact@stakedao.org
 contract SpectraVotingClaimer is AllowanceManager, SafeModule {
     using FixedPointMathLib for uint256;
 
@@ -36,48 +35,26 @@ contract SpectraVotingClaimer is AllowanceManager, SafeModule {
     address public immutable SPECTRA_GOVERNANCE = SpectraProtocol.GOVERNANCE;
     address public immutable LOCKER = SpectraLocker.LOCKER;
 
-    /// @notice The Stake DAO NFT ID which owns the voting power
     uint256 public immutable SD_SPECTRA_NFT_ID = 1263;
-
-    /// @notice The fee which will be send to SD_TREASURY (10000 = 100%)
-    /// @notice Default is 15%
     uint256 public immutable FEE = 1_500;
-
-    /// @notice Denominator for fixed point math.
     uint256 public immutable DENOMINATOR = 10_000;
-
-    /// @notice Stake DAO Treasury
     address public immutable SD_TREASURY = DAO.TREASURY;
 
     ////////////////////////////////////////////////////////////////
     /// --- STATE
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Address which will receive our funds
     address public recipient;
 
     ////////////////////////////////////////////////////////////////
     /// --- ERRORS & EVENTS
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Error emitted when a zero address is pass
     error ZERO_ADDRESS();
+    error TRANSFER_FAILED();
 
-    /// @notice Error emitted when a balance if wrong after a claim
-    error BALANCE_CLAIM();
-
-    /// @notice Error emitted when a balance if wrong after a transfer
-    error BALANCE_TRANSFER();
-
-    /// @notice Event emitted when a claim occured
-    /// @param tokenAddress Address that was claimed.
-    /// @param poolAddress Address that we claimed to.
-    /// @param poolId Pool id that we claimed to.
-    /// @param chainId The pool chain id.
-    /// @param amount Amount claimed.
-    /// @param timestamp The claim timestamp
     event Claimed(
-        address tokenAddress,
+        address indexed tokenAddress,
         address poolAddress,
         uint160 poolId,
         uint256 chainId,
@@ -87,162 +64,152 @@ contract SpectraVotingClaimer is AllowanceManager, SafeModule {
     );
 
     constructor(address _recipient, address _gateway) AllowanceManager(msg.sender) SafeModule(_gateway) {
+        if (_recipient == address(0)) revert ZERO_ADDRESS();
         recipient = _recipient;
     }
 
     ////////////////////////////////////////////////////////////////
-    /// --- PUBLIC FUNCTIONS
+    /// --- ADMIN
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Set a new recipient
-    /// @param _newRecipient new recipient address
-    /// @custom:throws ZERO_ADDRESS if the recipient is a zero address
-    /// @custom:throws NotAuthorized if the caller is not the governance or an allowed address
     function setRecipient(address _newRecipient) external onlyGovernance {
         if (_newRecipient == address(0)) revert ZERO_ADDRESS();
         recipient = _newRecipient;
     }
 
-    /// @notice Check if there is something to claim
+    ////////////////////////////////////////////////////////////////
+    /// --- VIEW FUNCTIONS
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Get total number of pools
+    function getPoolCount() external view returns (uint256) {
+        return ISpectraVoter(SPECTRA_VOTER).length();
+    }
+
+    /// @notice Check if there are any claimable rewards
     function canClaim() external view returns (bool) {
         ISpectraVoter voter = ISpectraVoter(SPECTRA_VOTER);
         uint256 poolLength = voter.length();
 
-        // 1. check if there is at least one pool to claim
         for (uint256 i; i < poolLength; i++) {
             uint160 poolId = voter.poolIds(i);
-
-            // 1.a check if there are bribes to claim. Return `true` if there is at least one claimable bribe
-            address votingRewardAddress = voter.poolToBribe(poolId);
-            address[] memory rewardTokens = _getTokenRewards(votingRewardAddress);
-            uint256 length = rewardTokens.length;
-            for (uint256 a; a < length; a++) {
-                if (_earnedAmount(votingRewardAddress, rewardTokens[a]) > 0) return true;
-            }
-
-            // 1.b check if there are fees to claim. Return `true` if there is at least one claimable fee
-            votingRewardAddress = voter.poolToFees(poolId);
-            rewardTokens = _getTokenRewards(votingRewardAddress);
-            length = rewardTokens.length;
-            for (uint256 a; a < length; a++) {
-                if (_earnedAmount(votingRewardAddress, rewardTokens[a]) > 0) return true;
-            }
+            if (_hasClaimable(voter.poolToBribe(poolId))) return true;
+            if (_hasClaimable(voter.poolToFees(poolId))) return true;
         }
-
         return false;
     }
 
-    /// @notice Claim pending Spectra voting rewards
-    /// @custom:throws ZERO_ADDRESS if the recipient is a zero address
-    /// @custom:throws NotAuthorized if the caller is not the governance or an allowed address
-    function claim() external onlyGovernance {
+    ////////////////////////////////////////////////////////////////
+    /// --- CLAIM FUNCTIONS
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Claim rewards for a range of pool indices
+    /// @param startIndex Start index (inclusive)
+    /// @param endIndex End index (exclusive)
+    /// @dev Use getPoolCount() to know the max index. Recommended batch: 50-65 pools per tx
+    function claimRange(uint256 startIndex, uint256 endIndex) external onlyGovernance {
         if (recipient == address(0)) revert ZERO_ADDRESS();
 
         ISpectraVoter voter = ISpectraVoter(SPECTRA_VOTER);
         uint256 poolLength = voter.length();
+        if (endIndex > poolLength) endIndex = poolLength;
 
-        for (uint256 i; i < poolLength; i++) {
+        for (uint256 i = startIndex; i < endIndex; i++) {
             uint160 poolId = voter.poolIds(i);
-
-            _claimRewards(voter.poolToBribe(poolId), poolId);
-            _claimRewards(voter.poolToFees(poolId), poolId);
+            _claimFromRewardContract(voter.poolToBribe(poolId), poolId);
+            _claimFromRewardContract(voter.poolToFees(poolId), poolId);
         }
     }
 
     ////////////////////////////////////////////////////////////////
-    /// --- INTERNAL FUNCTIONS
+    /// --- INTERNAL
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Claim the claimable rewards (bribes or fees) for a given pool
-    /// @param votingRewardAddress Address of the voting reward contract
-    /// @param poolId Pool id to claim the rewards for
-    function _claimRewards(address votingRewardAddress, uint160 poolId) internal {
-        address[] memory rewardTokens = _getTokenRewards(votingRewardAddress);
-        uint256 length = rewardTokens.length;
+    function _claimFromRewardContract(address votingRewardAddress, uint160 poolId) internal {
+        address[] memory tokens = _getClaimableTokens(votingRewardAddress);
+        if (tokens.length == 0) return;
 
-        // Check the claimable bribes for each token and claim them if there are any
-        for (uint256 a; a < length; a++) {
-            address rewardToken = rewardTokens[a];
+        // Snapshot balances before claim
+        uint256[] memory balancesBefore = new uint256[](tokens.length);
+        for (uint256 i; i < tokens.length; i++) {
+            balancesBefore[i] = IERC20(tokens[i]).balanceOf(LOCKER);
+        }
 
-            uint256 earned = _earnedAmount(votingRewardAddress, rewardToken);
-            if (earned == 0) continue;
+        // Claim all tokens in one call
+        _executeTransaction(
+            votingRewardAddress,
+            abi.encodeWithSelector(ISpectraVotingReward.getReward.selector, SPECTRA_VE_NFT, SD_SPECTRA_NFT_ID, tokens)
+        );
 
-            _claimAndDistribute(earned, rewardToken, poolId, votingRewardAddress);
+        // Distribute only the claimed amount (balance delta)
+        for (uint256 i; i < tokens.length; i++) {
+            uint256 balanceAfter = IERC20(tokens[i]).balanceOf(LOCKER);
+            if (balanceAfter > balancesBefore[i]) {
+                _distribute(tokens[i], balanceAfter - balancesBefore[i], poolId);
+            }
         }
     }
 
-    /// @notice Get the earned amount for a given reward token
-    /// @param _votingRewardAddress Address of the voting reward contract
-    /// @param _rewardToken Address of the reward token
-    function _earnedAmount(address _votingRewardAddress, address _rewardToken) internal view returns (uint256 earned) {
-        earned = ISpectraVotingReward(_votingRewardAddress).earned(SPECTRA_VE_NFT, _rewardToken, SD_SPECTRA_NFT_ID);
+    function _getClaimableTokens(address votingRewardAddress) internal view returns (address[] memory) {
+        ISpectraVotingReward reward = ISpectraVotingReward(votingRewardAddress);
+        uint256 length = reward.rewardsListLength();
+
+        uint256 count;
+        for (uint256 i; i < length; i++) {
+            if (_earnedAmount(votingRewardAddress, reward.rewards(i)) > 0) count++;
+        }
+        if (count == 0) return new address[](0);
+
+        address[] memory tokens = new address[](count);
+        uint256 j;
+        for (uint256 i; i < length; i++) {
+            address token = reward.rewards(i);
+            if (_earnedAmount(votingRewardAddress, token) > 0) {
+                tokens[j++] = token;
+            }
+        }
+        return tokens;
     }
 
-    /// @notice Claim and distribute the claimable rewards for a given pool
-    /// @param earned Gross amount to claim
-    /// @param rewardToken Token address to claim
-    /// @param poolId Pool id to claim the rewards from
-    /// @param votingRewardAddress Address of the voting reward contract
-    function _claimAndDistribute(uint256 earned, address rewardToken, uint160 poolId, address votingRewardAddress)
-        internal
-    {
-        // Calculate the Stake DAO Treasury fees
-        uint256 fees = earned.mulDiv(FEE, DENOMINATOR);
+    function _distribute(address token, uint256 amount, uint160 poolId) internal {
+        uint256 fees = amount.mulDiv(FEE, DENOMINATOR);
+        uint256 netAmount = amount - fees;
 
-        // Claim the rewards by sending them to the Safe Account (gateway or locker)
-        _execute_claim(votingRewardAddress, rewardToken);
+        _safeTransfer(token, recipient, netAmount);
+        _safeTransfer(token, SD_TREASURY, fees);
 
-        // Remove our fees from what we have to send to the recipient
-        earned -= fees;
-
-        // Transfer rewards to the recipient and the Stake DAO Treasury
-        _execute_transfer(rewardToken, recipient, earned);
-        _execute_transfer(rewardToken, SD_TREASURY, fees);
-
-        // Emit an event to track the claim
         (address poolAddress, uint256 chainId,) = ISpectraGovernance(SPECTRA_GOVERNANCE).poolsData(poolId);
-        emit Claimed(rewardToken, poolAddress, poolId, chainId, earned, fees, block.timestamp);
+        emit Claimed(token, poolAddress, poolId, chainId, netAmount, fees, block.timestamp);
     }
 
-    /// @notice Get all the token rewards associated to a voting reward contract
-    /// @param votingRewardAddress Address to the voting reward
-    function _getTokenRewards(address votingRewardAddress) internal view returns (address[] memory) {
-        ISpectraVotingReward votingReward = ISpectraVotingReward(votingRewardAddress);
-        uint256 rewardTokensLength = votingReward.rewardsListLength();
+    /// @notice Safely transfers tokens from the LOCKER via Safe module execution
+    /// @dev Handles non-standard ERC20 tokens that don't return a boolean
+    /// @param token The token address to transfer
+    /// @param to The recipient address
+    /// @param amount The amount to transfer
+    function _safeTransfer(address token, address to, uint256 amount) internal {
+        bytes memory returnData =
+            _executeTransaction(token, abi.encodeWithSelector(IERC20.transfer.selector, to, amount));
 
-        address[] memory rewardTokens = new address[](rewardTokensLength);
-
-        for (uint256 i; i < rewardTokensLength; i++) {
-            rewardTokens[i] = votingReward.rewards(i);
+        // Check return value: must be empty (non-standard) or decode to true
+        if (returnData.length > 0 && !abi.decode(returnData, (bool))) {
+            revert TRANSFER_FAILED();
         }
-
-        return rewardTokens;
     }
 
-    /// @notice Send a transaction to the safe to claim voting rewards
-    /// @dev Should be called only by the owner
-    /// @param votingRewardAddress Address to the voting reward where the claim will happened
-    /// @param reward Reward address to claim
-    function _execute_claim(address votingRewardAddress, address reward) internal {
-        address[] memory tokens = new address[](1);
-        tokens[0] = reward;
-
-        bytes memory data =
-            abi.encodeWithSelector(ISpectraVotingReward.getReward.selector, SPECTRA_VE_NFT, SD_SPECTRA_NFT_ID, tokens);
-
-        _executeTransaction(votingRewardAddress, data);
+    function _hasClaimable(address votingRewardAddress) internal view returns (bool) {
+        ISpectraVotingReward reward = ISpectraVotingReward(votingRewardAddress);
+        uint256 length = reward.rewardsListLength();
+        for (uint256 i; i < length; i++) {
+            if (_earnedAmount(votingRewardAddress, reward.rewards(i)) > 0) return true;
+        }
+        return false;
     }
 
-    /// @notice Send some tokens to an address
-    /// @param token Token address to transfer
-    /// @param to Address to transfer the tokens to
-    /// @param amount Amount to transfer
-    function _execute_transfer(address token, address to, uint256 amount) internal {
-        _executeTransaction(token, abi.encodeWithSelector(IERC20.transfer.selector, to, amount));
+    function _earnedAmount(address votingRewardAddress, address token) internal view returns (uint256) {
+        return ISpectraVotingReward(votingRewardAddress).earned(SPECTRA_VE_NFT, token, SD_SPECTRA_NFT_ID);
     }
 
-    /// @notice Get the locker address
-    /// @dev Must be implemented for the SafeModule contract
     function _getLocker() internal view override returns (address) {
         return LOCKER;
     }
