@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
+
 import "test/integration/BaseIntegrationTest.sol";
+
 import {BalancerStrategy} from "src/integrations/balancer/BalancerStrategy.sol";
 
 /// @notice Base contract for Balancer integration tests
@@ -52,7 +54,7 @@ abstract contract BalancerIntegration is BaseIntegrationTest {
         /// 1. Get the gauges.
         gauges = getGauges();
 
-        /// 2. Deploy the Curve Strategy contract.
+        /// 2. Deploy the Balancer Strategy contract.
         strategy = address(
             new BalancerStrategy({
                 _registry: address(protocolController),
