@@ -5,6 +5,7 @@ library YieldBasisProtocol {
     address internal constant YB = 0x01791F726B4103694969820be083196cC7c045fF;
     address internal constant VE_YB = 0x8235c179E9e84688FBd8B12295EfC26834dAC211;
     address internal constant GAUGE_CONTROLLER = 0x1Be14811A3a06F6aF4fA64310a636e1Df04c1c21;
+    address internal constant PLUGIN = 0x2be6670DE1cCEC715bDBBa2e3A6C1A05E496ec78;
 }
 
 library YieldBasisLocker {
