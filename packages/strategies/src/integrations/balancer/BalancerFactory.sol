@@ -14,8 +14,7 @@ import {IRewardVault} from "src/interfaces/IRewardVault.sol";
 /// @custom:github @stake-dao
 /// @custom:contact contact@stakedao.org
 
-/// @notice Factory contract for deploying Balancer strategies.
-/// @dev This version does not include Aura/OnlyBoost support.
+/// @notice Factory contract for deploying Balancer vaults with locker-only strategy.
 contract BalancerFactory is Factory {
     /// @notice The bytes4 ID of the Balancer protocol
     /// @dev Used to identify the Balancer protocol in the registry

@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
-
 import "test/integration/BaseIntegrationTest.sol";
 
 import {BalancerStrategy} from "src/integrations/balancer/BalancerStrategy.sol";
+import {BalancerFactory} from "src/integrations/balancer/BalancerFactory.sol";
+import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
+import {SafeLibrary} from "test/utils/SafeLibrary.sol";
 
 /// @notice Base contract for Balancer integration tests
 abstract contract BalancerIntegration is BaseIntegrationTest {
-    struct BaseConfig {
+    struct Config {
         string chain;
         bytes4 protocolId;
         uint256 blockNumber;
@@ -16,21 +18,8 @@ abstract contract BalancerIntegration is BaseIntegrationTest {
         address rewardToken;
         IStrategy.HarvestPolicy harvestPolicy;
         address minter;
-        address boostProvider;
         address oldStrategy;
         address gaugeController;
-    }
-
-    struct AuraConfig {
-        bool isAuraBoost;
-        address aura;
-        address auraBoostHolder;
-        address booster;
-    }
-
-    struct Config {
-        BaseConfig base;
-        AuraConfig aura;
     }
 
     Config public config;
@@ -43,12 +32,12 @@ abstract contract BalancerIntegration is BaseIntegrationTest {
         public
         virtual
         doSetup(
-            config.base.chain,
-            config.base.blockNumber,
-            config.base.rewardToken,
-            config.base.locker,
-            config.base.protocolId,
-            config.base.harvestPolicy
+            config.chain,
+            config.blockNumber,
+            config.rewardToken,
+            config.locker,
+            config.protocolId,
+            config.harvestPolicy
         )
     {
         /// 1. Get the gauges.
@@ -58,10 +47,54 @@ abstract contract BalancerIntegration is BaseIntegrationTest {
         strategy = address(
             new BalancerStrategy({
                 _registry: address(protocolController),
-                _locker: config.base.locker,
+                _locker: config.locker,
                 _gateway: address(gateway),
-                _minter: config.base.minter
+                _minter: config.minter
             })
         );
+
+        /// 3. Deploy the Balancer Factory.
+        BalancerFactory.ConstructorParams memory params = BalancerFactory.ConstructorParams({
+            gaugeController: config.gaugeController,
+            oldStrategy: config.oldStrategy,
+            protocolController: address(protocolController),
+            vaultImplementation: address(rewardVaultImplementation),
+            rewardReceiverImplementation: address(rewardReceiverImplementation),
+            rewardReceiverMigrationModule: address(0),
+            rewardRouter: address(0),
+            locker: config.locker,
+            gateway: address(gateway),
+            registrar: address(registrar)
+        });
+
+        factory = address(new BalancerFactory(params));
+
+        /// 4. Clear existing locker balances and allow minting.
+        _clearLockerBalances();
+        _allowMint();
+    }
+
+    function _clearLockerBalances() internal {
+        for (uint256 i = 0; i < gauges.length; i++) {
+            uint256 balance = ILiquidityGauge(gauges[i]).balanceOf(config.locker);
+            if (balance == 0) continue;
+
+            address lpToken = ILiquidityGauge(gauges[i]).lp_token();
+            bytes memory signatures = abi.encodePacked(uint256(uint160(admin)), uint8(0), uint256(1));
+
+            // Withdraw from gauge
+            bytes memory data = abi.encodeWithSignature("withdraw(uint256)", balance);
+            SafeLibrary.execOnLocker(payable(gateway), config.locker, gauges[i], data, signatures);
+
+            // Transfer to burn address
+            data = abi.encodeWithSignature("transfer(address,uint256)", burnAddress, balance);
+            SafeLibrary.execOnLocker(payable(gateway), config.locker, lpToken, data, signatures);
+        }
+    }
+
+    function _allowMint() internal {
+        bytes memory signatures = abi.encodePacked(uint256(uint160(admin)), uint8(0), uint256(1));
+        bytes memory data = abi.encodeWithSignature("toggle_approve_mint(address)", strategy);
+        SafeLibrary.execOnLocker(payable(gateway), config.locker, config.minter, data, signatures);
     }
 }
