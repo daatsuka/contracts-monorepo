@@ -43,6 +43,12 @@ abstract contract BaseIntegrationTest is BaseSetup {
     /// @notice Gauge address being tested.
     address[] public gauges;
 
+    /// @notice Generated account positions for the current test run.
+    AccountPosition[] internal _positions;
+
+    /// @notice Generated reward amounts for each position.
+    uint256[] internal _rewards;
+
     /// @notice Get the gauge addresses to test with
     /// @dev This function should be implemented by each integration test to provide its specific gauge addresses
     /// @return Array of gauge addresses to test with
@@ -50,434 +56,409 @@ abstract contract BaseIntegrationTest is BaseSetup {
         revert("getGauges not implemented");
     }
 
-    function test_complete_protocol_lifecycle() public virtual {
-        (AccountPosition[] memory _accountPositions, uint256[] memory _rewards) = _generateAccountPositionsAndRewards();
+    //////////////////////////////////////////////////////
+    /// --- LIFECYCLE TEST STEP FUNCTIONS
+    //////////////////////////////////////////////////////
 
-        /// 1. Deploy the RewardVaults.
+    /// @notice Generates test positions and reward amounts.
+    /// @dev Populates `_positions` and `_rewards` state variables.
+    function _generateTestPositions() internal {
+        (AccountPosition[] memory positions, uint256[] memory rewards) = _generateAccountPositionsAndRewards();
+        for (uint256 i = 0; i < positions.length; i++) {
+            _positions.push(positions[i]);
+        }
+        for (uint256 i = 0; i < rewards.length; i++) {
+            _rewards.push(rewards[i]);
+        }
+    }
+
+    /// @notice Deploys reward vaults for all gauges and validates deployment.
+    function _deployAndValidateVaults() internal {
         (rewardVaults, rewardReceivers) = deployRewardVaults();
-
-        /// 2. Assert that the deployment is valid.
         assertDeploymentValid(rewardVaults, rewardReceivers);
+    }
 
-        RewardVault rewardVault;
-        RewardReceiver rewardReceiver;
-        AccountPosition memory accountPosition;
+    /// @notice Executes initial deposits, simulates rewards, and additional deposits for all positions.
+    /// @dev This maintains the original interleaved behavior where each position goes through
+    /// the full cycle (deposit -> rewards -> skip -> additional deposit) before moving to the next.
+    function _executeDepositsAndRewards() internal {
+        for (uint256 i = 0; i < _positions.length; i++) {
+            AccountPosition memory pos = _positions[i];
+            RewardVault vault = rewardVaults[pos.gaugeIndex];
+            address gauge = gauges[pos.gaugeIndex];
 
-        address gauge;
+            // Initial deposit
+            deposit(vault, pos.account, pos.baseAmount);
 
-        for (uint256 i = 0; i < _accountPositions.length; i++) {
-            accountPosition = _accountPositions[i];
-
-            gauge = gauges[accountPosition.gaugeIndex];
-            rewardVault = rewardVaults[accountPosition.gaugeIndex];
-            rewardReceiver = rewardReceivers[accountPosition.gaugeIndex];
-
-            /// 4. Deposit the amount into the vault.
-            deposit(rewardVault, accountPosition.account, accountPosition.baseAmount);
-
-            /// 5. Assertions
+            assertEq(vault.balanceOf(pos.account), pos.baseAmount, "Initial deposit: account balance mismatch");
+            assertGe(vault.totalSupply(), pos.baseAmount, "Initial deposit: total supply too low");
             assertEq(
-                rewardVault.balanceOf(accountPosition.account),
-                accountPosition.baseAmount,
-                "1. Expected account balance to be equal to deposited amount"
+                IStrategy(strategy).balanceOf(gauge), vault.totalSupply(), "Initial deposit: strategy balance mismatch"
             );
 
-            assertGe(
-                rewardVault.totalSupply(),
-                accountPosition.baseAmount,
-                "2. Expected total supply to be greater than or equal to deposited amount"
-            );
+            // Simulate rewards
+            simulateRewards(vault, _rewards[i]);
+            simulateExtraRewards(vault, _rewards[i]);
 
-            assertEq(
-                IStrategy(strategy).balanceOf(gauge),
-                rewardVault.totalSupply(),
-                "3. Expected strategy balance to be equal to total supply"
-            );
-
-            /// 6. Simulate rewards.
-            simulateRewards(rewardVault, _rewards[i]);
-
-            /// 6a. Simulate extra rewards
-            simulateExtraRewards(rewardVault, _rewards[i]);
-
-            /// 7. Store the harvestable rewards for the vault for future assertions.
             totalHarvestableRewards += _rewards[i];
-            rewardVaultToHarvestableRewards[address(rewardVault)] += _rewards[i];
+            rewardVaultToHarvestableRewards[address(vault)] += _rewards[i];
 
-            /// 8. Skip 1 day.
             skip(1 days);
 
-            /// 9. Additional deposits.
-            deposit(rewardVault, accountPosition.account, accountPosition.additionalAmount);
+            // Additional deposit
+            deposit(vault, pos.account, pos.additionalAmount);
 
-            /// 10. Assertions
             assertEq(
-                rewardVault.balanceOf(accountPosition.account),
-                accountPosition.baseAmount + accountPosition.additionalAmount,
-                "4. Expected account balance to be equal to base amount plus additional amount"
+                vault.balanceOf(pos.account),
+                pos.baseAmount + pos.additionalAmount,
+                "Additional deposit: account balance mismatch"
             );
-
             assertGe(
-                rewardVault.totalSupply(),
-                accountPosition.baseAmount + accountPosition.additionalAmount,
-                "5. Expected total supply to be greater than or equal to base amount plus additional amount"
+                vault.totalSupply(), pos.baseAmount + pos.additionalAmount, "Additional deposit: total supply too low"
             );
-
             assertEq(
                 IStrategy(strategy).balanceOf(gauge),
-                rewardVault.totalSupply(),
-                "6. Expected strategy balance to be equal to total supply after additional deposits"
+                vault.totalSupply(),
+                "Additional deposit: strategy balance mismatch"
             );
         }
+    }
 
-        /// 10. Handle rewards based on harvest policy
+    /// @notice Harvests rewards and verifies fee distribution based on policy.
+    function _harvestAndVerifyFees() internal {
         if (harvestPolicy == IStrategy.HarvestPolicy.CHECKPOINT) {
-            /// CHECKPOINT MODE: Rewards need to be harvested and claimed
-
-            /// Assert that the accountant has no rewards before harvest.
-            assertEq(
-                _balanceOf(rewardToken, address(accountant)),
-                0,
-                "7. Expected accountant to have no rewards before harvest"
-            );
-
-            /// Assert that the harvester has no rewards before harvest.
-            assertEq(_balanceOf(rewardToken, harvester), 0, "8. Expected harvester to have no rewards before harvest");
-
-            /// Assert that the protocol fees accrued are 0.
-            assertEq(accountant.protocolFeesAccrued(), 0, "9. Expected protocol fees accrued to be 0");
-
-            /// 13. Harvest the rewards.
-            harvest();
-
-            uint256 expectedHarvesterBalance = totalHarvestableRewards.mulDiv(accountant.getHarvestFeePercent(), 1e18);
-            uint256 expectedProtocolFeesAccrued =
-                totalHarvestableRewards.mulDiv(accountant.getProtocolFeePercent(), 1e18);
-            uint256 expectedAccountantBalance = totalHarvestableRewards - expectedHarvesterBalance;
-
-            /// 14. Assert that the accountant has the correct balance.
-            assertApproxEqRel(
-                _balanceOf(rewardToken, address(accountant)),
-                expectedAccountantBalance,
-                0.01e18,
-                "10. Expected accountant to have rewards after harvest with a 1% error"
-            );
-
-            /// 15. Assert that the harvester has the correct balance.
-            assertApproxEqRel(
-                _balanceOf(rewardToken, harvester),
-                expectedHarvesterBalance,
-                0.01e18,
-                "11. Expected harvester to have rewards after harvest with a 1% error"
-            );
-
-            /// 16. Assert that the protocol fees accrued are the correct amount.
-            assertApproxEqRel(
-                accountant.protocolFeesAccrued(),
-                expectedProtocolFeesAccrued,
-                0.01e18,
-                "12. Expected protocol fees accrued to be greater than 0 after harvest with a 1% error"
-            );
-
-            /// 17. Verify extra rewards were claimed if applicable
-            for (uint256 i = 0; i < rewardVaults.length; i++) {
-                emit log_named_uint("YOO Reward tokens length", rewardVaults[i].getRewardTokens().length);
-                if (rewardVaults[i].getRewardTokens().length > 0) {
-                    verifyExtraRewardsClaimed(rewardVaults[i], rewardReceivers[i]);
-                }
-            }
+            _harvestCheckpointMode();
         } else {
-            /// HARVEST MODE: Rewards were already claimed during deposits/withdrawals
-            /// In HARVEST mode:
-            /// - Rewards are claimed from external protocol during each checkpoint
-            /// - Only protocol fee is charged (no harvest fee)
-            /// - Rewards are immediately added to user integrals
-            /// - In HARVEST mode, only locker rewards are subject to protocol fees
+            _verifyHarvestMode();
+        }
+    }
 
-            // Since we don't track fee subject amounts separately in this test,
-            // and the actual fee calculation happens in the strategy during harvest,
-            // we need to check what actually happened rather than predict it
-            uint256 actualProtocolFees = accountant.protocolFeesAccrued();
-            uint256 actualAccountantBalance = _balanceOf(rewardToken, address(accountant));
+    /// @notice Handles harvest in CHECKPOINT mode with explicit harvest call.
+    function _harvestCheckpointMode() internal {
+        // Pre-harvest assertions
+        assertEq(_balanceOf(rewardToken, address(accountant)), 0, "Pre-harvest: accountant should have no rewards");
+        assertEq(_balanceOf(rewardToken, harvester), 0, "Pre-harvest: harvester should have no rewards");
+        assertEq(accountant.protocolFeesAccrued(), 0, "Pre-harvest: protocol fees should be 0");
 
-            /// Assert that protocol fees were accrued
-            assertGt(actualProtocolFees, 0, "10. Expected protocol fees to be accrued during HARVEST mode checkpoints");
+        // Execute harvest
+        harvest();
 
-            /// No harvester fees in HARVEST mode
-            assertEq(_balanceOf(rewardToken, harvester), 0, "11. Expected no harvester rewards in HARVEST mode");
+        // Calculate expected values
+        uint256 expectedHarvesterBalance = totalHarvestableRewards.mulDiv(accountant.getHarvestFeePercent(), 1e18);
+        uint256 expectedProtocolFees = totalHarvestableRewards.mulDiv(accountant.getProtocolFeePercent(), 1e18);
+        uint256 expectedAccountantBalance = totalHarvestableRewards - expectedHarvesterBalance;
 
-            /// In HARVEST mode, verify the accounting is correct
-            /// The actual rewards might be higher due to:
-            /// 1. Sidecar rewards (Convex) that are not tracked in our simulation
-            /// 2. Additional reward accrual in the external protocol
-            /// We verify that at minimum we got the rewards we simulated
-            assertGe(
-                actualAccountantBalance + actualProtocolFees,
-                totalHarvestableRewards,
-                "12. Expected actual rewards to be at least the simulated rewards in HARVEST mode"
+        // Post-harvest assertions
+        assertApproxEqRel(
+            _balanceOf(rewardToken, address(accountant)),
+            expectedAccountantBalance,
+            0.01e18,
+            "Post-harvest: accountant balance mismatch"
+        );
+        assertApproxEqRel(
+            _balanceOf(rewardToken, harvester),
+            expectedHarvesterBalance,
+            0.01e18,
+            "Post-harvest: harvester balance mismatch"
+        );
+        assertApproxEqRel(
+            accountant.protocolFeesAccrued(), expectedProtocolFees, 0.01e18, "Post-harvest: protocol fees mismatch"
+        );
+
+        // Verify extra rewards
+        _verifyExtraRewardsForAllVaults();
+    }
+
+    /// @notice Verifies state in HARVEST mode (rewards claimed during checkpoints).
+    function _verifyHarvestMode() internal view {
+        uint256 actualProtocolFees = accountant.protocolFeesAccrued();
+        uint256 actualAccountantBalance = _balanceOf(rewardToken, address(accountant));
+
+        assertGt(actualProtocolFees, 0, "HARVEST mode: protocol fees should be accrued");
+        assertEq(_balanceOf(rewardToken, harvester), 0, "HARVEST mode: no harvester rewards expected");
+        assertGe(
+            actualAccountantBalance + actualProtocolFees,
+            totalHarvestableRewards,
+            "HARVEST mode: total rewards mismatch"
+        );
+    }
+
+    /// @notice Verifies extra rewards were claimed for all vaults.
+    function _verifyExtraRewardsForAllVaults() internal view {
+        for (uint256 i = 0; i < rewardVaults.length; i++) {
+            if (rewardVaults[i].getRewardTokens().length > 0) {
+                verifyExtraRewardsClaimed(rewardVaults[i], rewardReceivers[i]);
+            }
+        }
+    }
+
+    /// @notice Claims rewards for all positions and verifies extra rewards.
+    function _claimRewardsForAllPositions() internal {
+        for (uint256 i = 0; i < _positions.length; i++) {
+            AccountPosition memory pos = _positions[i];
+            RewardVault vault = rewardVaults[pos.gaugeIndex];
+
+            // Pre-claim assertions
+            assertEq(_balanceOf(rewardToken, pos.account), 0, "Pre-claim: account should have no rewards");
+            assertGt(
+                accountant.getPendingRewards(address(vault), pos.account), 0, "Pre-claim: should have pending rewards"
+            );
+
+            // Claim
+            claim(vault, pos.account);
+
+            // Post-claim assertions
+            assertGt(_balanceOf(rewardToken, pos.account), 0, "Post-claim: account should have rewards");
+            assertEq(
+                accountant.getPendingRewards(address(vault), pos.account), 0, "Post-claim: pending rewards should be 0"
+            );
+
+            // Verify extra rewards
+            if (vault.getRewardTokens().length > 0) {
+                verifyUserExtraRewards(pos.account, vault);
+            }
+        }
+    }
+
+    /// @notice Executes partial withdrawals for all positions.
+    function _executePartialWithdrawals() internal {
+        for (uint256 i = 0; i < _positions.length; i++) {
+            AccountPosition memory pos = _positions[i];
+            RewardVault vault = rewardVaults[pos.gaugeIndex];
+            address gauge = gauges[pos.gaugeIndex];
+
+            uint256 totalSupplyBefore = vault.totalSupply();
+
+            withdraw(vault, pos.account, pos.partialWithdrawAmount);
+
+            uint256 expectedBalance = pos.baseAmount + pos.additionalAmount - pos.partialWithdrawAmount;
+
+            assertGt(vault.balanceOf(pos.account), 0, "Partial withdraw: should have remaining balance");
+            assertEq(vault.balanceOf(pos.account), expectedBalance, "Partial withdraw: balance mismatch");
+            assertEq(
+                vault.totalSupply(),
+                totalSupplyBefore - pos.partialWithdrawAmount,
+                "Partial withdraw: total supply mismatch"
+            );
+            assertEq(
+                IStrategy(strategy).balanceOf(gauge), vault.totalSupply(), "Partial withdraw: strategy balance mismatch"
             );
         }
+    }
 
-        for (uint256 i = 0; i < _accountPositions.length; i++) {
-            accountPosition = _accountPositions[i];
-
-            gauge = gauges[accountPosition.gaugeIndex];
-            rewardVault = rewardVaults[accountPosition.gaugeIndex];
-            rewardReceiver = rewardReceivers[accountPosition.gaugeIndex];
-
-            /// 17. Claim rewards based on harvest policy
-            assertEq(
-                _balanceOf(rewardToken, accountPosition.account),
-                0,
-                "13. Expected reward token balance to be 0 before claiming"
-            );
-            assertGt(
-                accountant.getPendingRewards(address(rewardVault), accountPosition.account),
-                0,
-                "14. Expected pending rewards to be greater than 0 before claiming"
-            );
-
-            /// Claim the rewards.
-            claim(rewardVault, accountPosition.account);
-
-            assertGt(
-                _balanceOf(rewardToken, accountPosition.account),
-                0,
-                "15. Expected reward token balance to be greater than 0 after claiming"
-            );
-            assertEq(
-                accountant.getPendingRewards(address(rewardVault), accountPosition.account),
-                0,
-                "16. Expected pending rewards to be 0 after claiming"
-            );
-
-            /// 17a. Verify user received extra rewards if applicable
-            if (rewardVault.getRewardTokens().length > 0) {
-                verifyUserExtraRewards(accountPosition.account, rewardVault);
-            }
-
-            uint256 totalSupply = rewardVault.totalSupply();
-
-            /// 18. Partial withdraw.
-            withdraw(rewardVault, accountPosition.account, accountPosition.partialWithdrawAmount);
-
-            assertGt(
-                rewardVault.balanceOf(accountPosition.account),
-                0,
-                "17. Expected reward vault balance to be greater than 0 after partial withdraw"
-            );
-
-            assertEq(
-                rewardVault.balanceOf(accountPosition.account),
-                accountPosition.baseAmount + accountPosition.additionalAmount - accountPosition.partialWithdrawAmount,
-                "18. Expected reward vault balance to be equal to base amount plus additional amount minus partial withdraw amount"
-            );
-            assertEq(
-                rewardVault.totalSupply(),
-                totalSupply - accountPosition.partialWithdrawAmount,
-                "19. Expected reward vault total supply to be equal to total supply minus partial withdraw amount"
-            );
-            assertEq(
-                IStrategy(strategy).balanceOf(gauge),
-                rewardVault.totalSupply(),
-                "20. Expected strategy balance to be equal to total supply after partial withdraw"
-            );
-
-            /// 19. Simulate additional rewards for share transfer test
+    /// @notice Simulates additional rewards after partial withdrawals.
+    function _simulateAdditionalRewards() internal {
+        for (uint256 i = 0; i < _positions.length; i++) {
+            RewardVault vault = rewardVaults[_positions[i].gaugeIndex];
             uint256 additionalRewards = _rewards[i] / 2;
-            simulateRewards(rewardVault, additionalRewards);
 
-            /// 19a. Simulate additional extra rewards
-            simulateExtraRewards(rewardVault, additionalRewards);
+            simulateRewards(vault, additionalRewards);
+            simulateExtraRewards(vault, additionalRewards);
 
-            // Track additional rewards for both modes
             totalHarvestableRewards += additionalRewards;
-            rewardVaultToHarvestableRewards[address(rewardVault)] += additionalRewards;
+            rewardVaultToHarvestableRewards[address(vault)] += additionalRewards;
         }
 
         skip(1 days);
+    }
 
-        /// 20. Test emergency shutdown and unshutdown for all gauges
+    /// @notice Tests emergency shutdown and unshutdown for all gauges.
+    function _testEmergencyShutdownCycle() internal {
         for (uint256 i = 0; i < gauges.length; i++) {
-            address testGauge = gauges[i];
-            RewardVault testVault = rewardVaults[i];
-            uint256 totalSupplyBeforeShutdown = testVault.totalSupply();
+            address gauge = gauges[i];
+            RewardVault vault = rewardVaults[i];
+            uint256 totalSupplyBefore = vault.totalSupply();
 
-            // Only test if vault has deposits
-            if (totalSupplyBeforeShutdown > 0) {
-                // Shutdown the gauge
-                vm.prank(owners[0]);
-                protocolController.shutdown(testGauge);
+            if (totalSupplyBefore == 0) continue;
 
-                // Verify shutdown state
-                assertTrue(
-                    protocolController.isShutdown(testGauge),
-                    string.concat("Gauge ", vm.toString(i), " should be shutdown")
-                );
-                assertEq(
-                    IStrategy(strategy).balanceOf(testGauge),
-                    0,
-                    string.concat("Strategy balance ", vm.toString(i), " should be 0 after shutdown")
-                );
-                assertEq(
-                    IERC20(testVault.asset()).balanceOf(address(testVault)),
-                    totalSupplyBeforeShutdown,
-                    string.concat("Vault ", vm.toString(i), " should hold all assets")
-                );
-
-                // Try to deposit (should fail)
-                address testUser = makeAddr(string.concat("shutdownTestUser", vm.toString(i)));
-                deal(testVault.asset(), testUser, 100e18);
-                vm.startPrank(testUser);
-                IERC20(testVault.asset()).approve(address(testVault), 100e18);
-                vm.expectRevert(Strategy.GaugeShutdown.selector);
-                testVault.deposit(100e18, testUser);
-                vm.stopPrank();
-
-                // Test withdrawal during shutdown (should work)
-                if (_accountPositions.length > i) {
-                    AccountPosition memory pos = _accountPositions[i];
-                    uint256 userBalance = testVault.balanceOf(pos.account);
-                    if (userBalance > 10e18) {
-                        uint256 withdrawAmount = 10e18;
-                        uint256 assetsBefore = IERC20(testVault.asset()).balanceOf(pos.account);
-                        withdraw(testVault, pos.account, withdrawAmount);
-                        assertEq(
-                            IERC20(testVault.asset()).balanceOf(pos.account),
-                            assetsBefore + withdrawAmount,
-                            string.concat("User should receive assets during shutdown for gauge ", vm.toString(i))
-                        );
-                    }
-                }
-
-                // Unshutdown the gauge
-                vm.prank(owners[0]);
-                protocolController.unshutdown(testGauge);
-
-                // Verify unshutdown state
-                assertFalse(
-                    protocolController.isShutdown(testGauge),
-                    string.concat("Gauge ", vm.toString(i), " should not be shutdown")
-                );
-
-                // Get updated total supply after withdrawals
-                uint256 currentTotalSupply = testVault.totalSupply();
-                assertEq(
-                    IStrategy(strategy).balanceOf(testGauge),
-                    currentTotalSupply,
-                    string.concat("Strategy balance ", vm.toString(i), " should match current total supply")
-                );
-                assertEq(
-                    IERC20(testVault.asset()).balanceOf(address(testVault)),
-                    0,
-                    string.concat("Vault ", vm.toString(i), " should have 0 balance after unshutdown")
-                );
-
-                // Verify deposits work again
-                deposit(testVault, testUser, 100e18);
-                withdraw(testVault, testUser, 100e18); // Clean up test deposit
-            }
+            _shutdownGauge(gauge);
+            _verifyShutdownState(i, gauge, vault, totalSupplyBefore);
+            _testDepositBlockedDuringShutdown(i, vault);
+            _testWithdrawalDuringShutdown(i, vault);
+            _unshutdownGauge(gauge);
+            _verifyUnshutdownState(i, gauge, vault);
         }
+    }
 
-        /// 21. Test share transfers
-        // This tests that:
-        // - Accrued rewards stay with the original account when shares are transferred
-        // - New rewards (if any) accrue to the transfer receiver after the transfer
-        // - Both accounts can claim their respective rewards
-        for (uint256 i = 0; i < _accountPositions.length; i++) {
-            accountPosition = _accountPositions[i];
-            rewardVault = rewardVaults[accountPosition.gaugeIndex];
+    function _shutdownGauge(address gauge) internal {
+        vm.prank(owners[0]);
+        protocolController.shutdown(gauge);
+    }
 
-            uint256 remainingShares = rewardVault.balanceOf(accountPosition.account);
-            if (remainingShares > 0) {
-                // Transfer all remaining shares to transfer receiver
-                transferShares(rewardVault, accountPosition.account, accountPosition.transferReceiver, remainingShares);
+    function _verifyShutdownState(uint256 index, address gauge, RewardVault vault, uint256 totalSupply) internal view {
+        assertTrue(
+            protocolController.isShutdown(gauge), string.concat("Gauge ", vm.toString(index), " should be shutdown")
+        );
+        assertEq(
+            IStrategy(strategy).balanceOf(gauge), 0, string.concat("Strategy ", vm.toString(index), " should be 0")
+        );
+        assertEq(
+            IERC20(vault.asset()).balanceOf(address(vault)),
+            totalSupply,
+            string.concat("Vault ", vm.toString(index), " should hold all assets")
+        );
+    }
 
-                assertEq(
-                    rewardVault.balanceOf(accountPosition.account),
-                    0,
-                    "19. Expected account to have 0 shares after transfer"
-                );
-                assertEq(
-                    rewardVault.balanceOf(accountPosition.transferReceiver),
-                    remainingShares,
-                    "20. Expected transfer receiver to have all transferred shares"
-                );
-            }
+    function _testDepositBlockedDuringShutdown(uint256 index, RewardVault vault) internal {
+        address testUser = makeAddr(string.concat("shutdownTestUser", vm.toString(index)));
+        deal(vault.asset(), testUser, 100e18);
+
+        vm.startPrank(testUser);
+        IERC20(vault.asset()).approve(address(vault), 100e18);
+        vm.expectRevert(Strategy.GaugeShutdown.selector);
+        vault.deposit(100e18, testUser);
+        vm.stopPrank();
+    }
+
+    function _testWithdrawalDuringShutdown(uint256 index, RewardVault vault) internal {
+        if (_positions.length <= index) return;
+
+        AccountPosition memory pos = _positions[index];
+        uint256 userBalance = vault.balanceOf(pos.account);
+
+        if (userBalance <= 10e18) return;
+
+        uint256 withdrawAmount = 10e18;
+        uint256 assetsBefore = IERC20(vault.asset()).balanceOf(pos.account);
+
+        withdraw(vault, pos.account, withdrawAmount);
+
+        assertEq(
+            IERC20(vault.asset()).balanceOf(pos.account),
+            assetsBefore + withdrawAmount,
+            string.concat("Shutdown withdraw ", vm.toString(index), " failed")
+        );
+    }
+
+    function _unshutdownGauge(address gauge) internal {
+        vm.prank(owners[0]);
+        protocolController.unshutdown(gauge);
+    }
+
+    function _verifyUnshutdownState(uint256 index, address gauge, RewardVault vault) internal {
+        assertFalse(
+            protocolController.isShutdown(gauge), string.concat("Gauge ", vm.toString(index), " should not be shutdown")
+        );
+
+        uint256 currentTotalSupply = vault.totalSupply();
+        assertEq(
+            IStrategy(strategy).balanceOf(gauge),
+            currentTotalSupply,
+            string.concat("Strategy ", vm.toString(index), " should match supply")
+        );
+        assertEq(
+            IERC20(vault.asset()).balanceOf(address(vault)),
+            0,
+            string.concat("Vault ", vm.toString(index), " should be empty")
+        );
+
+        // Verify deposits work again
+        address testUser = makeAddr(string.concat("shutdownTestUser", vm.toString(index)));
+        deposit(vault, testUser, 100e18);
+        withdraw(vault, testUser, 100e18);
+    }
+
+    /// @notice Transfers all shares from accounts to their transfer receivers.
+    function _executeShareTransfers() internal {
+        for (uint256 i = 0; i < _positions.length; i++) {
+            AccountPosition memory pos = _positions[i];
+            RewardVault vault = rewardVaults[pos.gaugeIndex];
+
+            uint256 shares = vault.balanceOf(pos.account);
+            if (shares == 0) continue;
+
+            transferShares(vault, pos.account, pos.transferReceiver, shares);
+
+            assertEq(vault.balanceOf(pos.account), 0, "Transfer: sender should have 0 shares");
+            assertEq(vault.balanceOf(pos.transferReceiver), shares, "Transfer: receiver should have all shares");
         }
+    }
 
-        // Handle post-transfer harvest based on policy
+    /// @notice Harvests after share transfers (CHECKPOINT mode only).
+    function _harvestPostTransfer() internal {
         if (harvestPolicy == IStrategy.HarvestPolicy.CHECKPOINT) {
-            // Harvest after transfers for CHECKPOINT mode
             harvest();
         }
-        // For HARVEST mode, rewards are already distributed during transfers
+    }
 
-        /// 21. Verify rewards follow share ownership
-        for (uint256 i = 0; i < _accountPositions.length; i++) {
-            accountPosition = _accountPositions[i];
-            rewardVault = rewardVaults[accountPosition.gaugeIndex];
+    /// @notice Verifies rewards are correctly attributed after share transfers.
+    function _verifyRewardsFollowOwnership() internal {
+        for (uint256 i = 0; i < _positions.length; i++) {
+            AccountPosition memory pos = _positions[i];
+            RewardVault vault = rewardVaults[pos.gaugeIndex];
 
-            // Original accounts should still have their accrued rewards from before the transfer
-            uint256 originalAccountPendingRewards =
-                accountant.getPendingRewards(address(rewardVault), accountPosition.account);
-
-            if (originalAccountPendingRewards > 0) {
-                // Claim rewards as original account
-                claim(rewardVault, accountPosition.account);
-                assertGt(
-                    _balanceOf(rewardToken, accountPosition.account),
-                    0,
-                    "21. Expected original account to have claimed their accrued rewards"
-                );
-            }
-
-            // Transfer receivers may or may not have pending rewards depending on if new rewards were generated
-            uint256 pendingRewards =
-                accountant.getPendingRewards(address(rewardVault), accountPosition.transferReceiver);
+            // Original account claims their accrued rewards
+            uint256 pendingRewards = accountant.getPendingRewards(address(vault), pos.account);
             if (pendingRewards > 0) {
-                // Claim as transfer receiver if they have rewards
-                claim(rewardVault, accountPosition.transferReceiver);
-
-                assertGt(
-                    _balanceOf(rewardToken, accountPosition.transferReceiver),
-                    0,
-                    "23. Expected transfer receiver to have claimed rewards when available"
-                );
+                claim(vault, pos.account);
+                assertGt(_balanceOf(rewardToken, pos.account), 0, "Original account should have claimed rewards");
             }
 
-            // Transfer shares back to original account
-            uint256 transferReceiverShares = rewardVault.balanceOf(accountPosition.transferReceiver);
-            if (transferReceiverShares > 0) {
-                transferShares(
-                    rewardVault, accountPosition.transferReceiver, accountPosition.account, transferReceiverShares
-                );
+            // Transfer receiver claims if they have rewards
+            uint256 receiverPending = accountant.getPendingRewards(address(vault), pos.transferReceiver);
+            if (receiverPending > 0) {
+                claim(vault, pos.transferReceiver);
+                assertGt(_balanceOf(rewardToken, pos.transferReceiver), 0, "Receiver should have claimed rewards");
             }
 
-            // Final withdrawal - withdraw all remaining shares
-            uint256 finalBalance = rewardVault.balanceOf(accountPosition.account);
-            if (finalBalance > 0) {
-                withdraw(rewardVault, accountPosition.account, finalBalance);
-
-                assertEq(
-                    rewardVault.balanceOf(accountPosition.account),
-                    0,
-                    "25. Expected account to have 0 shares after final withdrawal"
-                );
+            // Transfer shares back
+            uint256 receiverShares = vault.balanceOf(pos.transferReceiver);
+            if (receiverShares > 0) {
+                transferShares(vault, pos.transferReceiver, pos.account, receiverShares);
             }
         }
+    }
 
-        // Verify all vaults are empty
+    /// @notice Withdraws all remaining shares for all positions.
+    function _executeFinalWithdrawals() internal {
+        for (uint256 i = 0; i < _positions.length; i++) {
+            AccountPosition memory pos = _positions[i];
+            RewardVault vault = rewardVaults[pos.gaugeIndex];
+
+            uint256 balance = vault.balanceOf(pos.account);
+            if (balance == 0) continue;
+
+            withdraw(vault, pos.account, balance);
+
+            assertEq(vault.balanceOf(pos.account), 0, "Final withdraw: should have 0 shares");
+        }
+    }
+
+    /// @notice Asserts all vaults have 0 total supply and strategy has 0 balance.
+    function _assertAllVaultsEmpty() internal view {
         for (uint256 i = 0; i < rewardVaults.length; i++) {
-            assertEq(
-                rewardVaults[i].totalSupply(), 0, "26. Expected vault to have 0 total supply after all withdrawals"
-            );
-            assertEq(
-                IStrategy(strategy).balanceOf(gauges[i]),
-                0,
-                "27. Expected strategy to have 0 balance after all withdrawals"
-            );
+            assertEq(rewardVaults[i].totalSupply(), 0, "Final: vault should have 0 supply");
+            assertEq(IStrategy(strategy).balanceOf(gauges[i]), 0, "Final: strategy should have 0 balance");
         }
+    }
+
+    function test_complete_protocol_lifecycle() public virtual {
+        // Setup
+        _generateTestPositions();
+        _deployAndValidateVaults();
+
+        // Phase 1: Deposits and rewards (interleaved per position)
+        _executeDepositsAndRewards();
+
+        // Phase 2: Harvest and verify fees
+        _harvestAndVerifyFees();
+
+        // Phase 3: Claims and partial withdrawals
+        _claimRewardsForAllPositions();
+        _executePartialWithdrawals();
+        _simulateAdditionalRewards();
+
+        // Phase 4: Emergency shutdown cycle
+        _testEmergencyShutdownCycle();
+
+        // Phase 5: Share transfers and reward attribution
+        _executeShareTransfers();
+        _harvestPostTransfer();
+        _verifyRewardsFollowOwnership();
+
+        // Phase 6: Cleanup
+        _executeFinalWithdrawals();
+        _assertAllVaultsEmpty();
     }
 
     //////////////////////////////////////////////////////
