@@ -139,8 +139,8 @@ contract AuraSidecar is Sidecar {
             address virtualPool = baseRewardPool().extraRewards(i);
             tokens[i] = IAuraBaseRewardPool(virtualPool).rewardToken();
 
-            // Handle stash token wrappers (similar to Convex)
-            try IStashToken(tokens[i]).token() returns (address unwrapped) {
+            // Handle stash token wrappers (Aura uses baseToken() unlike Convex's token())
+            try IStashToken(tokens[i]).baseToken() returns (address unwrapped) {
                 tokens[i] = unwrapped;
             } catch {}
 

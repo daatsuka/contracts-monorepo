@@ -2,6 +2,6 @@
 pragma solidity ^0.8.19;
 
 interface IStashToken {
-    function token() external view returns (address);
+    function baseToken() external view returns (address);
     function stash() external view returns (address);
 }

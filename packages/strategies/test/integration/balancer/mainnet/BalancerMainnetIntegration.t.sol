@@ -3,12 +3,17 @@ pragma solidity ^0.8.27;
 
 import "test/integration/balancer/BalancerIntegration.sol";
 import {BalancerLocker, BalancerProtocol} from "@address-book/src/BalancerEthereum.sol";
+import {AuraProtocol} from "@address-book/src/AuraEthereum.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
 import {IMinter} from "@interfaces/curve/IMinter.sol";
 import {IGaugeController} from "@interfaces/curve/IGaugeController.sol";
 import {ERC20Mock} from "test/mocks/ERC20Mock.sol";
 import {SafeLibrary} from "test/utils/SafeLibrary.sol";
+import {IAuraBooster} from "@interfaces/aura/IAuraBooster.sol";
+import {IAuraBaseRewardPool} from "@interfaces/aura/IAuraBaseRewardPool.sol";
+import {AuraSidecar} from "src/integrations/balancer/AuraSidecar.sol";
+import {AuraSidecarFactory} from "src/integrations/balancer/AuraSidecarFactory.sol";
 
 contract BalancerMainnetIntegrationTest is BalancerIntegration {
     using Math for uint256;
@@ -33,15 +38,24 @@ contract BalancerMainnetIntegrationTest is BalancerIntegration {
 
     function getConfig() internal pure returns (Config memory) {
         return Config({
-            chain: "mainnet",
-            protocolId: bytes4(keccak256("BALANCER")),
-            blockNumber: 23_933_980, // Recent mainnet block
-            locker: BalancerLocker.LOCKER,
-            rewardToken: BalancerProtocol.BAL,
-            harvestPolicy: IStrategy.HarvestPolicy.CHECKPOINT,
-            minter: BalancerProtocol.MINTER,
-            oldStrategy: BalancerLocker.STRATEGY,
-            gaugeController: BalancerProtocol.GAUGE_CONTROLLER
+            base: BaseConfig({
+                chain: "mainnet",
+                protocolId: bytes4(keccak256("BALANCER")),
+                blockNumber: 23_933_980,
+                locker: BalancerLocker.LOCKER,
+                rewardToken: BalancerProtocol.BAL,
+                harvestPolicy: IStrategy.HarvestPolicy.CHECKPOINT,
+                minter: BalancerProtocol.MINTER,
+                boostProvider: BalancerProtocol.VE_BOOST,
+                oldStrategy: BalancerLocker.STRATEGY,
+                gaugeController: BalancerProtocol.GAUGE_CONTROLLER
+            }),
+            aura: AuraConfig({
+                enabled: true,
+                aura: AuraProtocol.AURA,
+                auraBoostHolder: AuraProtocol.BOOSTER,
+                booster: AuraProtocol.BOOSTER
+            })
         });
     }
 
@@ -51,26 +65,26 @@ contract BalancerMainnetIntegrationTest is BalancerIntegration {
         vm.label(BalancerProtocol.MINTER, "Minter");
         vm.label(BalancerProtocol.GAUGE_CONTROLLER, "Gauge Controller");
         vm.label(BalancerLocker.STRATEGY, "Old Strategy");
+        vm.label(AuraProtocol.AURA, "AURA");
+        vm.label(AuraProtocol.BOOSTER, "Aura Booster");
+    }
+
+    function poolIds() public pure returns (uint256[] memory) {
+        uint256[] memory _poolIds = new uint256[](3);
+        _poolIds[0] = 246; // B-80BAL-20WETH - 0x9fdD52eFEb601E4Bc78b89C6490505B8aC637E9f
+        _poolIds[1] = 254; // rETH-WETH - 0x1CCE9d493224A19FcB5f7fBade8478630141CB54
+        _poolIds[2] = 260; // wstETH-WETH - 0x70A1c01902DAb7a45dcA1098Ca76A8314dd8aDbA
+        return _poolIds;
     }
 
     function getGauges() internal override returns (address[] memory) {
-        // Get active Balancer gauges from the gauge controller
-        // Using well-known gauges that have liquidity
-        
-        address[] memory _gauges = new address[](3);
-        
-        // B-80BAL-20WETH gauge (the main BAL/WETH pool)
-        _gauges[0] = 0x9fdD52eFEb601E4Bc78b89C6490505B8aC637E9f;
-        
-        // rETH-WETH gauge
-        _gauges[1] = 0x1CCE9d493224A19FcB5f7fBade8478630141CB54;
-        
-        // wstETH-WETH gauge
-        _gauges[2] = 0x70A1c01902DAb7a45dcA1098Ca76A8314dd8aDbA;
+        IAuraBooster booster = IAuraBooster(AuraProtocol.BOOSTER);
+        uint256[] memory _poolIds = poolIds();
+        address[] memory _gauges = new address[](_poolIds.length);
 
-        for (uint256 i = 0; i < _gauges.length; i++) {
-            address gauge = _gauges[i];
-            
+        for (uint256 i = 0; i < _poolIds.length; i++) {
+            (,, address gauge,,,) = booster.poolInfo(_poolIds[i]);
+
             // Mock shutdown in old strategy
             vm.mockCall(
                 BalancerLocker.STRATEGY,
@@ -84,6 +98,8 @@ contract BalancerMainnetIntegrationTest is BalancerIntegration {
                 abi.encodeWithSelector(bytes4(keccak256("rewardDistributors(address)")), gauge),
                 abi.encode(address(0))
             );
+
+            _gauges[i] = gauge;
         }
 
         return _gauges;
@@ -165,14 +181,15 @@ contract BalancerMainnetIntegrationTest is BalancerIntegration {
             _setupGaugeExtraRewards(gauges[i]);
         }
 
-        vaults = new RewardVault[](gauges.length);
-        receivers = new RewardReceiver[](gauges.length);
+        uint256[] memory _poolIds = poolIds();
+        vaults = new RewardVault[](_poolIds.length);
+        receivers = new RewardReceiver[](_poolIds.length);
 
-        for (uint256 i = 0; i < gauges.length; i++) {
-            address gauge = gauges[i];
+        for (uint256 i = 0; i < _poolIds.length; i++) {
+            uint256 poolId = _poolIds[i];
 
-            // Deploy vault directly for gauge (no pool ID like Curve/Convex)
-            (address vault, address receiver) = BalancerFactory(factory).create(gauge);
+            // Deploy vault with sidecar using pool ID
+            (address vault, address receiver,) = BalancerFactory(factory).create(poolId);
 
             vaults[i] = RewardVault(vault);
             receivers[i] = RewardReceiver(receiver);
@@ -182,15 +199,35 @@ contract BalancerMainnetIntegrationTest is BalancerIntegration {
     function simulateRewards(RewardVault vault, uint256 amount) internal override {
         address gauge = vault.gauge();
         simulateLockerRewards(gauge, amount);
+
+        // Mock sidecar's earned rewards to 0 so we only count our simulated locker rewards
+        // The sidecar would otherwise have real earned rewards from the forked state
+        if (sidecarFactory != address(0)) {
+            address sidecar = AuraSidecarFactory(sidecarFactory).getSidecar(gauge);
+            if (sidecar != address(0)) {
+                address baseRewardPool = address(AuraSidecar(sidecar).baseRewardPool());
+                vm.mockCall(
+                    baseRewardPool,
+                    abi.encodeWithSelector(IAuraBaseRewardPool.earned.selector, sidecar),
+                    abi.encode(uint256(0))
+                );
+                // Also mock getReward to return true but not transfer any tokens
+                vm.mockCall(
+                    baseRewardPool,
+                    abi.encodeWithSelector(IAuraBaseRewardPool.getReward.selector, sidecar, false),
+                    abi.encode(true)
+                );
+            }
+        }
     }
 
     function simulateLockerRewards(address gauge, uint256 amount) internal {
         // Get current integrate_fraction
         uint256 currentIntegrateFraction;
-        try ILiquidityGauge(gauge).integrate_fraction(config.locker) returns (uint256 fraction) {
+        try ILiquidityGauge(gauge).integrate_fraction(config.base.locker) returns (uint256 fraction) {
             currentIntegrateFraction = fraction;
         } catch {
-            try IMinter(config.minter).minted(config.locker, gauge) returns (uint256 minted) {
+            try IMinter(config.base.minter).minted(config.base.locker, gauge) returns (uint256 minted) {
                 currentIntegrateFraction = minted;
             } catch {
                 currentIntegrateFraction = 0;
@@ -201,7 +238,7 @@ contract BalancerMainnetIntegrationTest is BalancerIntegration {
 
         vm.mockCall(
             gauge,
-            abi.encodeWithSelector(ILiquidityGauge.integrate_fraction.selector, config.locker),
+            abi.encodeWithSelector(ILiquidityGauge.integrate_fraction.selector, config.base.locker),
             abi.encode(newIntegrateFraction)
         );
     }
@@ -214,6 +251,15 @@ contract BalancerMainnetIntegrationTest is BalancerIntegration {
         // Then manually claim and distribute extra rewards
         for (uint256 i = 0; i < rewardVaults.length; i++) {
             _claimAndDistributeExtraRewards(rewardVaults[i], rewardReceivers[i]);
+
+            // Also claim sidecar extra rewards if sidecar exists
+            if (sidecarFactory != address(0)) {
+                address gauge = rewardVaults[i].gauge();
+                address sidecar = AuraSidecarFactory(sidecarFactory).getSidecar(gauge);
+                if (sidecar != address(0)) {
+                    AuraSidecar(sidecar).claimExtraRewards();
+                }
+            }
         }
     }
 
@@ -226,7 +272,7 @@ contract BalancerMainnetIntegrationTest is BalancerIntegration {
         // Execute claim_rewards on the gauge via the gateway
         bytes memory signatures = abi.encodePacked(uint256(uint160(admin)), uint8(0), uint256(1));
         bytes memory data = abi.encodeWithSignature("claim_rewards(address)", address(receiver));
-        SafeLibrary.execOnLocker(payable(gateway), config.locker, gauge, data, signatures);
+        SafeLibrary.execOnLocker(payable(gateway), config.base.locker, gauge, data, signatures);
 
         // Distribute the rewards from receiver to vault
         try receiver.distributeRewards() {}
@@ -300,5 +346,14 @@ contract BalancerMainnetIntegrationTest is BalancerIntegration {
         // Deal tokens directly to the reward receiver instead of minting
         // This avoids issues with tokens like GHO that have special minting restrictions
         deal(token, rewardReceiver, IERC20(token).balanceOf(rewardReceiver) + amount);
+
+        // Handle AURA rewards through sidecar
+        if (token == AuraProtocol.AURA && sidecarFactory != address(0)) {
+            address sidecar = AuraSidecarFactory(sidecarFactory).getSidecar(gauge);
+            if (sidecar != address(0)) {
+                address baseRewardPool = address(AuraSidecar(sidecar).baseRewardPool());
+                deal(token, baseRewardPool, IERC20(token).balanceOf(baseRewardPool) + amount);
+            }
+        }
     }
 }
