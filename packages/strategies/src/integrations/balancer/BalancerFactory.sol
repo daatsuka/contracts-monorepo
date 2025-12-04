@@ -4,10 +4,12 @@ pragma solidity 0.8.28;
 import {IStrategy} from "@interfaces/stake-dao/IStrategy.sol";
 import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
 import {IGaugeController} from "@interfaces/curve/IGaugeController.sol";
+import {IAuraBooster} from "@interfaces/aura/IAuraBooster.sol";
 import {BalancerLocker, BalancerProtocol} from "@address-book/src/BalancerEthereum.sol";
 
 import {Factory} from "src/Factory.sol";
 import {IRewardVault} from "src/interfaces/IRewardVault.sol";
+import {ISidecarFactory} from "src/interfaces/ISidecarFactory.sol";
 
 /// @title BalancerFactory.
 /// @author Stake DAO
@@ -26,13 +28,30 @@ contract BalancerFactory is Factory {
     /// @notice Address of the old strategy.
     address public immutable OLD_STRATEGY;
 
+    /// @notice AURA token address.
+    address public immutable AURA;
+
+    /// @notice Aura Booster address.
+    address public immutable AURA_BOOSTER;
+
+    /// @notice Aura Sidecar Factory address.
+    address public immutable AURA_SIDECAR_FACTORY;
+
     /// @notice Error thrown when the set reward receiver fails.
     error SetRewardReceiverFailed();
+
+    /// @notice Error thrown when the aura sidecar factory is not set.
+    error AuraSidecarFactoryNotSet();
+
+    /// @notice Event emitted when a vault is deployed with a sidecar.
+    event VaultDeployedWithSidecar(address gauge, address vault, address rewardReceiver, address sidecar);
 
     /// @notice Constructor parameters to avoid stack too deep errors.
     struct ConstructorParams {
         address gaugeController;
+        address aura;
         address oldStrategy;
+        address auraBooster;
         address protocolController;
         address vaultImplementation;
         address rewardReceiverImplementation;
@@ -40,6 +59,7 @@ contract BalancerFactory is Factory {
         address rewardRouter;
         address locker;
         address gateway;
+        address auraSidecarFactory;
         address registrar;
     }
 
@@ -57,7 +77,10 @@ contract BalancerFactory is Factory {
         )
     {
         GAUGE_CONTROLLER = params.gaugeController;
+        AURA = params.aura;
         OLD_STRATEGY = params.oldStrategy;
+        AURA_BOOSTER = params.auraBooster;
+        AURA_SIDECAR_FACTORY = params.auraSidecarFactory;
     }
 
     /// @notice Create a new vault for a gauge.
@@ -69,9 +92,33 @@ contract BalancerFactory is Factory {
         (vault, rewardReceiver) = createVault(_gauge);
     }
 
+    /// @notice Create a new vault with Aura sidecar.
+    /// @param _pid Aura pool id.
+    /// @return vault The deployed vault address.
+    /// @return rewardReceiver The deployed reward receiver address.
+    /// @return sidecar The deployed sidecar address.
+    function create(uint256 _pid) external returns (address vault, address rewardReceiver, address sidecar) {
+        require(AURA_SIDECAR_FACTORY != address(0), AuraSidecarFactoryNotSet());
+
+        // Get gauge from Aura Booster
+        (,, address gauge,,,) = IAuraBooster(AURA_BOOSTER).poolInfo(_pid);
+
+        // 1. Create the vault
+        (vault, rewardReceiver) = createVault(gauge);
+
+        // 2. Attach the sidecar
+        sidecar = ISidecarFactory(AURA_SIDECAR_FACTORY).create(gauge, abi.encode(_pid));
+
+        // 3. Emit the event
+        emit VaultDeployedWithSidecar(gauge, vault, rewardReceiver, sidecar);
+    }
+
     function _isValidToken(address _token) internal view virtual override returns (bool) {
         /// If the token is not valid, return false.
         if (!super._isValidToken(_token)) return false;
+
+        /// We already add AURA to the vault by default.
+        if (_token == AURA) return false;
 
         /// If the token is available as an inflation receiver (a gauge), it's not valid.
         try IGaugeController(GAUGE_CONTROLLER).gauge_types(_token) {
@@ -116,6 +163,11 @@ contract BalancerFactory is Factory {
     }
 
     function _setupRewardTokens(address _vault, address _gauge, address _rewardReceiver) internal virtual override {
+        /// Add AURA to the vault if it's set and not already there.
+        if (AURA != address(0) && !IRewardVault(_vault).isRewardToken(AURA)) {
+            IRewardVault(_vault).addRewardToken(AURA, _rewardReceiver);
+        }
+
         /// Check if the gauge supports extra rewards.
         /// This function is not supported on all gauges, depending on when they were deployed.
         bytes memory data = abi.encodeWithSignature("reward_tokens(uint256)", 0);

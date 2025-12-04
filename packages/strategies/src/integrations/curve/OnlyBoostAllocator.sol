@@ -8,7 +8,7 @@ import {Allocator} from "src/Allocator.sol";
 import {ISidecar} from "src/interfaces/ISidecar.sol";
 import {IBalanceProvider} from "src/interfaces/IBalanceProvider.sol";
 import {IProtocolController} from "src/interfaces/IProtocolController.sol";
-import {IConvexSidecarFactory} from "src/interfaces/IConvexSidecarFactory.sol";
+import {ISidecarFactory} from "src/interfaces/ISidecarFactory.sol";
 
 /// @title OnlyBoostAllocator.
 /// @author Stake DAO
@@ -25,14 +25,14 @@ contract OnlyBoostAllocator is Allocator {
         bool enabled;
     }
 
-    /// @notice Address of the Curve Boost Delegation V3 contract
+    /// @notice Address of the Boost Delegation contract (e.g., veCRV Boost Delegation V3)
     address public immutable BOOST_PROVIDER;
 
-    /// @notice Address of the Convex Boost Holder contract
-    address public immutable CONVEX_BOOST_HOLDER;
+    /// @notice Address of the Sidecar Boost Holder contract (e.g., Convex Voter Proxy, Aura Voter Proxy)
+    address public immutable SIDECAR_BOOST_HOLDER;
 
-    /// @notice Address of the Convex Sidecar Factory contract
-    IConvexSidecarFactory public immutable CONVEX_SIDECAR_FACTORY;
+    /// @notice Address of the Sidecar Factory contract (e.g., ConvexSidecarFactory, AuraSidecarFactory)
+    ISidecarFactory public immutable SIDECAR_FACTORY;
 
     /// @notice Protocol controller that manages permissions.
     IProtocolController public immutable PROTOCOL_CONTROLLER;
@@ -73,19 +73,21 @@ contract OnlyBoostAllocator is Allocator {
     /// @notice Initializes the OnlyBoostAllocator contract
     /// @param _locker Address of the Stake DAO Liquidity Locker
     /// @param _gateway Address of the gateway contract
-    /// @param _convexSidecarFactory Address of the Convex Sidecar Factory contract
+    /// @param _sidecarFactory Address of the Sidecar Factory contract
+    /// @param _boostProvider Address of the boost provider contract
+    /// @param _sidecarBoostHolder Address of the sidecar boost holder (e.g., Convex/Aura Voter Proxy)
     constructor(
         address _locker,
         address _gateway,
         address _protocolController,
-        address _convexSidecarFactory,
+        address _sidecarFactory,
         address _boostProvider,
-        address _convexBoostHolder
+        address _sidecarBoostHolder
     ) Allocator(_locker, _gateway) {
         PROTOCOL_CONTROLLER = IProtocolController(_protocolController);
         BOOST_PROVIDER = _boostProvider;
-        CONVEX_BOOST_HOLDER = _convexBoostHolder;
-        CONVEX_SIDECAR_FACTORY = IConvexSidecarFactory(_convexSidecarFactory);
+        SIDECAR_BOOST_HOLDER = _sidecarBoostHolder;
+        SIDECAR_FACTORY = ISidecarFactory(_sidecarFactory);
     }
 
     /// @notice Enables or disables sidecar allocations for a gauge.
@@ -121,7 +123,7 @@ contract OnlyBoostAllocator is Allocator {
         returns (Allocation memory alloc)
     {
         // 1. Resolve the sidecar for the gauge.
-        address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
+        address sidecar = SIDECAR_FACTORY.getSidecar(gauge);
 
         if (sidecar == address(0)) {
             return super.getDepositAllocation(asset, gauge, amount);
@@ -172,7 +174,7 @@ contract OnlyBoostAllocator is Allocator {
         returns (Allocation memory alloc)
     {
         // 1. Resolve the sidecar.
-        address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
+        address sidecar = SIDECAR_FACTORY.getSidecar(gauge);
 
         // 2. Fallback to base allocator if none.
         if (sidecar == address(0)) {
@@ -267,7 +269,7 @@ contract OnlyBoostAllocator is Allocator {
         returns (Allocation memory alloc)
     {
         // 1. Resolve sidecar.
-        address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
+        address sidecar = SIDECAR_FACTORY.getSidecar(gauge);
         if (sidecar == address(0)) {
             return super.getRebalancedAllocation(asset, gauge, totalBalance);
         }
@@ -306,7 +308,7 @@ contract OnlyBoostAllocator is Allocator {
 
     /// @inheritdoc Allocator
     function getAllocationTargets(address gauge) public view override returns (address[] memory) {
-        address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
+        address sidecar = SIDECAR_FACTORY.getSidecar(gauge);
         if (sidecar == address(0)) {
             return super.getAllocationTargets(gauge);
         }
@@ -316,22 +318,22 @@ contract OnlyBoostAllocator is Allocator {
 
     /// @notice Returns the optimal amount of LP token that must be held by Stake DAO Locker
     /// @dev Calculates the optimal balance to maximize boost efficiency
-    /// @param gauge Address of the Curve gauge
+    /// @param gauge Address of the gauge
     /// @return balanceOfLocker Optimal amount of LP token that should be held by Stake DAO Locker
     function getOptimalLockerBalance(address gauge) public view returns (uint256 balanceOfLocker) {
-        // 1. Get the balance of veBoost on Stake DAO and Convex
+        // 1. Get the balance of veBoost on Stake DAO and the sidecar boost holder
         uint256 veBoostOfLocker = IBalanceProvider(BOOST_PROVIDER).balanceOf(LOCKER);
-        uint256 veBoostOfConvex = IBalanceProvider(BOOST_PROVIDER).balanceOf(CONVEX_BOOST_HOLDER);
+        uint256 veBoostOfSidecar = IBalanceProvider(BOOST_PROVIDER).balanceOf(SIDECAR_BOOST_HOLDER);
 
-        // 2. Get the balance of the liquidity gauge on Convex
-        uint256 balanceOfConvex = IBalanceProvider(gauge).balanceOf(CONVEX_BOOST_HOLDER);
+        // 2. Get the balance of the liquidity gauge held by the sidecar boost holder
+        uint256 balanceOfSidecar = IBalanceProvider(gauge).balanceOf(SIDECAR_BOOST_HOLDER);
 
-        // 3. If there is no balance of Convex or no veBoost on Convex, return 0
-        if (balanceOfConvex == 0 || veBoostOfConvex == 0) return 0;
+        // 3. If there is no balance or no veBoost on the sidecar, return 0
+        if (balanceOfSidecar == 0 || veBoostOfSidecar == 0) return 0;
 
         // 4. Compute the optimal balance for Stake DAO based on veBoost ratio
         // This ensures Stake DAO gets LP tokens proportional to its veBoost advantage
-        balanceOfLocker = balanceOfConvex.mulDiv(veBoostOfLocker, veBoostOfConvex);
+        balanceOfLocker = balanceOfSidecar.mulDiv(veBoostOfLocker, veBoostOfSidecar);
     }
 
     //////////////////////////////////////////////////////
@@ -357,7 +359,7 @@ contract OnlyBoostAllocator is Allocator {
     /// @param lockerWeight Locker share scaled with WEIGHT_SCALE.
     function _setGaugeWeights(address gauge, uint256 lockerWeight) private {
         // 1. Ensure the gauge has a sidecar, meaning manual splits are applicable.
-        address sidecar = CONVEX_SIDECAR_FACTORY.getSidecar(gauge);
+        address sidecar = SIDECAR_FACTORY.getSidecar(gauge);
         require(sidecar != address(0), InvalidGauge());
 
         // 2. Guard against invalid weights (greater than 100%).
