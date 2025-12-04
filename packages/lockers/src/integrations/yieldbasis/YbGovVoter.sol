@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
-
-// Cleaned up imports: Removed YieldBasisLocker as it was not used
 import {YieldBasisProtocol, YieldBasisLocker} from "@address-book/src/YieldbasisEthereum.sol";
 import {IYbPlugin, Tally} from "src/interfaces/IYbPlugin.sol";
 import {VoterBase} from "src/VoterBase.sol";
@@ -33,10 +31,8 @@ contract YbGovVoter is VoterBase {
     ///      Protected by 'hasProposalsOrAllPermission' from VoterBase.
     /// @param _votes An array of Vote structs containing the vote parameters
     function votes(Vote[] calldata _votes) external hasProposalsOrAllPermission {
-        uint256 length = _votes.length;
-
         // Iterate through the votes array
-        for (uint256 i; i < length;) {
+        for (uint256 i; i < _votes.length;) {
             Vote calldata vote = _votes[i];
             
             bytes memory data = abi.encodeWithSelector(IYbPlugin.vote.selector, vote._voteId, vote._tally, vote._tryEarlyExecution);
