@@ -113,9 +113,9 @@ contract RewardReceiverMigrationModuleTest is Test {
             _locker: CL.LOCKER,
             _gateway: CS.GATEWAY,
             _protocolController: address(protocolController),
-            _convexSidecarFactory: address(sidecarFactory),
+            _sidecarFactory: address(sidecarFactory),
             _boostProvider: CP.VE_BOOST,
-            _convexBoostHolder: CP.CONVEX_PROXY
+            _sidecarBoostHolder: CP.CONVEX_PROXY
         });
 
         /// 6. Curve Strategy.

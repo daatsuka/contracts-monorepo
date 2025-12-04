@@ -106,9 +106,9 @@ abstract contract CurveL2Integration is BaseIntegrationTest {
                 _locker: config.base.locker,
                 _gateway: address(gateway),
                 _protocolController: address(protocolController),
-                _convexSidecarFactory: sidecarFactory,
+                _sidecarFactory: sidecarFactory,
                 _boostProvider: config.base.boostProvider,
-                _convexBoostHolder: config.convex.convexBoostHolder
+                _sidecarBoostHolder: config.convex.convexBoostHolder
             });
         }
 

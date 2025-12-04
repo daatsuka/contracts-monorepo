@@ -56,7 +56,9 @@ abstract contract BalancerIntegration is BaseIntegrationTest {
         /// 3. Deploy the Balancer Factory.
         BalancerFactory.ConstructorParams memory params = BalancerFactory.ConstructorParams({
             gaugeController: config.gaugeController,
+            aura: address(0),
             oldStrategy: config.oldStrategy,
+            auraBooster: address(0),
             protocolController: address(protocolController),
             vaultImplementation: address(rewardVaultImplementation),
             rewardReceiverImplementation: address(rewardReceiverImplementation),
@@ -64,6 +66,7 @@ abstract contract BalancerIntegration is BaseIntegrationTest {
             rewardRouter: address(0),
             locker: config.locker,
             gateway: address(gateway),
+            auraSidecarFactory: address(0),
             registrar: address(registrar)
         });
 

@@ -92,9 +92,9 @@ contract Deploy is Base {
             _locker: locker,
             _gateway: address(gateway),
             _protocolController: address(protocolController),
-            _convexSidecarFactory: address(convexSidecarFactory),
+            _sidecarFactory: address(convexSidecarFactory),
             _boostProvider: CurveProtocol.VE_BOOST,
-            _convexBoostHolder: CurveProtocol.CONVEX_PROXY
+            _sidecarBoostHolder: CurveProtocol.CONVEX_PROXY
         });
 
         /// 6. Setup the allocator in the protocol controller.
