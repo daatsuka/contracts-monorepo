@@ -24,21 +24,22 @@ contract RouterModuleEnso is RouterModuleBase {
 
     /// @notice Zaps from one token to another using the Enso router
     /// @param tokenIn The address of the token to zap from
-    /// @param value The amount of value to send to the Enso router. Must only be set when the tokenIn is not the native token.
+    /// @param amountIn The amount of tokenIn to zap
+    /// @param value The amount of native token to send to the Enso router. Filled in the case of the tokenIn is the native token.
     /// @param data The data to call the Enso router with. This is the data returned by the Enso API.
     /// @return response The response from the Enso router
     /// @dev The router must own the tokens to zap when this function is called.
     ///      For doing so, the caller must have signed a permit2 authorization and used it by
     ///      calling the function `transferFromPermit2` of the RouterModuleERC20Manager module
     ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
-    function zap(address tokenIn, uint256 value, bytes calldata data)
+    function zap(address tokenIn, uint256 amountIn, uint256 value, bytes calldata data)
         external
         payable
         onlyDelegateCall
         returns (bytes memory response)
     {
         // value == 0 means the tokenIn isn't the native token
-        if (value == 0) IERC20(tokenIn).forceApprove(ENSO, value);
+        if (value == 0) IERC20(tokenIn).forceApprove(ENSO, amountIn);
         response = Address.functionCallWithValue(ENSO, data, value);
     }
 }
