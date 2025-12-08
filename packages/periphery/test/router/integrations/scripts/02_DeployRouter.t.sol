@@ -15,7 +15,8 @@ contract Router__DeployRouterModulesScript is Test, DeployRouter {
 
     function test_RouterModulesAreCorrectlyDeployed() external {
         vm.startPrank(msg.sender);
-        Router router = _run();
+        (address accountant, address enso) = _getLocalContracts(block.chainid);
+        Router router = _run(accountant, enso);
         vm.stopPrank();
 
         // forgefmt: disable-start

@@ -26,7 +26,8 @@ contract RouterDeployFork is Test, DeployRouterScript {
             vm.selectFork(forks[i]);
 
             vm.startPrank(msg.sender);
-            router = _run();
+            (address accountant, address enso) = _getLocalContracts(block.chainid);
+            router = _run(accountant, enso);
             vm.stopPrank();
 
             expectedAddresses[i] = address(router);

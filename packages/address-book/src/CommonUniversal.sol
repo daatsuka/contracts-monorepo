@@ -26,4 +26,7 @@ library CommonUniversal {
 
     // Enso Router
     address internal constant ENSO = 0xF75584eF6673aD213a685a1B58Cc0330B8eA22Cf;
+
+    // StakeDAO Router
+    address internal constant SD_ROUTER_V1 = 0x0f542fA75c871EB1b93Ef881b73e46acF733392f;
 }

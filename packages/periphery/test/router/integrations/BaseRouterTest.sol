@@ -14,7 +14,8 @@ contract BaseRouterTest is BaseTest, DeployRouterScript {
 
     function setUp() public virtual {
         vm.startPrank(msg.sender);
-        router = _run();
+        (address accountant, address enso) = _getLocalContracts(block.chainid);
+        router = _run(accountant, enso);
         vm.label({account: address(router), newLabel: "Router"});
         vm.stopPrank();
 
