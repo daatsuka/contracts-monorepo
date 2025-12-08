@@ -194,7 +194,11 @@ abstract contract CurveMorphoMarketDeployer is Script {
         vm.startBroadcast();
 
         // Provide initial loan token liquidity to the freshly created market
-        IERC20Metadata(morphoMarketParams.loanToken).approve(address(MORPHO_BLUE), initialSupply);
+        uint256 approvedAmount =
+            IERC20Metadata(morphoMarketParams.loanToken).allowance(msg.sender, address(MORPHO_BLUE));
+        if (approvedAmount < initialSupply) {
+            IERC20Metadata(morphoMarketParams.loanToken).approve(address(MORPHO_BLUE), initialSupply);
+        }
         MORPHO_BLUE.supply({
             marketParams: morphoMarketParams, assets: initialSupply, shares: 0, onBehalf: DEAD_ADDRESS, data: hex""
         });
@@ -214,7 +218,10 @@ abstract contract CurveMorphoMarketDeployer is Script {
         );
 
         IRewardVault vault = IStrategyWrapper(morphoMarketParams.collateralToken).REWARD_VAULT();
-        vault.approve(morphoMarketParams.collateralToken, collateralToSupply);
+        approvedAmount = vault.allowance(msg.sender, address(morphoMarketParams.collateralToken));
+        if (approvedAmount < collateralToSupply) {
+            vault.approve(morphoMarketParams.collateralToken, collateralToSupply);
+        }
 
         // Bootstrap utilisation: post enough collateral to reach 95 % of LLTV
         IStrategyWrapper(morphoMarketParams.collateralToken).depositShares(collateralToSupply, msg.sender);
@@ -325,7 +332,21 @@ abstract contract CurveMorphoMarketDeployer is Script {
             }
             prompt = prompt.append("\n\n");
         } else {
-            prompt = prompt.append("No feeds provided. Coins0 must be the loan asset!\n");
+            prompt = prompt.append("No feeds provided. Coins0 must be the loan asset!\n\n");
+        }
+
+        if (inputs.market.initialSupply > 0) {
+            prompt = prompt.append(
+                "You are about to pre-seed the market with ",
+                vm.toString(inputs.market.initialSupply / 10 ** IERC20Metadata(inputs.oracle.quoteAsset).decimals()),
+                "."
+            );
+
+            prompt = prompt.append(
+                vm.toString(inputs.market.initialSupply % 10 ** IERC20Metadata(inputs.oracle.quoteAsset).decimals()),
+                IERC20Metadata(inputs.oracle.quoteAsset).symbol(),
+                ".\n\n"
+            );
         }
 
         prompt = prompt.append(
@@ -359,7 +380,7 @@ abstract contract CurveMorphoMarketDeployer is Script {
         console.log("--------------------------------");
         console.log("The market is deployed. You can now start borrowing from it.");
         console.log("Oracle: %s", morphoMarketParams.oracle);
-        console.log("Wrapper: %s", morphoMarketParams.collateralToken);
+        console.log("Collateral: %s", morphoMarketParams.collateralToken);
         console.log("Market ID: %s", vm.toString(Id.unwrap(marketId)));
         console.log("--------------------------------");
     }

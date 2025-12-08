@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {IAllocator} from "@strategies/src/interfaces/IAllocator.sol";
 import {IProtocolController} from "@strategies/src/interfaces/IProtocolController.sol";
-import {IStrategy} from "@strategies/src/interfaces/IStrategy.sol";
+import {IStrategy} from "src/router/interfaces/IStrategy.sol";
 import {RewardVaultHarness, RewardVaultBaseTest} from "@strategies/test/RewardVaultBaseTest.sol";
 import {Router} from "src/router/Router.sol";
 import {Permit2TestLibrary} from "@shared/test/permit2/Permit2TestLibrary.sol";

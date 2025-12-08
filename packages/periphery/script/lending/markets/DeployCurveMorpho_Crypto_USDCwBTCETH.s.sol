@@ -27,7 +27,7 @@ contract DeployCurveMorpho_Crypto_USDCwBTCETHScript is CurveMorphoMarketDeployer
         // Market Inputs
         inputs.market = MarketInputs({
             lltv: vm.envOr("LLTV", uint256(945000000000000000)), // 94.5%
-            initialSupply: vm.envUint("INITIAL_SUPPLY"),
+            initialSupply: vm.envOr("INITIAL_SUPPLY", uint256(1e6)), // 1 USDC
             irm: Common.MORPHO_ADAPTIVE_CURVE_IRM
         });
 

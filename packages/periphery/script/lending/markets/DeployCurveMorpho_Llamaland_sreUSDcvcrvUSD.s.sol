@@ -114,7 +114,8 @@ contract DeployCurveMorpho_Llamaland_sreUSDcvcrvUSDScript is Script {
     }
 
     function run() external returns (address oracle, address collateral, bytes32 marketId) {
-        oracle = _deployOracle();
+        oracle = 0xCc00d98162fEf57d6A1057a36C25D5326e3805c8; // Llamaland sREUSD/USDC oracle
+        // oracle = _deployOracle();
         collateral = _deployCollateral(LENDING_PROTOCOL);
         marketId = _createMarket(LENDING_PROTOCOL, collateral, LOAN_ASSET, oracle);
 
