@@ -13,9 +13,6 @@ import {AuraSidecar} from "src/integrations/balancer/AuraSidecar.sol";
 
 /// @notice Factory contract for deploying AuraSidecar instances
 contract AuraSidecarFactory is SidecarFactory {
-    /// @notice The bytes4 ID of the Balancer protocol
-    bytes4 private constant BALANCER_PROTOCOL_ID = bytes4(keccak256("BALANCER"));
-
     /// @notice Aura Booster contract address
     address public immutable BOOSTER;
 
@@ -29,7 +26,7 @@ contract AuraSidecarFactory is SidecarFactory {
     error VaultNotDeployed();
 
     constructor(address _implementation, address _protocolController, address _booster)
-        SidecarFactory(BALANCER_PROTOCOL_ID, _implementation, _protocolController)
+        SidecarFactory(bytes4(keccak256("BALANCER")), _implementation, _protocolController)
     {
         BOOSTER = _booster;
     }

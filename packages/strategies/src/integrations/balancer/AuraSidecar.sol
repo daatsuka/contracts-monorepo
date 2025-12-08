@@ -23,9 +23,6 @@ contract AuraSidecar is Sidecar {
     using SafeERC20 for IERC20;
     using ImmutableArgsParser for address;
 
-    /// @notice The bytes4 ID of the Balancer protocol
-    bytes4 private constant BALANCER_PROTOCOL_ID = bytes4(keccak256("BALANCER"));
-
     //////////////////////////////////////////////////////
     // --- IMPLEMENTATION CONSTANTS
     //////////////////////////////////////////////////////
@@ -73,7 +70,7 @@ contract AuraSidecar is Sidecar {
     //////////////////////////////////////////////////////
 
     constructor(address _accountant, address _protocolController, address _aura, address _booster)
-        Sidecar(BALANCER_PROTOCOL_ID, _accountant, _protocolController)
+        Sidecar(bytes4(keccak256("BALANCER")), _accountant, _protocolController)
     {
         AURA = IERC20(_aura);
         BOOSTER = _booster;

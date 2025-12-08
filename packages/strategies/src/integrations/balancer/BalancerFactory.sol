@@ -154,8 +154,9 @@ contract BalancerFactory is Factory {
     function _isValidDeployment(address _gauge) internal view virtual override returns (bool) {
         /// We check if the gauge is deployed in the old strategy by checking if the reward distributor is not 0.
         /// We also check if the gauge is shutdown.
-        return IStrategy(OLD_STRATEGY).rewardDistributors(_gauge) == address(0)
-            || IStrategy(OLD_STRATEGY).isShutdown(_gauge);
+        return
+            IStrategy(OLD_STRATEGY).rewardDistributors(_gauge) == address(0)
+                || IStrategy(OLD_STRATEGY).isShutdown(_gauge);
     }
 
     function _getAsset(address _gauge) internal view virtual override returns (address) {
@@ -182,10 +183,11 @@ contract BalancerFactory is Factory {
         for (uint8 i = 0; i < 8; i++) {
             /// Get the extra reward token address.
             _extraRewardToken = ILiquidityGauge(_gauge).reward_tokens(i);
-            (,, periodFinish,,,) = ILiquidityGauge(_gauge).reward_data(_extraRewardToken);
 
             /// If the address is 0, it means there are no more extra reward tokens.
             if (_extraRewardToken == address(0)) break;
+
+            (,, periodFinish,,,) = ILiquidityGauge(_gauge).reward_data(_extraRewardToken);
             /// If the reward data is not active, skip. We allow for 30 days of inactivity.
             if (periodFinish + 30 days < block.timestamp) continue;
             /// If the extra reward token is already in the vault, skip.
