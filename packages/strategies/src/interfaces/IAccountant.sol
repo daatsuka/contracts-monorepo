@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.7;
 
-import {IStrategy} from "src/interfaces/IStrategy.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 
 interface IAccountant {
     function checkpoint(

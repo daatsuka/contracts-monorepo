@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {PendleIntegration} from "test/integration/pendle/PendleIntegration.sol";
 import {PendleProtocol, PendleLocker} from "@address-book/src/PendleEthereum.sol";
-import {IStrategy} from "src/interfaces/IStrategy.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 import {RewardVault} from "src/RewardVault.sol";
 import {IPendleGauge} from "src/interfaces/IPendleGauge.sol";
 import {stdStorage, StdStorage} from "forge-std/src/Test.sol";

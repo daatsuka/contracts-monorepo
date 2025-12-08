@@ -7,8 +7,8 @@ import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IERC20, IERC20Metadata} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
 
-import {IStrategy} from "src/interfaces/IStrategy.sol";
-import {IAllocator} from "src/interfaces/IAllocator.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
+import {IAllocator} from "@interfaces/stake-dao/IAllocatorV2.sol";
 import {IAccountant} from "src/interfaces/IAccountant.sol";
 import {IRewardVault} from "src/interfaces/IRewardVault.sol";
 import {IProtocolController} from "src/interfaces/IProtocolController.sol";

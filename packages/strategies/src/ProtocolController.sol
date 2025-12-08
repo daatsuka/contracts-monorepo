@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {Ownable2Step, Ownable} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 
-import {IStrategy} from "src/interfaces/IStrategy.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 import {IRewardVault} from "src/interfaces/IRewardVault.sol";
 import {IProtocolController} from "src/interfaces/IProtocolController.sol";
 

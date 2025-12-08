@@ -8,7 +8,7 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 
 import {ISidecar} from "src/interfaces/ISidecar.sol";
 import {ProtocolContext} from "src/ProtocolContext.sol";
-import {IStrategy, IAllocator} from "src/interfaces/IStrategy.sol";
+import {IStrategy, IAllocator} from "@interfaces/stake-dao/IStrategyV2.sol";
 import {IBalanceProvider} from "src/interfaces/IBalanceProvider.sol";
 
 /// @title Strategy.

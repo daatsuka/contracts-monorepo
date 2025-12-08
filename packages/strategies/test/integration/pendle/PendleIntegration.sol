@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {SafeLibrary} from "test/utils/SafeLibrary.sol";
-import {IStrategy} from "src/interfaces/IStrategy.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 import {PendleFactory} from "src/integrations/pendle/PendleFactory.sol";
 import {PendleStrategy} from "src/integrations/pendle/PendleStrategy.sol";
 import {IPendleStrategy} from "@interfaces/stake-dao/IPendleStrategy.sol";

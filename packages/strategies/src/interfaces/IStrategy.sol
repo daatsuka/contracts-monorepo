@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import "src/interfaces/IAllocator.sol";
+import "@interfaces/stake-dao/IAllocatorV2.sol";
 
 interface IStrategy {
     /// @notice The policy for harvesting rewards.

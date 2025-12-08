@@ -5,7 +5,7 @@ import {Vm} from "forge-std/src/Vm.sol";
 import {Test} from "forge-std/src/Test.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
-import {IPermit2, ISignatureTransfer} from "src/interfaces/IPermit2.sol";
+import {IPermit2, ISignatureTransfer} from "@interfaces/IPermit2.sol";
 
 contract Permit2TestLibrary is Test {
     bytes32 constant PERMIT2_TOKEN_PERMISSIONS_TYPEHASH = keccak256("TokenPermissions(address token,uint256 amount)");

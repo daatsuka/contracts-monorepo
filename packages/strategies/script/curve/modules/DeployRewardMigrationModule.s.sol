@@ -30,7 +30,7 @@ import {CurveStrategy} from "src/integrations/curve/CurveStrategy.sol";
 
 import {OnlyBoostAllocator} from "src/integrations/curve/OnlyBoostAllocator.sol";
 
-import {IAllocator} from "src/interfaces/IAllocator.sol";
+import {IAllocator} from "@interfaces/stake-dao/IAllocatorV2.sol";
 import {IAccountant} from "src/interfaces/IAccountant.sol";
 import {ICurveFactory} from "src/interfaces/IFactoryWithSidecar.sol";
 import {IBalanceProvider} from "src/interfaces/IBalanceProvider.sol";

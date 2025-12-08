@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {IAccountant} from "src/interfaces/IAccountant.sol";
-import {IAllocator} from "src/interfaces/IAllocator.sol";
+import {IAllocator} from "@interfaces/stake-dao/IAllocatorV2.sol";
 import {IProtocolController} from "src/interfaces/IProtocolController.sol";
 import {MockSidecar} from "test/mocks/MockSidecar.sol";
 import {StrategyHarness} from "test/unit/Strategy/StrategyHarness.t.sol";

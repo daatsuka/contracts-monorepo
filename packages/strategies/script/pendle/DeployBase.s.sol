@@ -6,7 +6,7 @@ import {PendleLocker} from "@address-book/src/PendleBase.sol";
 import {PendleProtocol} from "@address-book/src/PendleBase.sol";
 import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
 import {BasePendleDeploy} from "script/pendle/BasePendleDeploy.sol";
-import {IStrategy} from "src/interfaces/IStrategy.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 
 contract DeployBase is BasePendleDeploy {
     Config public _config = Config({

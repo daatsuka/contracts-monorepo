@@ -6,7 +6,7 @@ import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
 
 import {ProtocolContext} from "src/ProtocolContext.sol";
 
-import {IStrategy} from "src/interfaces/IStrategy.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 import {IRewardReceiver} from "src/interfaces/IRewardReceiver.sol";
 import {ICurveFactory} from "src/interfaces/IFactoryWithSidecar.sol";
 import {ConvexSidecar} from "src/integrations/curve/ConvexSidecar.sol";

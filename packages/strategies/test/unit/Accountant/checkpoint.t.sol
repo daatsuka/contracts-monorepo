@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {Accountant} from "src/Accountant.sol";
-import {IStrategy} from "src/interfaces/IStrategy.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 import {AccountantBaseTest, MockRegistry} from "test/AccountantBaseTest.t.sol";
 import {AccountantHarness} from "test/unit/Accountant/AccountantHarness.t.sol";
 

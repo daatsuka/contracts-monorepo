@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {TransientSlot} from "@openzeppelin/contracts/utils/TransientSlot.sol";
-import {IStrategy, IAllocator} from "src/interfaces/IStrategy.sol";
+import {IStrategy, IAllocator} from "@interfaces/stake-dao/IStrategyV2.sol";
 import {ERC20Mock} from "test/mocks/ERC20Mock.sol";
 
 contract MockStrategy is IStrategy {

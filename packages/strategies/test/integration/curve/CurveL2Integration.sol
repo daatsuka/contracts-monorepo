@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {SafeLibrary} from "test/utils/SafeLibrary.sol";
 import {IMinter} from "@interfaces/curve/IMinter.sol";
-import {IStrategy} from "src/interfaces/IStrategy.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 import {CurveFactoryL2} from "src/integrations/curve/L2/CurveFactoryL2.sol";
 import {ILiquidityGauge, IL2LiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
 import {CurveStrategyL2} from "src/integrations/curve/L2/CurveStrategyL2.sol";

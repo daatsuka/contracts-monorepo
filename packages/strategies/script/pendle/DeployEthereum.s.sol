@@ -5,7 +5,7 @@ import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {PendleLocker, PendleProtocol} from "@address-book/src/PendleEthereum.sol";
 import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
 import {BasePendleDeploy} from "script/pendle/BasePendleDeploy.sol";
-import {IStrategy} from "src/interfaces/IStrategy.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 
 contract DeployEthereum is BasePendleDeploy {
     Config public _config = Config({

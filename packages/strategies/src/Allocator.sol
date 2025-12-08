@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {IAllocator} from "src/interfaces/IAllocator.sol";
+import {IAllocator} from "@interfaces/stake-dao/IAllocatorV2.sol";
 
 /// @title Allocator.
 /// @author Stake DAO

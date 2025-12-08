@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {IERC20, IERC20Metadata, IERC4626} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
-import {IPermit2, ISignatureTransfer} from "src/interfaces/IPermit2.sol";
+import {IPermit2, ISignatureTransfer} from "@interfaces/IPermit2.sol";
 import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
 
 /// @title Permit2 Library

@@ -6,7 +6,7 @@ import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Address, Errors} from "@openzeppelin/contracts/utils/Address.sol";
 import {IProtocolController} from "@strategies/src/interfaces/IProtocolController.sol";
-import {IStrategy} from "src/router/interfaces/IStrategy.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 import {RewardVaultHarness} from "@strategies/test/RewardVaultBaseTest.sol";
 import {ISignatureTransfer} from "@shared/test/permit2/Permit2TestLibrary.sol";
 import {RouterModuleMigrationYearn} from "src/router/modules/RouterModuleMigrationYearn.sol";

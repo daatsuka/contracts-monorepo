@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import "script/BaseDeploy.sol";
 
-import {IStrategy} from "src/interfaces/IStrategy.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 import {OnlyBoostAllocator} from "src/integrations/curve/OnlyBoostAllocator.sol";
 
 import {CurveFactoryL2} from "src/integrations/curve/L2/CurveFactoryL2.sol";

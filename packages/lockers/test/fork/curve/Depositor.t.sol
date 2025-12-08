@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {CurveLocker, CurveProtocol, CurveStrategy} from "@address-book/src/CurveEthereum.sol";
-import {IStrategy} from "@common/interfaces/stake-dao/IStrategy.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 import {ERC20} from "solady/src/tokens/ERC20.sol";
 
 import {CurveDepositor} from "src/integrations/curve/Depositor.sol";

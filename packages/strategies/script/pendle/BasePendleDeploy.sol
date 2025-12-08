@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import "script/BaseDeploy.sol";
-import {IStrategy} from "src/interfaces/IStrategy.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 import {RewardReceiver} from "src/RewardReceiver.sol";
 import {PendleFactory} from "src/integrations/pendle/PendleFactory.sol";
 import {PendleStrategy} from "src/integrations/pendle/PendleStrategy.sol";

@@ -7,6 +7,7 @@
 		"@openzeppelin/contracts": "4.9.0",
 		"@stake-dao/address-book": "workspace:*",
 		"solady": "github:vectorized/solady",
-		"weiroll": "github:weiroll/weiroll"
+		"weiroll": "github:weiroll/weiroll",
+		"@stake-dao/interfaces": "workspace:*"
 	}
 }
