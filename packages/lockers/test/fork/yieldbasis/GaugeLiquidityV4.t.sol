@@ -83,41 +83,6 @@ contract GaugeLiquidityV4Test is Test {
         gauge.recover_reward_token(WBTC);
     }
 
-    /// @notice Test that admin can recover and kill distribution even when integral > 0
-    function test_recoverRewardToken_WhenIntegralNonZero() public {
-        // Get SDT which is the default reward token (index 0)
-        address sdt = gauge.reward_tokens(0);
-        ILiquidityGauge.Reward memory sdtRewardData = gauge.reward_data(sdt);
-
-        // Skip if SDT integral is 0 (need a token with integral > 0 for this test)
-        if (sdtRewardData.integral == 0) {
-            return;
-        }
-
-        uint256 integralBefore = sdtRewardData.integral;
-        assertGt(integralBefore, 0, "integral should be > 0 for this test");
-
-        uint256 gaugeBalanceBefore = IERC20(sdt).balanceOf(address(gauge));
-        uint256 adminBalanceBefore = IERC20(sdt).balanceOf(admin);
-
-        // Execute recovery as admin - should succeed even with integral > 0
-        vm.prank(admin);
-        uint256 recovered = gauge.recover_reward_token(sdt);
-
-        // Verify results
-        assertEq(recovered, gaugeBalanceBefore, "should recover full balance");
-        assertEq(IERC20(sdt).balanceOf(address(gauge)), 0, "gauge balance should be 0");
-        assertEq(IERC20(sdt).balanceOf(admin), adminBalanceBefore + gaugeBalanceBefore, "admin should receive tokens");
-
-        // Verify all reward data is cleared including integral
-        ILiquidityGauge.Reward memory rewardDataAfter = gauge.reward_data(sdt);
-        assertEq(rewardDataAfter.distributor, address(0), "distributor should be cleared");
-        assertEq(rewardDataAfter.rate, 0, "rate should be cleared");
-        assertEq(rewardDataAfter.period_finish, 0, "period_finish should be cleared");
-        assertEq(rewardDataAfter.last_update, 0, "last_update should be cleared");
-        assertEq(rewardDataAfter.integral, 0, "integral should be cleared");
-    }
-
     /// @notice Test recovering a token that was never added as reward returns 0
     function test_recoverRewardToken_TokenNotInRewards() public {
         address randomToken = makeAddr("randomToken");
@@ -133,35 +98,16 @@ contract GaugeLiquidityV4Test is Test {
 
     /// @notice Test that admin cannot recover staking token
     function test_recoverRewardToken_RevertWhen_StakingToken() public {
+        address sdt = gauge.reward_tokens(0);
         address stakingToken = gauge.staking_token();
 
         vm.prank(admin);
         vm.expectRevert();
         gauge.recover_reward_token(stakingToken);
-    }
 
-    /// @notice Test that recovered token with integral > 0 cannot be re-added
-    function test_addReward_RevertWhen_TokenKilled() public {
-        // Get SDT which has integral > 0
-        address sdt = gauge.reward_tokens(0);
-        ILiquidityGauge.Reward memory sdtRewardData = gauge.reward_data(sdt);
-        
-        // Skip if SDT integral is 0
-        if (sdtRewardData.integral == 0) {
-            return;
-        }
-
-        // Recover SDT
-        vm.prank(admin);
-        gauge.recover_reward_token(sdt);
-
-        // Verify reward_killed is set (because integral was > 0)
-        assertTrue(gauge.reward_killed(sdt), "reward_killed should be true");
-
-        // Try to re-add SDT as reward - should revert
         vm.prank(admin);
         vm.expectRevert();
-        gauge.add_reward(sdt, admin);
+        gauge.recover_reward_token(sdt);
     }
 
     /// @notice Test that recovered token with integral == 0 can be re-added
