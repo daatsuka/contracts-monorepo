@@ -662,6 +662,7 @@ def recover_reward_token(_token: address) -> uint256:
     @return uint256 The amount of tokens recovered
     """
     assert msg.sender == self.admin
+    assert _token != self.staking_token
 
     self.reward_data[_token].distributor = empty(address)
     self.reward_data[_token].rate = 0
