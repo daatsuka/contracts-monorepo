@@ -99,4 +99,7 @@ interface ILiquidityGauge {
 
     // solhint-disable-next-line
     function recover_reward_token(address _token) external returns (uint256);
+
+    // solhint-disable-next-line
+    function reward_killed(address _token) external view returns (bool);
 }

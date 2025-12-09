@@ -139,4 +139,50 @@ contract GaugeLiquidityV4Test is Test {
         vm.expectRevert();
         gauge.recover_reward_token(stakingToken);
     }
+
+    /// @notice Test that recovered token with integral > 0 cannot be re-added
+    function test_addReward_RevertWhen_TokenKilled() public {
+        // Get SDT which has integral > 0
+        address sdt = gauge.reward_tokens(0);
+        ILiquidityGauge.Reward memory sdtRewardData = gauge.reward_data(sdt);
+        
+        // Skip if SDT integral is 0
+        if (sdtRewardData.integral == 0) {
+            return;
+        }
+
+        // Recover SDT
+        vm.prank(admin);
+        gauge.recover_reward_token(sdt);
+
+        // Verify reward_killed is set (because integral was > 0)
+        assertTrue(gauge.reward_killed(sdt), "reward_killed should be true");
+
+        // Try to re-add SDT as reward - should revert
+        vm.prank(admin);
+        vm.expectRevert();
+        gauge.add_reward(sdt, admin);
+    }
+
+    /// @notice Test that recovered token with integral == 0 can be re-added
+    function test_addReward_AllowedWhen_IntegralWasZero() public {
+        // WBTC has integral == 0
+        ILiquidityGauge.Reward memory rewardData = gauge.reward_data(WBTC);
+        assertEq(rewardData.integral, 0, "integral should be 0 for this test");
+
+        // Recover WBTC
+        vm.prank(admin);
+        gauge.recover_reward_token(WBTC);
+
+        // Verify reward_killed is NOT set (because integral was 0)
+        assertFalse(gauge.reward_killed(WBTC), "reward_killed should be false");
+
+        // Can re-add WBTC as reward
+        vm.prank(admin);
+        gauge.add_reward(WBTC, admin);
+
+        // Verify it was added
+        ILiquidityGauge.Reward memory rewardDataAfter = gauge.reward_data(WBTC);
+        assertEq(rewardDataAfter.distributor, admin, "distributor should be set");
+    }
 }
