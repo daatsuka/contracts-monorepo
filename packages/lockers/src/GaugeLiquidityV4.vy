@@ -113,6 +113,9 @@ admin: public(address)
 future_admin: public(address)
 claimer: public(address)
 
+# user -> token -> remainder (dust from rounding)
+reward_remainder: public(HashMap[address, HashMap[address, uint256]])
+
 initialized: public(bool)
 
 @external
@@ -224,7 +227,9 @@ def _checkpoint_reward(_user: address, token: address, _total_supply: uint256, _
 
         if integral_for < integral:
             self.reward_integral_for[token][_user] = integral
-            new_claimable = user_balance * (integral - integral_for) / 10**18
+            raw_claimable: uint256 = user_balance * (integral - integral_for) + self.reward_remainder[_user][token]
+            new_claimable = raw_claimable / 10**18
+            self.reward_remainder[_user][token] = raw_claimable % 10**18
 
         claim_data: uint256 = self.claim_data[_user][token]
         total_claimable: uint256 = (claim_data >> 128) + new_claimable
