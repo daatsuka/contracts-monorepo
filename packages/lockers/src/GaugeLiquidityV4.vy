@@ -657,3 +657,25 @@ def accept_transfer_ownership():
 
     self.admin = _admin
     log ApplyOwnership(_admin)
+
+@external
+def recover_reward_token(_token: address) -> uint256:
+    """
+    @notice Clear a reward token distribution and recover remaining balance
+    @dev Only callable when integral is 0 (no one has accumulated rewards)
+    @param _token The reward token to recover
+    @return uint256 The amount of tokens recovered
+    """
+    assert msg.sender == self.admin
+    assert self.reward_data[_token].integral == 0
+
+    self.reward_data[_token].distributor = empty(address)
+    self.reward_data[_token].rate = 0
+    self.reward_data[_token].period_finish = 0
+    self.reward_data[_token].last_update = 0
+
+    balance: uint256 = ERC20(_token).balanceOf(self)
+    if balance > 0:
+        ERC20(_token).transfer(msg.sender, balance)
+
+    return balance
