@@ -5,11 +5,11 @@ library Morpho {
     address internal constant STAKEDAO_VAULT = 0x8EDCC305E633d29BFB383872e79401c506cE9E6f;
     address internal constant PUBLIC_FACTORY_MONOLITHIC = 0xf863337EE1a65Ec8c95392c8Aaa8eDEd86b7B80f;
 
-    // Llamaland sREUSD/USDC market https://app.morpho.org/ethereum/market/0xe6d7554fd20769b5ee59ff8608bc4f8dd7eb3aedb00e65c8184fb953e8af159a/stakedao-llsreusd-usdc
+    // Llamaland sREUSD/USDC market https://app.morpho.org/ethereum/market/0x9c1f0e3cb1c0b7ecbecf983e8ebe7c81599b3fb4c3a60b6a39fa03fc1ba5dc8e
     address internal constant LLSREUSD_USDC_ORACLE = 0xCc00d98162fEf57d6A1057a36C25D5326e3805c8;
-    address internal constant LLSREUSD_USDC_COLLATERAL = 0x3975ad8A782e26C63BE015FE42CAB11D4BB4814F;
+    address internal constant LLSREUSD_USDC_COLLATERAL = 0x6aEe69A11D5fB0e71c813Fe8419D84b12FB11FdA;
     bytes32 internal constant LLSREUSD_USDC_MARKET_ID =
-        0xe6d7554fd20769b5ee59ff8608bc4f8dd7eb3aedb00e65c8184fb953e8af159a;
+        0x9c1f0e3cb1c0b7ecbecf983e8ebe7c81599b3fb4c3a60b6a39fa03fc1ba5dc8e;
 
     // Curve USDC/crvUSD market https://app.morpho.org/ethereum/market/0x7e66ce6d3e2a27db0dab1d9c16dd313a4658eb6317a75d3bf8de8fe8a5880f96
     address internal constant USDCCRVUSD_USDC_ORACLE = 0x3bb43EF3EBF21E84c38e958fbF85af482d594C77;
