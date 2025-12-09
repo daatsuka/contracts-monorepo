@@ -130,4 +130,13 @@ contract GaugeLiquidityV4Test is Test {
 
         assertEq(recovered, 0, "should return 0 for token not in rewards");
     }
+
+    /// @notice Test that admin cannot recover staking token
+    function test_recoverRewardToken_RevertWhen_StakingToken() public {
+        address stakingToken = gauge.staking_token();
+
+        vm.prank(admin);
+        vm.expectRevert();
+        gauge.recover_reward_token(stakingToken);
+    }
 }

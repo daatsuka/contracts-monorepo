@@ -65,6 +65,9 @@ interface ILiquidityGauge {
     function future_admin() external view returns (address);
 
     // solhint-disable-next-line
+    function staking_token() external view returns (address);
+
+    // solhint-disable-next-line
     function set_reward_distributor(address _rewardToken, address _newDistrib) external;
 
     function initialize(
