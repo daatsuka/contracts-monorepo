@@ -5,24 +5,24 @@ import {Script} from "forge-std/src/Script.sol";
 
 import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
-import {YieldBasisLocker} from "@address-book/src/YieldbasisEthereum.sol";
+import {YieldBasisLocker, YieldBasisProtocol} from "@address-book/src/YieldbasisEthereum.sol";
 
 import {YieldBasisAccumulator} from "src/integrations/yieldbasis/Accumulator.sol";
 
 /// @title DeployYieldBasisAccumulator
 /// @notice Deployment script for YieldBasis Accumulator
-/// @dev Flow: FeeDistributor pays WBTC/CBBTC/TBTC → Accumulator charges fees → AllMight swaps to WBTC18 → notify gauge
+/// @dev Flow: FeeDistributor pays YB LP tokens → Accumulator charges fees → AllMight swaps to WBTC18 → notify gauge
 contract DeployYieldBasisAccumulator is Script {
     address internal constant GAUGE = YieldBasisLocker.GAUGE;
     address internal constant LOCKER = YieldBasisLocker.LOCKER;
     address internal constant GOVERNANCE = DAO.GOVERNANCE;
 
-    // Reward tokens claimed from FeeDistributor
-    address internal constant WBTC = Common.WBTC;
-    address internal constant CBBTC = Common.CBBTC;
-    address internal constant TBTC = Common.TBTC;
+    // YB LP tokens (reward tokens from FeeDistributor)
+    address internal constant YB_WBTC = YieldBasisProtocol.YB_WBTC;
+    address internal constant YB_CBBTC = YieldBasisProtocol.YB_CBBTC;
+    address internal constant YB_TBTC = YieldBasisProtocol.YB_TBTC;
 
-    // WBTC18 = 18-decimal wrapper for gauge rewards (avoids precision loss with 8-decimal WBTC)
+    // WBTC18 = 18-decimal wrapper for gauge rewards (avoids precision loss)
     address internal constant WBTC18 = Common.WBTC18;
 
     // AllMight (Weiroll VM) - operator for withdraw/swap/notify flow
@@ -32,12 +32,12 @@ contract DeployYieldBasisAccumulator is Script {
         vm.createSelectFork("mainnet");
         vm.startBroadcast();
 
-        // Extra reward tokens (cbBTC, tBTC) - WBTC is primary
+        // Extra reward tokens (yb-cbBTC, yb-tBTC) - yb-WBTC is primary
         address[] memory extraRewardTokens = new address[](2);
-        extraRewardTokens[0] = CBBTC;
-        extraRewardTokens[1] = TBTC;
+        extraRewardTokens[0] = YB_CBBTC;
+        extraRewardTokens[1] = YB_TBTC;
 
-        new YieldBasisAccumulator(GAUGE, LOCKER, GOVERNANCE, WBTC, extraRewardTokens);
+        new YieldBasisAccumulator(GAUGE, LOCKER, GOVERNANCE, YB_WBTC, extraRewardTokens);
 
         vm.stopBroadcast();
 
@@ -48,35 +48,32 @@ contract DeployYieldBasisAccumulator is Script {
         // 1. Enable accumulator as module on locker Safe
         //    locker.enableModule(accumulator)
         //
-        // 2. Approve FeeDistributor to be called by locker (if not already)
-        //    May need to whitelist the claim() call on the Safe
-        //
-        // 3. Set fee splits (15% total: 5% each)
+        // 2. Set fee splits (15% total: 5% each)
         //    accumulator.setFeeSplit([
         //      {receiver: LIQUIDITY_FEE_RECIPIENT, fee: 5e16},
         //      {receiver: TREASURY_FEE_RECIPIENT, fee: 5e16},
         //      {receiver: VESDT_FEE_RECIPIENT, fee: 5e16}
         //    ])
         //
-        // 4. Allow AllMight as operator
+        // 3. Allow AllMight as operator
         //    accumulator.allowAddress(ALLMIGHT)
         //
-        // 5. Set locker as distributor for WBTC18 on gauge
+        // 4. Set locker as distributor for WBTC18 on gauge
         //    gauge.add_reward(WBTC18, LOCKER)  // or set_reward_distributor if exists
         //
-        // 6. Approve gauge to spend WBTC18 from locker
+        // 5. Approve gauge to spend WBTC18 from locker
         //    accumulator.approveTokenOnLocker(WBTC18)
         //
         // ================================================================
         // NOTES
         // ================================================================
-        //  
+        //
         // - WARNING: notifyReward() accepts any token - operator MUST use a 18-decimal token
-        //   Using 8-decimal tokens (WBTC/CBBTC) causes precision loss
+        //   Using 8-decimal tokens causes precision loss in gauge
         //
         // - feeReceiver/accountant from base are unused - fees go via feeSplits
         //
-        // - AllMight has full withdraw rights
+        // - AllMight has full withdraw rights - treat as trusted as governance
         //
         // ================================================================
     }

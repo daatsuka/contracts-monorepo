@@ -7,6 +7,11 @@ library YieldBasisProtocol {
     address internal constant GAUGE_CONTROLLER = 0x1Be14811A3a06F6aF4fA64310a636e1Df04c1c21;
     address internal constant PLUGIN = 0x2be6670DE1cCEC715bDBBa2e3A6C1A05E496ec78;
     address internal constant FEE_DISTRIBUTOR = 0xD11b416573EbC59b6B2387DA0D2c0D1b3b1F7A90;
+
+    // LP tokens (reward tokens from FeeDistributor)
+    address internal constant YB_WBTC = 0xfBF3C16676055776Ab9B286492D8f13e30e2E763;
+    address internal constant YB_CBBTC = 0xAC0cfa7742069a8af0c63e14FFD0fe6b3e1Bf8D2;
+    address internal constant YB_TBTC = 0xaC0a340C1644321D0BBc6404946d828c1EBfAC92;
 }
 
 library YieldBasisLocker {

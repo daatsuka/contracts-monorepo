@@ -87,9 +87,6 @@ interface ILiquidityGauge {
 
     function totalSupply() external returns (uint256);
 
-    // solhint-disable-next-line
-    function staking_token() external view returns (address);
-
     function withdraw(uint256 _value, bool _claimReward) external;
 
     function withdraw(uint256 _value, address _user, bool _claimReward) external;

@@ -10,7 +10,6 @@ import {DAO} from "@address-book/src/DaoEthereum.sol";
 
 import {YieldBasisAccumulator} from "src/integrations/yieldbasis/Accumulator.sol";
 import {AccumulatorBase} from "src/AccumulatorBase.sol";
-import {AccumulatorSafeMultiToken} from "src/AccumulatorSafeMultiToken.sol";
 import {ILiquidityGauge} from "src/interfaces/ILiquidityGauge.sol";
 import {ISafe} from "src/interfaces/ISafe.sol";
 import {IYbFeeDistributor} from "src/interfaces/IYbFeeDistributor.sol";
@@ -30,11 +29,12 @@ contract YieldBasisAccumulatorForkTest is Test {
     address internal constant GAUGE = YieldBasisLocker.GAUGE;
     address internal constant FEE_DISTRIBUTOR = YieldBasisProtocol.FEE_DISTRIBUTOR;
 
-    // Tokens
-    address internal constant WBTC = Common.WBTC;
-    address internal constant CBBTC = Common.CBBTC;
-    address internal constant TBTC = Common.TBTC;
-    /// @dev WBTC18 is used for gauge rewards to avoid precision loss with 8-decimal WBTC
+    // YB LP tokens (reward tokens from FeeDistributor)
+    address internal constant YB_WBTC = YieldBasisProtocol.YB_WBTC;
+    address internal constant YB_CBBTC = YieldBasisProtocol.YB_CBBTC;
+    address internal constant YB_TBTC = YieldBasisProtocol.YB_TBTC;
+
+    /// @dev WBTC18 is used for gauge rewards to avoid precision loss with 8-decimal tokens
     address internal constant WBTC18 = Common.WBTC18;
 
     // Test addresses
@@ -52,11 +52,11 @@ contract YieldBasisAccumulatorForkTest is Test {
         locker = ISafe(LOCKER);
         gauge = ILiquidityGauge(GAUGE);
 
-        // Deploy accumulator with extra reward tokens
+        // Deploy accumulator with YB LP tokens as reward tokens
         address[] memory extraRewardTokens = new address[](2);
-        extraRewardTokens[0] = CBBTC;
-        extraRewardTokens[1] = TBTC;
-        accumulator = new YieldBasisAccumulator(GAUGE, LOCKER, governance, WBTC, extraRewardTokens);
+        extraRewardTokens[0] = YB_CBBTC;
+        extraRewardTokens[1] = YB_TBTC;
+        accumulator = new YieldBasisAccumulator(GAUGE, LOCKER, governance, YB_WBTC, extraRewardTokens);
 
         // Enable accumulator as module on locker
         vm.prank(LOCKER);
@@ -74,11 +74,11 @@ contract YieldBasisAccumulatorForkTest is Test {
         accumulator.setFeeSplit(splits);
         vm.stopPrank();
 
-        // Note: WBTC18 is NOT registered as reward token - fees already charged on WBTC/CBBTC/TBTC
+        // Note: WBTC18 is NOT registered as reward token - fees already charged on YB LP tokens
         // notifyReward(WBTC18) will skip fee charging and send full amount to gauge
 
         // Setup gauge to accept WBTC18 from locker (locker is the distributor, not accumulator)
-        // Note: WBTC18 (18 decimals) is used instead of WBTC (8 decimals) to avoid precision loss
+        // Note: WBTC18 (18 decimals) is used instead of 8-decimal tokens to avoid precision loss
         vm.startPrank(gauge.admin());
         ILiquidityGauge.Reward memory rewardData = gauge.reward_data(WBTC18);
         if (rewardData.distributor == address(0)) {
@@ -97,6 +97,9 @@ contract YieldBasisAccumulatorForkTest is Test {
         vm.label(LOCKER, "locker");
         vm.label(GAUGE, "gauge");
         vm.label(FEE_DISTRIBUTOR, "feeDistributor");
+        vm.label(YB_WBTC, "yb-WBTC");
+        vm.label(YB_CBBTC, "yb-cbBTC");
+        vm.label(YB_TBTC, "yb-tBTC");
     }
 
     ////////////////////////////////////////////////////////////////
@@ -109,13 +112,13 @@ contract YieldBasisAccumulatorForkTest is Test {
         assertEq(accumulator.gauge(), GAUGE);
         assertEq(accumulator.FEE_DISTRIBUTOR(), FEE_DISTRIBUTOR);
 
-        // Verify reward tokens (WBTC, CBBTC, TBTC - fees charged on these)
+        // Verify reward tokens (YB LP tokens - fees charged on these)
         // Note: WBTC18 is NOT registered - it's the output token after swaps, no fees
         address[] memory tokens = accumulator.getRewardTokens();
         assertEq(tokens.length, 3);
-        assertEq(tokens[0], WBTC);
-        assertEq(tokens[1], CBBTC);
-        assertEq(tokens[2], TBTC);
+        assertEq(tokens[0], YB_WBTC);
+        assertEq(tokens[1], YB_CBBTC);
+        assertEq(tokens[2], YB_TBTC);
 
         // Verify operator
         assertTrue(accumulator.allowed(operator));
@@ -187,16 +190,16 @@ contract YieldBasisAccumulatorForkTest is Test {
     function test_removeRewardToken_onlyGovernance() public {
         vm.prank(randomUser);
         vm.expectRevert(AccumulatorBase.GOVERNANCE.selector);
-        accumulator.removeRewardToken(CBBTC);
+        accumulator.removeRewardToken(YB_CBBTC);
 
         vm.prank(operator);
         vm.expectRevert(AccumulatorBase.GOVERNANCE.selector);
-        accumulator.removeRewardToken(CBBTC);
+        accumulator.removeRewardToken(YB_CBBTC);
 
         // Governance can call
         vm.prank(governance);
-        accumulator.removeRewardToken(CBBTC);
-        assertFalse(accumulator.isRewardToken(CBBTC));
+        accumulator.removeRewardToken(YB_CBBTC);
+        assertFalse(accumulator.isRewardToken(YB_CBBTC));
     }
 
     function test_setFeeSplit_onlyGovernance() public {
@@ -232,34 +235,34 @@ contract YieldBasisAccumulatorForkTest is Test {
     }
 
     function test_rescueERC20_onlyGovernance() public {
-        deal(WBTC, address(accumulator), 1000);
+        deal(YB_WBTC, address(accumulator), 1000);
 
         vm.prank(randomUser);
         vm.expectRevert(AccumulatorBase.GOVERNANCE.selector);
-        accumulator.rescueERC20(WBTC, 1000, randomUser);
+        accumulator.rescueERC20(YB_WBTC, 1000, randomUser);
 
         vm.prank(operator);
         vm.expectRevert(AccumulatorBase.GOVERNANCE.selector);
-        accumulator.rescueERC20(WBTC, 1000, operator);
+        accumulator.rescueERC20(YB_WBTC, 1000, operator);
 
         // Governance can call
         vm.prank(governance);
-        accumulator.rescueERC20(WBTC, 1000, governance);
-        assertEq(IERC20(WBTC).balanceOf(governance), 1000);
+        accumulator.rescueERC20(YB_WBTC, 1000, governance);
+        assertEq(IERC20(YB_WBTC).balanceOf(governance), 1000);
     }
 
     function test_approveTokenOnLocker_onlyGovernance() public {
         vm.prank(randomUser);
         vm.expectRevert(AccumulatorBase.GOVERNANCE.selector);
-        accumulator.approveTokenOnLocker(CBBTC);
+        accumulator.approveTokenOnLocker(YB_CBBTC);
 
         vm.prank(operator);
         vm.expectRevert(AccumulatorBase.GOVERNANCE.selector);
-        accumulator.approveTokenOnLocker(CBBTC);
+        accumulator.approveTokenOnLocker(YB_CBBTC);
 
         // Governance can call
         vm.prank(governance);
-        accumulator.approveTokenOnLocker(CBBTC);
+        accumulator.approveTokenOnLocker(YB_CBBTC);
     }
 
     ////////////////////////////////////////////////////////////////
@@ -267,21 +270,21 @@ contract YieldBasisAccumulatorForkTest is Test {
     ////////////////////////////////////////////////////////////////
 
     function test_withdraw_onlyGovernanceOrAllowed() public {
-        deal(WBTC, address(accumulator), 1e8);
+        deal(YB_WBTC, address(accumulator), 1e18);
 
         vm.prank(randomUser);
-        vm.expectRevert(AccumulatorSafeMultiToken.NotAuthorized.selector);
-        accumulator.withdraw(WBTC, 1e8, randomUser);
+        vm.expectRevert(YieldBasisAccumulator.NotAuthorized.selector);
+        accumulator.withdraw(YB_WBTC, 1e18, randomUser);
 
         // Operator can call
         vm.prank(operator);
-        accumulator.withdraw(WBTC, 0.5e8, operator);
-        assertEq(IERC20(WBTC).balanceOf(operator), 0.5e8);
+        accumulator.withdraw(YB_WBTC, 0.5e18, operator);
+        assertEq(IERC20(YB_WBTC).balanceOf(operator), 0.5e18);
 
         // Governance can call
         vm.prank(governance);
-        accumulator.withdraw(WBTC, 0.5e8, governance);
-        assertEq(IERC20(WBTC).balanceOf(governance), 0.5e8);
+        accumulator.withdraw(YB_WBTC, 0.5e18, governance);
+        assertEq(IERC20(YB_WBTC).balanceOf(governance), 0.5e18);
     }
 
     function test_notifyReward_onlyGovernanceOrAllowed() public {
@@ -289,7 +292,7 @@ contract YieldBasisAccumulatorForkTest is Test {
         deal(WBTC18, address(accumulator), 1e18);
 
         vm.prank(randomUser);
-        vm.expectRevert(AccumulatorSafeMultiToken.NotAuthorized.selector);
+        vm.expectRevert(YieldBasisAccumulator.NotAuthorized.selector);
         accumulator.notifyReward(WBTC18);
 
         // Operator can call
@@ -305,13 +308,13 @@ contract YieldBasisAccumulatorForkTest is Test {
 
     function test_claimAndNotifyAll_permissionless() public {
         // Anyone can call claimAndNotifyAll
-        deal(WBTC, LOCKER, 1e8);
+        deal(YB_WBTC, LOCKER, 1e18);
 
         vm.prank(randomUser);
         accumulator.claimAndNotifyAll();
 
         // Verify tokens were claimed (accumulator has balance after fees)
-        assertGt(IERC20(WBTC).balanceOf(address(accumulator)), 0);
+        assertGt(IERC20(YB_WBTC).balanceOf(address(accumulator)), 0);
     }
 
     ////////////////////////////////////////////////////////////////
@@ -319,18 +322,18 @@ contract YieldBasisAccumulatorForkTest is Test {
     ////////////////////////////////////////////////////////////////
 
     function test_claimAndNotifyAll_chargesFees() public {
-        deal(WBTC, LOCKER, 1e8);
-        deal(CBBTC, LOCKER, 0.5e8);
-        deal(TBTC, LOCKER, 0.3e18);
+        deal(YB_WBTC, LOCKER, 1e18);
+        deal(YB_CBBTC, LOCKER, 0.5e18);
+        deal(YB_TBTC, LOCKER, 0.3e18);
 
-        uint256 treasuryBefore = IERC20(WBTC).balanceOf(DAO.TREASURY);
-        uint256 liquidityBefore = IERC20(WBTC).balanceOf(DAO.LIQUIDITY_FEES_RECIPIENT);
+        uint256 treasuryBefore = IERC20(YB_WBTC).balanceOf(DAO.TREASURY);
+        uint256 liquidityBefore = IERC20(YB_WBTC).balanceOf(DAO.LIQUIDITY_FEES_RECIPIENT);
 
         accumulator.claimAndNotifyAll();
 
         // Verify fees charged (5% to treasury, 10% to liquidity)
-        uint256 treasuryFee = IERC20(WBTC).balanceOf(DAO.TREASURY) - treasuryBefore;
-        uint256 liquidityFee = IERC20(WBTC).balanceOf(DAO.LIQUIDITY_FEES_RECIPIENT) - liquidityBefore;
+        uint256 treasuryFee = IERC20(YB_WBTC).balanceOf(DAO.TREASURY) - treasuryBefore;
+        uint256 liquidityFee = IERC20(YB_WBTC).balanceOf(DAO.LIQUIDITY_FEES_RECIPIENT) - liquidityBefore;
 
         // Fee ratios should be 5% and 10% of total claimed
         assertGt(treasuryFee, 0, "Treasury should receive fee");
@@ -339,9 +342,9 @@ contract YieldBasisAccumulatorForkTest is Test {
         assertApproxEqAbs(liquidityFee, treasuryFee * 2, 1, "Liquidity fee ~2x treasury fee");
 
         // Verify accumulator has remaining tokens (for operator to swap)
-        assertGt(IERC20(WBTC).balanceOf(address(accumulator)), 0);
-        assertGt(IERC20(CBBTC).balanceOf(address(accumulator)), 0);
-        assertGt(IERC20(TBTC).balanceOf(address(accumulator)), 0);
+        assertGt(IERC20(YB_WBTC).balanceOf(address(accumulator)), 0);
+        assertGt(IERC20(YB_CBBTC).balanceOf(address(accumulator)), 0);
+        assertGt(IERC20(YB_TBTC).balanceOf(address(accumulator)), 0);
     }
 
     ////////////////////////////////////////////////////////////////
@@ -353,9 +356,9 @@ contract YieldBasisAccumulatorForkTest is Test {
         IYbFeeDistributor feeDistributor = IYbFeeDistributor(FEE_DISTRIBUTOR);
 
         uint256 lastClaimedBefore = feeDistributor.last_claimed_for(LOCKER);
-        uint256 fdWbtcBefore = IERC20(WBTC).balanceOf(FEE_DISTRIBUTOR);
-        uint256 fdCbbtcBefore = IERC20(CBBTC).balanceOf(FEE_DISTRIBUTOR);
-        uint256 fdTbtcBefore = IERC20(TBTC).balanceOf(FEE_DISTRIBUTOR);
+        uint256 fdYbWbtcBefore = IERC20(YB_WBTC).balanceOf(FEE_DISTRIBUTOR);
+        uint256 fdYbCbbtcBefore = IERC20(YB_CBBTC).balanceOf(FEE_DISTRIBUTOR);
+        uint256 fdYbTbtcBefore = IERC20(YB_TBTC).balanceOf(FEE_DISTRIBUTOR);
 
         // Warp to create claimable epoch
         vm.warp(block.timestamp + 1 weeks + 1);
@@ -364,14 +367,14 @@ contract YieldBasisAccumulatorForkTest is Test {
 
         // Verify claim executed
         assertTrue(feeDistributor.last_claimed_for(LOCKER) > lastClaimedBefore, "last_claimed_for should increase");
-        assertTrue(IERC20(WBTC).balanceOf(FEE_DISTRIBUTOR) < fdWbtcBefore, "WBTC claimed from FD");
-        assertTrue(IERC20(CBBTC).balanceOf(FEE_DISTRIBUTOR) < fdCbbtcBefore, "cbBTC claimed from FD");
-        assertTrue(IERC20(TBTC).balanceOf(FEE_DISTRIBUTOR) < fdTbtcBefore, "tBTC claimed from FD");
+        assertTrue(IERC20(YB_WBTC).balanceOf(FEE_DISTRIBUTOR) < fdYbWbtcBefore, "yb-WBTC claimed from FD");
+        assertTrue(IERC20(YB_CBBTC).balanceOf(FEE_DISTRIBUTOR) < fdYbCbbtcBefore, "yb-cbBTC claimed from FD");
+        assertTrue(IERC20(YB_TBTC).balanceOf(FEE_DISTRIBUTOR) < fdYbTbtcBefore, "yb-tBTC claimed from FD");
 
         // Verify accumulator received tokens
-        assertGt(IERC20(WBTC).balanceOf(address(accumulator)), 0);
-        assertGt(IERC20(CBBTC).balanceOf(address(accumulator)), 0);
-        assertGt(IERC20(TBTC).balanceOf(address(accumulator)), 0);
+        assertGt(IERC20(YB_WBTC).balanceOf(address(accumulator)), 0);
+        assertGt(IERC20(YB_CBBTC).balanceOf(address(accumulator)), 0);
+        assertGt(IERC20(YB_TBTC).balanceOf(address(accumulator)), 0);
     }
 
     ////////////////////////////////////////////////////////////////
@@ -379,22 +382,22 @@ contract YieldBasisAccumulatorForkTest is Test {
     ////////////////////////////////////////////////////////////////
 
     function test_e2e_flow() public {
-        // 1. Claim rewards (fee distributor pays WBTC/CBBTC/TBTC)
-        deal(WBTC, LOCKER, 1e8);
-        deal(CBBTC, LOCKER, 0.5e8);
-        deal(TBTC, LOCKER, 0.3e18);
+        // 1. Claim rewards (fee distributor pays YB LP tokens)
+        deal(YB_WBTC, LOCKER, 1e18);
+        deal(YB_CBBTC, LOCKER, 0.5e18);
+        deal(YB_TBTC, LOCKER, 0.3e18);
 
         accumulator.claimAndNotifyAll();
 
-        uint256 accWbtc = IERC20(WBTC).balanceOf(address(accumulator));
-        uint256 accCbbtc = IERC20(CBBTC).balanceOf(address(accumulator));
-        uint256 accTbtc = IERC20(TBTC).balanceOf(address(accumulator));
+        uint256 accYbWbtc = IERC20(YB_WBTC).balanceOf(address(accumulator));
+        uint256 accYbCbbtc = IERC20(YB_CBBTC).balanceOf(address(accumulator));
+        uint256 accYbTbtc = IERC20(YB_TBTC).balanceOf(address(accumulator));
 
         // 2. Operator withdraws all tokens for swapping to WBTC18
         vm.startPrank(operator);
-        accumulator.withdraw(WBTC, accWbtc, operator);
-        accumulator.withdraw(CBBTC, accCbbtc, operator);
-        accumulator.withdraw(TBTC, accTbtc, operator);
+        accumulator.withdraw(YB_WBTC, accYbWbtc, operator);
+        accumulator.withdraw(YB_CBBTC, accYbCbbtc, operator);
+        accumulator.withdraw(YB_TBTC, accYbTbtc, operator);
         vm.stopPrank();
 
         // 3. Simulate swap result: all tokens swapped to WBTC18 (18 decimals)
@@ -419,13 +422,13 @@ contract YieldBasisAccumulatorForkTest is Test {
 
     function test_addRewardToken_alreadyRegistered() public {
         vm.prank(governance);
-        vm.expectRevert(AccumulatorSafeMultiToken.TOKEN_ALREADY_REGISTERED.selector);
-        accumulator.addRewardToken(WBTC);
+        vm.expectRevert(YieldBasisAccumulator.TOKEN_ALREADY_REGISTERED.selector);
+        accumulator.addRewardToken(YB_WBTC);
     }
 
     function test_removeRewardToken_notRegistered() public {
         vm.prank(governance);
-        vm.expectRevert(AccumulatorSafeMultiToken.TOKEN_NOT_REGISTERED.selector);
+        vm.expectRevert(YieldBasisAccumulator.TOKEN_NOT_REGISTERED.selector);
         accumulator.removeRewardToken(Common.USDC);
     }
 }
