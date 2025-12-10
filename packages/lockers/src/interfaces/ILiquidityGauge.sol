@@ -23,6 +23,9 @@ interface ILiquidityGauge {
     function working_balances(address _address) external view returns (uint256);
 
     // solhint-disable-next-line
+    function working_supply() external view returns (uint256);
+
+    // solhint-disable-next-line
     function deposit(uint256 _value, address _addr) external;
 
     // solhint-disable-next-line
@@ -83,6 +86,9 @@ interface ILiquidityGauge {
     ) external;
 
     function totalSupply() external returns (uint256);
+
+    // solhint-disable-next-line
+    function staking_token() external view returns (address);
 
     function withdraw(uint256 _value, bool _claimReward) external;
 
