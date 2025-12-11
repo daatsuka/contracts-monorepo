@@ -95,8 +95,8 @@ contract YieldBasisAccumulator is AccumulatorBase, SafeModule {
     /// @param _gauge Address of the sdYB gauge contract
     /// @param _locker Address of the YB locker (Safe)
     /// @param _governance Address of the governance
-    /// @param _rewardToken Primary reward token (WBTC)
-    /// @param _extraRewardTokens Additional reward tokens (cbBTC, tBTC)
+    /// @param _rewardToken Primary reward token 
+    /// @param _extraRewardTokens Additional reward tokens
     constructor(
         address _gauge,
         address _locker,
@@ -121,8 +121,10 @@ contract YieldBasisAccumulator is AccumulatorBase, SafeModule {
     /// --- CLAIM LOGIC
     ////////////////////////////////////////////////////////////////
 
-    /// @notice Claims rewards from FeeDistributor and charges fees
+    /// @notice Claims rewards from FeeDistributor and charges fees (permissionless)
     /// @dev Does NOT notify gauge - operator handles swap + notify atomically
+    /// @dev Fees are charged on all registered reward tokens
+    /// @dev Funds stays here until withdraw is called by operator
     function claimAndNotifyAll() external override {
         uint256 length = rewardTokens.length;
 
@@ -155,9 +157,6 @@ contract YieldBasisAccumulator is AccumulatorBase, SafeModule {
         }
 
         emit RewardsClaimed(rewardTokens, claimed);
-
-        // NOTE: No notifyReward() here
-        // Operator atomically: withdraws tokens → swaps → calls notifyReward()
     }
 
     ////////////////////////////////////////////////////////////////
@@ -175,7 +174,7 @@ contract YieldBasisAccumulator is AccumulatorBase, SafeModule {
     /// @notice Notify rewards to gauge via locker (Safe module execution)
     /// @dev No fee charging - fees already taken during claim
     /// @dev WARNING: Operator must use a 18-decimal token - 8-decimal tokens cause precision loss
-    /// @param _token Token to notify (should be WBTC18)
+    /// @param _token Token to notify
     /// @param _amount Amount to notify
     function _notifyReward(address _token, uint256 _amount) internal override {
         if (_amount == 0) return;
