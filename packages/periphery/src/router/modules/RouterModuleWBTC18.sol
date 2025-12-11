@@ -2,26 +2,42 @@
 pragma solidity 0.8.28;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {RouterModuleBase} from "src/router/modules/RouterModuleBase.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
 
 /// @title RouterModuleWBTC18
-/// @notice Router module for unwrapping WBTC18 (18 decimals) to WBTC (8 decimals)
+/// @notice Router module for wrapping/unwrapping WBTC <-> WBTC18
+/// @dev WBTC18 is an 18-decimal wrapper around WBTC (8 decimals)
 contract RouterModuleWBTC18 is RouterModuleBase {
+    using SafeERC20 for IERC20;
+
     string public constant name = type(RouterModuleWBTC18).name;
     string public constant version = "1.0.0";
 
+    address public constant WBTC = Common.WBTC;
+    address public constant WBTC18 = Common.WBTC18;
+
+    error WrapFailed();
     error UnwrapFailed();
 
-    /// @notice Unwrap all router WBTC18 to WBTC and send to msg.sender
-    /// @dev Must be composed with claimFor() in same tx to avoid leftover tokens being swept by others
-    function unwrap() external onlyDelegateCall {
-        uint256 balance = IERC20(Common.WBTC18).balanceOf(address(this));
-        if (balance == 0) return;
-        if (!IWBTC18(Common.WBTC18).withdrawTo(msg.sender, balance)) revert UnwrapFailed();
+    /// @notice Wrap WBTC to WBTC18 and send to caller
+    /// @param account Address to send wrapped WBTC18 to
+    /// @param amount Amount of WBTC to wrap (8 decimals)
+    function wrap(address account, uint256 amount) external onlyDelegateCall {
+        IERC20(WBTC).forceApprove(WBTC18, amount);
+        if (!IWBTC18(WBTC18).depositFor(account, amount)) revert WrapFailed();
+    }
+
+    /// @notice Unwrap WBTC18 to WBTC and send to caller
+    /// @param account Address to send unwrapped WBTC to
+    /// @param amount Amount of WBTC18 to unwrap (18 decimals)
+    function unwrap(address account, uint256 amount) external onlyDelegateCall {
+        if (!IWBTC18(WBTC18).withdrawTo(account, amount)) revert UnwrapFailed();
     }
 }
 
 interface IWBTC18 {
+    function depositFor(address account, uint256 amount) external returns (bool);
     function withdrawTo(address account, uint256 amount) external returns (bool);
 }
