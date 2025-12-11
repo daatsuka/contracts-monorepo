@@ -18,22 +18,19 @@ contract RouterModuleWBTC18 is RouterModuleBase {
     address public constant WBTC = Common.WBTC;
     address public constant WBTC18 = Common.WBTC18;
 
-    error WrapFailed();
-    error UnwrapFailed();
-
-    /// @notice Wrap WBTC to WBTC18 and send to caller
+    /// @notice Wrap WBTC to WBTC18 and send to specified account
     /// @param account Address to send wrapped WBTC18 to
     /// @param amount Amount of WBTC to wrap (8 decimals)
     function wrap(address account, uint256 amount) external onlyDelegateCall {
         IERC20(WBTC).forceApprove(WBTC18, amount);
-        if (!IWBTC18(WBTC18).depositFor(account, amount)) revert WrapFailed();
+        IWBTC18(WBTC18).depositFor(account, amount);
     }
 
-    /// @notice Unwrap WBTC18 to WBTC and send to caller
+    /// @notice Unwrap WBTC18 to WBTC and send to specified account
     /// @param account Address to send unwrapped WBTC to
     /// @param amount Amount of WBTC18 to unwrap (18 decimals)
     function unwrap(address account, uint256 amount) external onlyDelegateCall {
-        if (!IWBTC18(WBTC18).withdrawTo(account, amount)) revert UnwrapFailed();
+        IWBTC18(WBTC18).withdrawTo(account, amount);
     }
 }
 
