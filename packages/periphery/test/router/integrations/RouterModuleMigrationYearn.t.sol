@@ -64,7 +64,8 @@ contract RouterModuleMigrationYearnFork is RouterModuleMigrationYearn__migrate {
         uint256 DEGRADATION_COEFFICIENT = 1e18;
         uint256 currentLockedProfit;
         if (lockedFundsRatio < DEGRADATION_COEFFICIENT) {
-            currentLockedProfit = vault.lockedProfit() - (lockedFundsRatio * vault.lockedProfit() / DEGRADATION_COEFFICIENT);
+            currentLockedProfit =
+                vault.lockedProfit() - (lockedFundsRatio * vault.lockedProfit() / DEGRADATION_COEFFICIENT);
         }
         uint256 freeFunds = vault.totalAssets() - currentLockedProfit;
         uint256 expectedAssets = shares * freeFunds / vault.totalSupply();
