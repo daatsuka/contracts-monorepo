@@ -68,7 +68,7 @@ abstract contract BaseDeploy is Script {
         address _locker,
         bytes4 _protocolId,
         IStrategy.HarvestPolicy _harvestPolicy
-    ) internal {
+    ) internal virtual {
         /// 0. Initialize variables.
         locker = _locker;
         protocolId = _protocolId;
