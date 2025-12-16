@@ -6,7 +6,7 @@ library BalancerProtocol {
     address internal constant VEBAL = 0xC128a9954e6c874eA3d62ce62B468bA073093F25;
     address internal constant BAL = 0xba100000625a3754423978a60c9317c58a424e3D;
 
-    address internal constant VE_BOOST = 0x67F8DF125B796B05895a6dc8Ecf944b9556ecb0B;
+    address internal constant VE_BOOST = 0x2cf8e145Bdfe7c52b49AD9bB3c294a31B2736c59;
     address internal constant FEE_DISTRIBUTOR = 0xD3cf852898b21fc233251427c2DC93d3d604F3BB;
     address internal constant GAUGE_CONTROLLER = 0xC128468b7Ce63eA702C1f104D55A2566b13D3ABD;
     address internal constant MINTER = 0x239e55F427D44C3cc793f49bFB507ebe76638a2b;
@@ -30,4 +30,17 @@ library BalancerLocker {
 library BalancerVotemarket {
     address internal constant PLATFORM = 0x0000000446b28e4c90DbF08Ead10F3904EB27606;
     address internal constant BALANCER_STAKE_DAO_LOCKER_VM_RECIPIENT = 0xC55246A0eb6046c6917145d37a94DFAB490890e3;
+}
+
+library BalancerStrategy {
+    address internal constant ACCOUNTANT = 0xC64dDf4bAB7fDEcA7086ec22d785472ABc29364a;
+    address internal constant GATEWAY = 0x9690ED6301D89C51E159aBe8c81aF69d1E152e6A;
+
+    address internal constant STRATEGY = 0x168A0F1C14615B088cE0aab410DBCc09d94214c2;
+
+    address internal constant AURA_SIDECAR_IMPLEMENTATION = 0x6aad2a6274843546c585Cc22270fB02f26c87896;
+    address internal constant AURA_SIDECAR_FACTORY = 0x5db4c1A284bf14946CAd63236C98B249D0942505;
+
+    address internal constant ALLOCATOR = 0xa1FFB26D128d9cd5a09E6206f518C92aA1dFDaa9;
+    address internal constant FACTORY = 0x44a78407852E9bC3745fC9FD814037A9086A4AD8;
 }
