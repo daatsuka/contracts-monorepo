@@ -45,11 +45,12 @@ contract PendleStrategy is Strategy {
     // --- CONSTRUCTOR
     //////////////////////////////////////////////////////
 
-    /// @param _registry  Address of ProtocolController
-    /// @param _locker    The Locker that actually holds LP & vePENDLE
-    /// @param _gateway   Safe module that executes calls on behalf of the Locker
-    constructor(address _registry, address _locker, address _gateway)
-        Strategy(_registry, PENDLE_PROTOCOL_ID, _locker, _gateway)
+    /// @param _registry   Address of ProtocolController
+    /// @param _accountant Address of the accountant contract
+    /// @param _locker     The Locker that actually holds LP & vePENDLE
+    /// @param _gateway    Safe module that executes calls on behalf of the Locker
+    constructor(address _registry, address _accountant, address _locker, address _gateway)
+        Strategy(_registry, PENDLE_PROTOCOL_ID, _accountant, _locker, _gateway)
     {}
 
     //////////////////////////////////////////////////////

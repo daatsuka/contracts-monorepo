@@ -25,6 +25,7 @@ contract PendleFactory is Factory {
         address gaugeController,
         address oldStrategy,
         address protocolController,
+        address accountant,
         address vaultImplementation,
         address rewardReceiverImplementation,
         address rewardRouter,
@@ -34,6 +35,7 @@ contract PendleFactory is Factory {
     )
         Factory(
             protocolController,
+            accountant,
             vaultImplementation,
             rewardReceiverImplementation,
             address(0),

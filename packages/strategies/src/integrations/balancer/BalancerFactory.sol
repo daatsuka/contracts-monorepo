@@ -53,6 +53,7 @@ contract BalancerFactory is Factory {
         address oldStrategy;
         address auraBooster;
         address protocolController;
+        address accountant;
         address vaultImplementation;
         address rewardReceiverImplementation;
         address rewardReceiverMigrationModule;
@@ -66,6 +67,7 @@ contract BalancerFactory is Factory {
     constructor(ConstructorParams memory params)
         Factory(
             params.protocolController,
+            params.accountant,
             params.vaultImplementation,
             params.rewardReceiverImplementation,
             params.rewardReceiverMigrationModule,

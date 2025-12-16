@@ -49,10 +49,12 @@ contract BalancerStrategy is Strategy {
 
     /// @notice Initializes the BalancerStrategy contract
     /// @param _registry The address of the protocol controller registry
+    /// @param _accountant The address of the accountant contract
     /// @param _locker The address of the locker contract
     /// @param _gateway The address of the gateway contract
-    constructor(address _registry, address _locker, address _gateway, address _minter)
-        Strategy(_registry, BALANCER_PROTOCOL_ID, _locker, _gateway)
+    /// @param _minter The address of the Balancer minter contract
+    constructor(address _registry, address _accountant, address _locker, address _gateway, address _minter)
+        Strategy(_registry, BALANCER_PROTOCOL_ID, _accountant, _locker, _gateway)
     {
         MINTER = _minter;
     }

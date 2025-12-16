@@ -47,10 +47,11 @@ contract CurveStrategyL2 is Strategy {
 
     /// @notice Initializes the CurveStrategy contract
     /// @param _registry The address of the protocol controller registry
+    /// @param _accountant The address of the accountant contract
     /// @param _locker The address of the locker contract
     /// @param _gateway The address of the gateway contract
-    constructor(address _registry, address _locker, address _gateway)
-        Strategy(_registry, CURVE_PROTOCOL_ID, _locker, _gateway)
+    constructor(address _registry, address _accountant, address _locker, address _gateway)
+        Strategy(_registry, CURVE_PROTOCOL_ID, _accountant, _locker, _gateway)
     {}
 
     //////////////////////////////////////////////////////

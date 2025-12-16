@@ -48,6 +48,7 @@ contract CurveFactoryL2 is Factory, Ownable2Step {
     constructor(
         address admin,
         address protocolController,
+        address accountant,
         address vaultImplementation,
         address rewardReceiverImplementation,
         address locker,
@@ -58,6 +59,7 @@ contract CurveFactoryL2 is Factory, Ownable2Step {
     )
         Factory(
             protocolController,
+            accountant,
             vaultImplementation,
             rewardReceiverImplementation,
             address(0),
