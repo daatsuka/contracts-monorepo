@@ -3,5 +3,5 @@ pragma solidity ^0.8.19;
 
 interface IMinter {
     function mint_for(address gauge, address account) external;
-    function minted(address gauge, address account) external view returns (uint256);
+    function minted(address account, address gauge) external view returns (uint256);
 }
