@@ -89,6 +89,7 @@ contract DeployRewardMigrationModule is Script {
         module = new RewardReceiverMigrationModule({
             _protocolId: PROTOCOL_ID,
             _protocolController: address(protocolController),
+            _accountant: CS.ACCOUNTANT,
             _locker: CL.LOCKER,
             _gateway: CS.GATEWAY,
             _rewardRouter: address(rewardRouter),
@@ -108,7 +109,11 @@ contract DeployRewardMigrationModule is Script {
 
         /// 6. Curve Strategy.
         strategy = new CurveStrategy({
-            _registry: address(protocolController), _locker: CL.LOCKER, _gateway: CS.GATEWAY, _minter: CP.MINTER
+            _registry: address(protocolController),
+            _accountant: CS.ACCOUNTANT,
+            _locker: CL.LOCKER,
+            _gateway: CS.GATEWAY,
+            _minter: CP.MINTER
         });
 
         CurveFactory.ConstructorParams memory params = CurveFactory.ConstructorParams({
@@ -117,6 +122,7 @@ contract DeployRewardMigrationModule is Script {
             oldStrategy: OLD_STRATEGY,
             booster: CP.CONVEX_BOOSTER,
             protocolController: address(protocolController),
+            accountant: CS.ACCOUNTANT,
             vaultImplementation: CS.REWARD_VAULT_IMPLEMENTATION,
             rewardReceiverImplementation: address(rewardReceiverImplementation),
             rewardReceiverMigrationModule: address(module),

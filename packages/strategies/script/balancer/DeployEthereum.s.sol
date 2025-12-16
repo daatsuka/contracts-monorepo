@@ -23,7 +23,9 @@ contract DeployEthereum is BaseBalancerDeploy {
         }),
         aura: AuraConfig({
             aura: AuraProtocol.AURA,
-            booster: AuraProtocol.BOOSTER
+            booster: AuraProtocol.BOOSTER,
+            boostProvider: BalancerProtocol.VE_BOOST,
+            auraBoostHolder: AuraProtocol.VOTER_PROXY
         }),
         shared: SharedConfig({
             protocolController: CurveStrategy.PROTOCOL_CONTROLLER,

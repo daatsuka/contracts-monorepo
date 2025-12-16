@@ -8,6 +8,11 @@ import {BalancerFactory} from "src/integrations/balancer/BalancerFactory.sol";
 import {BalancerStrategy} from "src/integrations/balancer/BalancerStrategy.sol";
 import {AuraSidecar} from "src/integrations/balancer/AuraSidecar.sol";
 import {AuraSidecarFactory} from "src/integrations/balancer/AuraSidecarFactory.sol";
+import {OnlyBoostAllocator} from "src/integrations/curve/OnlyBoostAllocator.sol";
+import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
+import {OwnerManager} from "@safe/contracts/base/OwnerManager.sol";
+import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+import {SafeLibrary} from "test/utils/SafeLibrary.sol";
 
 /// @title BaseBalancerDeploy - Base deployment script for Balancer protocol on Ethereum mainnet.
 abstract contract BaseBalancerDeploy is BaseDeploy {
@@ -28,6 +33,8 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
     struct AuraConfig {
         address aura;
         address booster;
+        address boostProvider;
+        address auraBoostHolder;
     }
 
     /// @notice Shared infrastructure addresses (reused from Curve deployment).
@@ -58,6 +65,7 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
         doSetup(config.base.chain, config.base.rewardToken, config.base.locker, PROTOCOL_ID, config.base.harvestPolicy)
     {
         // 1. Deploy the Balancer Strategy contract.
+        // Accountant is passed directly to avoid chicken-and-egg deployment issues with ProtocolController timelock.
         strategy = address(
             _deployWithCreate3(
                 type(BalancerStrategy).name,
@@ -65,6 +73,7 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
                     type(BalancerStrategy).creationCode,
                     abi.encode(
                         address(protocolController),
+                        address(accountant),
                         config.base.locker,
                         address(gateway),
                         config.base.minter
@@ -79,12 +88,7 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
                 type(AuraSidecar).name,
                 abi.encodePacked(
                     type(AuraSidecar).creationCode,
-                    abi.encode(
-                        address(accountant),
-                        address(protocolController),
-                        config.aura.aura,
-                        config.aura.booster
-                    )
+                    abi.encode(address(accountant), address(protocolController), config.aura.aura, config.aura.booster)
                 )
             )
         );
@@ -95,20 +99,26 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
                 type(AuraSidecarFactory).name,
                 abi.encodePacked(
                     type(AuraSidecarFactory).creationCode,
-                    abi.encode(
-                        sidecarImplementation,
-                        address(protocolController),
-                        config.aura.booster
-                    )
+                    abi.encode(sidecarImplementation, address(protocolController), config.aura.booster)
                 )
             )
         );
 
-        // 4. Deploy Reward Receiver Implementation.
-        rewardReceiverImplementation = RewardReceiver(
+        // 4. Deploy the OnlyBoost Allocator (requires sidecarFactory).
+        allocator = Allocator(
             _deployWithCreate3(
-                type(RewardReceiver).name,
-                abi.encodePacked(type(RewardReceiver).creationCode)
+                type(OnlyBoostAllocator).name,
+                abi.encodePacked(
+                    type(OnlyBoostAllocator).creationCode,
+                    abi.encode(
+                        locker,
+                        address(gateway),
+                        address(protocolController),
+                        sidecarFactory,
+                        config.aura.boostProvider,
+                        config.aura.auraBoostHolder
+                    )
+                )
             )
         );
 
@@ -119,6 +129,7 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
             oldStrategy: config.base.oldStrategy,
             auraBooster: config.aura.booster,
             protocolController: address(protocolController),
+            accountant: address(accountant),
             vaultImplementation: address(rewardVaultImplementation),
             rewardReceiverImplementation: address(rewardReceiverImplementation),
             rewardReceiverMigrationModule: address(0), // No migration module for new deployment
@@ -138,9 +149,34 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
 
         // 6. Set protocol fee to 17%.
         accountant.setProtocolFeePercent(0.17e18);
+
+        // 7. Log deployed addresses for GenerateTimelockData.s.sol
+        _logDeployedAddresses();
+    }
+
+    /// @notice Logs deployed contract addresses for copy-paste into GenerateTimelockData.s.sol
+    function _logDeployedAddresses() internal view {
+        console.log("");
+        console.log("==============================================");
+        console.log("DEPLOYED ADDRESSES - Copy to GenerateTimelockData.s.sol");
+        console.log("==============================================");
+        console.log("");
+        console.log("address public constant STRATEGY =", strategy, ";");
+        console.log("address public constant FACTORY =", factory, ";");
+        console.log("address public constant ALLOCATOR =", address(allocator), ";");
+        console.log("address public constant ACCOUNTANT =", address(accountant), ";");
+        console.log("address public constant GATEWAY =", address(gateway), ";");
+        console.log("address public constant SIDECAR_FACTORY =", sidecarFactory, ";");
+        console.log("");
+        console.log("==============================================");
+        console.log("NEXT STEP: Run GenerateTimelockData.s.sol after updating addresses");
+        console.log("==============================================");
     }
 
     /// @notice Override to use existing shared ProtocolController instead of deploying new one.
+    /// @dev    NOTE: This script only deploys contracts. ProtocolController configuration
+    ///         (setFeeReceiver, setAccountant, setStrategy, etc.) must be done via timelock.
+    ///         See GenerateTimelockData.s.sol for generating the timelock transaction data.
     function _beforeSetup(
         address _rewardToken,
         address _locker,
@@ -156,10 +192,7 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
         /// 1. Use existing Protocol Controller (shared with Curve).
         protocolController = ProtocolController(config.shared.protocolController);
 
-        /// 2. Set fee receiver for Balancer protocol.
-        protocolController.setFeeReceiver(protocolId, feeReceiver);
-
-        /// 3. Deploy Accountant for Balancer.
+        /// 2. Deploy Accountant for Balancer.
         accountant = Accountant(
             _deployWithCreate3(
                 type(Accountant).name,
@@ -170,27 +203,68 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
             )
         );
 
-        /// 4. Use existing Reward Vault Implementation (shared with Curve).
+        /// 3. Use existing Reward Vault Implementation (shared with Curve).
         rewardVaultImplementation = RewardVault(config.shared.rewardVaultImplementation);
+        rewardReceiverImplementation = RewardReceiver(config.shared.rewardReceiverImplementation);
 
         owners = new address[](1);
         owners[0] = admin;
 
-        /// 5. Deploy new Gateway Safe for Balancer.
+        /// 4. Deploy new Gateway Safe for Balancer.
         gateway = _deployGateway();
 
-        /// 6. Setup accountant in protocol controller.
-        protocolController.setAccountant(protocolId, address(accountant));
-
-        /// 7. Deploy Allocator (basic, not OnlyBoost).
-        allocator = Allocator(
-            _deployWithCreate3(
-                type(Allocator).name,
-                abi.encodePacked(type(Allocator).creationCode, abi.encode(locker, address(gateway)))
-            )
-        );
-
-        /// 8. Use existing Registrar (shared with Curve).
+        /// 5. Use existing Registrar (shared with Curve).
+        /// NOTE: Allocator is deployed in run() after sidecarFactory (OnlyBoostAllocator requires it).
         registrar = Registrar(config.shared.registrar);
+    }
+
+    /// @notice Override _afterSetup to skip ProtocolController configuration.
+    /// @dev    ProtocolController is owned by ProtocolTimelock, so configuration
+    ///         (setStrategy, setFactory, setAllocator, setLocker, setGateway, setRegistrar)
+    ///         must be done via timelock scheduleBatch/executeBatch.
+    ///         See GenerateTimelockData.s.sol for generating the timelock transaction data.
+    function _afterSetup() internal override {
+        /// 0. Disable all modules if any.
+        _disableAllModules();
+
+        /// 1. Enable modules in the gateway Safe.
+        _enableModule(address(factory));
+        _enableModule(address(strategy));
+
+        /// 2. Transfer ownership of Accountant to GATEWAY.
+        accountant.transferOwnership(address(gateway));
+
+        /// Build signatures for Safe transactions
+        bytes memory signatures = abi.encodePacked(uint256(uint160(admin)), uint8(0), uint256(1));
+
+        /// 3. Accept Accountant ownership via Gateway.
+        SafeLibrary.simpleExec({
+            _safe: payable(gateway),
+            _target: address(accountant),
+            _data: abi.encodeWithSelector(Ownable2Step.acceptOwnership.selector),
+            _signatures: signatures
+        });
+
+        /// 4. If not mainnet, transfer ownership of the factory to GATEWAY.
+        if (block.chainid != 1) {
+            Ownable2Step(factory).transferOwnership(address(gateway));
+
+            SafeLibrary.simpleExec({
+                _safe: payable(gateway),
+                _target: address(factory),
+                _data: abi.encodeWithSelector(Ownable2Step.acceptOwnership.selector),
+                _signatures: signatures
+            });
+        }
+
+        /// 5. Transfer Gateway ownership to GOVERNANCE.
+        SafeLibrary.simpleExec({
+            _safe: payable(gateway),
+            _target: address(gateway),
+            _data: abi.encodeWithSelector(
+                OwnerManager.swapOwner.selector, address(1), admin, CommonUniversal.GOVERNANCE
+            ),
+            _signatures: signatures
+        });
     }
 }

@@ -65,15 +65,16 @@ abstract contract BaseCurveDeploy is BaseDeploy {
         console.log("Deploying strategy for chain", config.base.chain);
 
         /// 2. Deploy the Curve Strategy contract.
+        /// Accountant is passed directly to avoid chicken-and-egg deployment issues with ProtocolController timelock.
         strategy = address(
             _deployWithCreate3(
                 isL2 ? type(CurveStrategyL2).name : type(CurveStrategy).name,
                 abi.encodePacked(
                     isL2 ? type(CurveStrategyL2).creationCode : type(CurveStrategy).creationCode,
                     isL2
-                        ? abi.encode(address(protocolController), config.base.locker, address(gateway))
+                        ? abi.encode(address(protocolController), address(accountant), config.base.locker, address(gateway))
                         : abi.encode(
-                            address(protocolController), config.base.locker, address(gateway), config.base.minter
+                            address(protocolController), address(accountant), config.base.locker, address(gateway), config.base.minter
                         )
                 )
             )
@@ -144,6 +145,7 @@ abstract contract BaseCurveDeploy is BaseDeploy {
             ? abi.encode(
                 admin,
                 address(protocolController),
+                address(accountant),
                 address(rewardVaultImplementation),
                 address(rewardReceiverImplementation),
                 config.base.locker,
@@ -153,16 +155,22 @@ abstract contract BaseCurveDeploy is BaseDeploy {
                 address(registrar)
             )
             : abi.encode(
-                config.base.gaugeController,
-                config.convex.cvx,
-                config.base.oldStrategy,
-                config.convex.booster,
-                address(protocolController),
-                address(rewardVaultImplementation),
-                address(rewardReceiverImplementation),
-                config.base.locker,
-                address(gateway),
-                sidecarFactory
+                CurveFactory.ConstructorParams({
+                    gaugeController: config.base.gaugeController,
+                    cvx: config.convex.cvx,
+                    oldStrategy: config.base.oldStrategy,
+                    booster: config.convex.booster,
+                    protocolController: address(protocolController),
+                    accountant: address(accountant),
+                    vaultImplementation: address(rewardVaultImplementation),
+                    rewardReceiverImplementation: address(rewardReceiverImplementation),
+                    rewardReceiverMigrationModule: address(0),
+                    rewardRouter: address(0),
+                    locker: config.base.locker,
+                    gateway: address(gateway),
+                    convexSidecarFactory: sidecarFactory,
+                    registrar: address(registrar)
+                })
             );
 
         console.log("Deploying factory for chain", config.base.chain);

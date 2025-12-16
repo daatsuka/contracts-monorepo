@@ -48,6 +48,38 @@ abstract contract BaseDeploy is Script {
     /// @notice Base salt prefix for all CREATE3 deployments
     string internal constant BASE_SALT = "STAKEDAO.STRATEGIES";
 
+    /// @notice Flag to indicate if running in test mode (uses prank instead of broadcast)
+    bool public isTest;
+
+    /// @notice Optional salt suffix for testing (allows deploying with different salts)
+    string public saltSuffix;
+
+    /// @notice Set test mode to use prank instead of broadcast
+    /// @param _isTest Whether to use prank (true) or broadcast (false)
+    /// @param _saltSuffix Optional suffix for CREATE3 salts (useful for testing different deployments)
+    function setTestMode(bool _isTest, string calldata _saltSuffix) external {
+        isTest = _isTest;
+        saltSuffix = _saltSuffix;
+    }
+
+    /// @notice Start execution context - uses prank in test mode, broadcast otherwise
+    function _startExecution() internal {
+        if (isTest) {
+            vm.startPrank(admin);
+        } else {
+            vm.startBroadcast(admin);
+        }
+    }
+
+    /// @notice Stop execution context - uses stopPrank in test mode, stopBroadcast otherwise
+    function _stopExecution() internal {
+        if (isTest) {
+            vm.stopPrank();
+        } else {
+            vm.stopBroadcast();
+        }
+    }
+
     modifier doSetup(
         string memory _chain,
         address _rewardToken,
@@ -56,11 +88,11 @@ abstract contract BaseDeploy is Script {
         IStrategy.HarvestPolicy _harvestPolicy
     ) {
         vm.createSelectFork(_chain);
-        vm.startBroadcast(admin);
+        _startExecution();
         _beforeSetup(_rewardToken, _locker, _protocolId, _harvestPolicy);
         _;
         _afterSetup();
-        vm.stopBroadcast();
+        _stopExecution();
     }
 
     function _beforeSetup(
@@ -281,6 +313,9 @@ abstract contract BaseDeploy is Script {
     /// @param contractType The type of contract being deployed (e.g., "STRATEGY", "CONTROLLER")
     /// @return The generated salt
     function _getSalt(string memory contractType) internal view virtual returns (bytes32) {
+        if (bytes(saltSuffix).length > 0) {
+            return keccak256(abi.encodePacked(BASE_SALT, ".", protocolId, ".", contractType, ".V1.0.0.", saltSuffix));
+        }
         return keccak256(abi.encodePacked(BASE_SALT, ".", protocolId, ".", contractType, ".V1.0.0"));
     }
 

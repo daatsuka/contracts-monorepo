@@ -56,7 +56,7 @@ contract Deploy is Base {
         });
 
         /// 1. Deploy the Curve Strategy contract.
-        curveStrategy = new CurveStrategy(address(protocolController), locker, address(gateway), MINTER);
+        curveStrategy = new CurveStrategy(address(protocolController), address(accountant), locker, address(gateway), MINTER);
 
         /// 2. Deploy the Convex Sidecar contract.
         convexSidecarImplementation = new ConvexSidecar(
@@ -74,6 +74,7 @@ contract Deploy is Base {
             oldStrategy: CurveLocker.STRATEGY,
             booster: CurveProtocol.CONVEX_BOOSTER,
             protocolController: address(protocolController),
+            accountant: address(accountant),
             vaultImplementation: address(rewardVaultImplementation),
             rewardReceiverImplementation: address(rewardReceiverImplementation),
             rewardReceiverMigrationModule: address(0),

@@ -42,12 +42,13 @@ abstract contract BasePendleDeploy is BaseDeploy {
         bool isL2 = block.chainid != 1;
 
         // 1. Deploy the Pendle Strategy contract.
+        // Accountant is passed directly to avoid chicken-and-egg deployment issues with ProtocolController timelock.
         strategy = address(
             _deployWithCreate3(
                 type(PendleStrategy).name,
                 abi.encodePacked(
                     type(PendleStrategy).creationCode,
-                    abi.encode(address(protocolController), config.base.locker, address(gateway))
+                    abi.encode(address(protocolController), address(accountant), config.base.locker, address(gateway))
                 )
             )
         );
@@ -70,10 +71,13 @@ abstract contract BasePendleDeploy is BaseDeploy {
             config.base.gaugeController,
             config.base.oldStrategy,
             address(protocolController),
+            address(accountant),
             address(rewardVaultImplementation),
             address(rewardReceiverImplementation),
+            address(0), // No reward router for now
             config.base.locker,
-            address(gateway)
+            address(gateway),
+            address(registrar)
         );
         factory = address(
             _deployWithCreate3(
