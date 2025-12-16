@@ -59,12 +59,13 @@ contract RewardReceiverMigrationModule is ProtocolContext {
     constructor(
         bytes4 _protocolId,
         address _protocolController,
+        address _accountant,
         address _locker,
         address _gateway,
         address _rewardRouter,
         address _oldSidecarFactory,
         address _newSidecarFactory
-    ) ProtocolContext(_protocolId, _protocolController, _locker, _gateway) {
+    ) ProtocolContext(_protocolId, _protocolController, _accountant, _locker, _gateway) {
         REWARD_ROUTER = _rewardRouter;
         OLD_SIDECAR_FACTORY = _oldSidecarFactory;
         NEW_SIDECAR_FACTORY = _newSidecarFactory;

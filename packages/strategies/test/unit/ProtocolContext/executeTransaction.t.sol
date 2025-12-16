@@ -7,19 +7,13 @@ import {IProtocolController} from "src/interfaces/IProtocolController.sol";
 import {MockAccountant, ProtocolContextBaseTest, MockModuleManager} from "test/ProtocolContextBaseTest.t.sol";
 import {ProtocolContextHarness} from "test/unit/ProtocolContext/ProtocolContextHarness.t.sol";
 
-contract ProtocolContext__constructor is ProtocolContextBaseTest {
+contract ProtocolContext__executeTransaction is ProtocolContextBaseTest {
     function test_ExecutesOnTheGivenTargetIfLockerEqualsGateway(address target, bytes memory data) external {
         // it executes on the given target if locker equals gateway
 
         address accountantMocked = address(new MockAccountant());
         address gateway = address(new MockModuleManager());
         vm.label({account: gateway, newLabel: "Mocked Gateway"});
-
-        vm.mockCall(
-            protocolController,
-            abi.encodeWithSelector(IProtocolController.accountant.selector, protocolId),
-            abi.encode(accountantMocked)
-        );
 
         vm.mockCall(
             accountantMocked, abi.encodeWithSelector(IAccountant.REWARD_TOKEN.selector), abi.encode(makeAddr("token"))
@@ -33,7 +27,7 @@ contract ProtocolContext__constructor is ProtocolContextBaseTest {
             1
         );
 
-        new ProtocolContextHarness(protocolId, protocolController, address(0), gateway)
+        new ProtocolContextHarness(protocolId, protocolController, accountantMocked, address(0), gateway)
             ._expose_executeTransaction(target, data);
     }
 
@@ -43,12 +37,6 @@ contract ProtocolContext__constructor is ProtocolContextBaseTest {
         address accountantMocked = address(new MockAccountant());
         address gateway = address(new MockModuleManager());
         vm.label({account: gateway, newLabel: "Mocked Gateway"});
-
-        vm.mockCall(
-            protocolController,
-            abi.encodeWithSelector(IProtocolController.accountant.selector, protocolId),
-            abi.encode(accountantMocked)
-        );
 
         vm.mockCall(
             accountantMocked, abi.encodeWithSelector(IAccountant.REWARD_TOKEN.selector), abi.encode(makeAddr("token"))
@@ -66,7 +54,7 @@ contract ProtocolContext__constructor is ProtocolContextBaseTest {
             abi.encode(success)
         );
 
-        bool result = new ProtocolContextHarness(protocolId, protocolController, address(0), gateway)
+        bool result = new ProtocolContextHarness(protocolId, protocolController, accountantMocked, address(0), gateway)
             ._expose_executeTransaction(makeAddr("target"), abi.encode(0x1212));
 
         assertEq(result, success);
@@ -80,17 +68,11 @@ contract ProtocolContext__constructor is ProtocolContextBaseTest {
         vm.label({account: gateway, newLabel: "Mocked Gateway"});
 
         vm.mockCall(
-            protocolController,
-            abi.encodeWithSelector(IProtocolController.accountant.selector, protocolId),
-            abi.encode(accountantMocked)
-        );
-
-        vm.mockCall(
             accountantMocked, abi.encodeWithSelector(IAccountant.REWARD_TOKEN.selector), abi.encode(makeAddr("token"))
         );
 
         ProtocolContextHarness protocolContextHarness =
-            new ProtocolContextHarness(protocolId, protocolController, address(0), gateway);
+            new ProtocolContextHarness(protocolId, protocolController, accountantMocked, address(0), gateway);
 
         vm.mockCallRevert(
             gateway,
@@ -118,17 +100,11 @@ contract ProtocolContext__constructor is ProtocolContextBaseTest {
         vm.label({account: address(locker), newLabel: "Locker"});
 
         vm.mockCall(
-            protocolController,
-            abi.encodeWithSelector(IProtocolController.accountant.selector, protocolId),
-            abi.encode(accountantMocked)
-        );
-
-        vm.mockCall(
             accountantMocked, abi.encodeWithSelector(IAccountant.REWARD_TOKEN.selector), abi.encode(makeAddr("token"))
         );
 
         ProtocolContextHarness protocolContextHarness =
-            new ProtocolContextHarness(protocolId, protocolController, address(locker), gateway);
+            new ProtocolContextHarness(protocolId, protocolController, accountantMocked, address(locker), gateway);
 
         vm.expectCall(
             gateway,
@@ -161,17 +137,11 @@ contract ProtocolContext__constructor is ProtocolContextBaseTest {
         vm.label({account: address(locker), newLabel: "Locker"});
 
         vm.mockCall(
-            protocolController,
-            abi.encodeWithSelector(IProtocolController.accountant.selector, protocolId),
-            abi.encode(accountantMocked)
-        );
-
-        vm.mockCall(
             accountantMocked, abi.encodeWithSelector(IAccountant.REWARD_TOKEN.selector), abi.encode(makeAddr("token"))
         );
 
         ProtocolContextHarness protocolContextHarness =
-            new ProtocolContextHarness(protocolId, protocolController, address(locker), gateway);
+            new ProtocolContextHarness(protocolId, protocolController, accountantMocked, address(locker), gateway);
 
         vm.mockCall(
             gateway,
@@ -201,17 +171,11 @@ contract ProtocolContext__constructor is ProtocolContextBaseTest {
         vm.label({account: address(locker), newLabel: "Locker"});
 
         vm.mockCall(
-            protocolController,
-            abi.encodeWithSelector(IProtocolController.accountant.selector, protocolId),
-            abi.encode(accountantMocked)
-        );
-
-        vm.mockCall(
             accountantMocked, abi.encodeWithSelector(IAccountant.REWARD_TOKEN.selector), abi.encode(makeAddr("token"))
         );
 
         ProtocolContextHarness protocolContextHarness =
-            new ProtocolContextHarness(protocolId, protocolController, address(locker), gateway);
+            new ProtocolContextHarness(protocolId, protocolController, accountantMocked, address(locker), gateway);
 
         vm.mockCallRevert(
             gateway,

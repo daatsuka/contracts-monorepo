@@ -4,8 +4,8 @@ pragma solidity 0.8.28;
 import {ProtocolContext} from "src/ProtocolContext.sol";
 
 contract ProtocolContextHarness is ProtocolContext {
-    constructor(bytes4 protocolId, address protocolController, address locker, address gateway)
-        ProtocolContext(protocolId, protocolController, locker, gateway)
+    constructor(bytes4 protocolId, address protocolController, address accountant, address locker, address gateway)
+        ProtocolContext(protocolId, protocolController, accountant, locker, gateway)
     {}
 
     function _expose_executeTransaction(address target, bytes memory data) external returns (bool success) {
