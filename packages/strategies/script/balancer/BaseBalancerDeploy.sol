@@ -2,7 +2,6 @@
 pragma solidity 0.8.28;
 
 import "script/BaseDeploy.sol";
-import {IStrategy} from "src/interfaces/IStrategy.sol";
 import {RewardReceiver} from "src/RewardReceiver.sol";
 import {BalancerFactory} from "src/integrations/balancer/BalancerFactory.sol";
 import {BalancerStrategy} from "src/integrations/balancer/BalancerStrategy.sol";
