@@ -70,6 +70,7 @@ abstract contract BalancerIntegration is BaseIntegrationTest {
         strategy = address(
             new BalancerStrategy({
                 _registry: address(protocolController),
+                _accountant: address(accountant),
                 _locker: config.base.locker,
                 _gateway: address(gateway),
                 _minter: config.base.minter
@@ -115,6 +116,7 @@ abstract contract BalancerIntegration is BaseIntegrationTest {
             oldStrategy: config.base.oldStrategy,
             auraBooster: config.aura.booster,
             protocolController: address(protocolController),
+            accountant: address(accountant),
             vaultImplementation: address(rewardVaultImplementation),
             rewardReceiverImplementation: address(rewardReceiverImplementation),
             rewardReceiverMigrationModule: address(0),

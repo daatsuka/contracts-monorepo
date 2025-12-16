@@ -75,6 +75,7 @@ abstract contract CurveIntegration is BaseIntegrationTest {
         strategy = address(
             new CurveStrategy({
                 _registry: address(protocolController),
+                _accountant: address(accountant),
                 _locker: config.base.locker,
                 _gateway: address(gateway),
                 _minter: config.base.minter
@@ -119,6 +120,7 @@ abstract contract CurveIntegration is BaseIntegrationTest {
             oldStrategy: config.base.oldStrategy,
             booster: config.convex.booster,
             protocolController: address(protocolController),
+            accountant: address(accountant),
             vaultImplementation: address(rewardVaultImplementation),
             rewardReceiverImplementation: address(rewardReceiverImplementation),
             rewardReceiverMigrationModule: address(0),

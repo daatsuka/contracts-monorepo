@@ -26,7 +26,7 @@ abstract contract ProtocolContextBaseTest is BaseTest {
     function _replaceProtocolContextWithProtocolContextHarness(address customProtocolContext) internal {
         _deployHarnessCode(
             "out/ProtocolContextHarness.t.sol/ProtocolContextHarness.json",
-            abi.encode(protocolId, protocolController, locker, gateway),
+            abi.encode(protocolId, protocolController, accountant, locker, gateway),
             customProtocolContext
         );
         protocolContextHarness = address(ProtocolContextHarness(customProtocolContext));
@@ -44,16 +44,10 @@ abstract contract ProtocolContextBaseTest is BaseTest {
         address gatewayMocked = address(new MockModuleManager());
 
         vm.mockCall(
-            protocolController,
-            abi.encodeWithSelector(IProtocolController.accountant.selector, protocolId),
-            abi.encode(accountantMocked)
-        );
-
-        vm.mockCall(
             accountantMocked, abi.encodeWithSelector(IAccountant.REWARD_TOKEN.selector), abi.encode(makeAddr("token"))
         );
 
-        return new ProtocolContext(protocolId, protocolController, makeAddr("locker"), gatewayMocked);
+        return new ProtocolContext(protocolId, protocolController, accountantMocked, makeAddr("locker"), gatewayMocked);
     }
 }
 

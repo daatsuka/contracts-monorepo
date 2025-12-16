@@ -63,7 +63,10 @@ abstract contract PendleIntegration is BaseIntegrationTest {
         /// 2. Deploy the Pendle Strategy contract.
         strategy = address(
             new PendleStrategy({
-                _registry: address(protocolController), _locker: config.base.locker, _gateway: address(gateway)
+                _registry: address(protocolController),
+                _accountant: address(accountant),
+                _locker: config.base.locker,
+                _gateway: address(gateway)
             })
         );
 
@@ -79,6 +82,7 @@ abstract contract PendleIntegration is BaseIntegrationTest {
                 config.base.gaugeController,
                 config.base.oldStrategy,
                 address(protocolController),
+                address(accountant),
                 address(rewardVaultImplementation),
                 block.chainid != 1 ? address(rewardReceiverL2Implementation) : address(rewardReceiverImplementation),
                 address(0),

@@ -116,7 +116,7 @@ abstract contract BaseCurveTest is BaseSetup {
         _beforeSetup(CRV, LOCKER, PROTOCOL_ID, IStrategy.HarvestPolicy.CHECKPOINT);
 
         /// 1. Deploy the Curve Strategy contract.
-        curveStrategy = new CurveStrategy(address(protocolController), LOCKER, address(gateway), MINTER);
+        curveStrategy = new CurveStrategy(address(protocolController), address(accountant), LOCKER, address(gateway), MINTER);
 
         /// 2. Deploy the Convex Sidecar contract.
         convexSidecarImplementation = new ConvexSidecar(
@@ -134,6 +134,7 @@ abstract contract BaseCurveTest is BaseSetup {
             oldStrategy: CurveLocker.STRATEGY,
             booster: CurveProtocol.CONVEX_BOOSTER,
             protocolController: address(protocolController),
+            accountant: address(accountant),
             vaultImplementation: address(rewardVaultImplementation),
             rewardReceiverImplementation: address(rewardReceiverImplementation),
             rewardReceiverMigrationModule: address(0),

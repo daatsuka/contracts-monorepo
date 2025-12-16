@@ -15,8 +15,8 @@ contract StrategyHarness is Strategy, Test {
 
     IStrategy.PendingRewards private _mockSyncRewards;
 
-    constructor(address _registry, bytes4 _protocolId, address _locker, address _gateway)
-        Strategy(_registry, _protocolId, _locker, _gateway)
+    constructor(address _registry, bytes4 _protocolId, address _accountant, address _locker, address _gateway)
+        Strategy(_registry, _protocolId, _accountant, _locker, _gateway)
     {}
 
     function _getFlushAmount() internal view override returns (uint256) {

@@ -54,13 +54,6 @@ abstract contract StrategyBaseTest is BaseTest {
             abi.encode(address(vault))
         );
 
-        /// Mock the `accountant` function of the `IProtocolController` interface
-        vm.mockCall(
-            address(registry),
-            abi.encodeWithSelector(IProtocolController.accountant.selector, protocolId),
-            abi.encode(accountant)
-        );
-
         /// Mock the `allocator` function of the `IProtocolController` interface
         vm.mockCall(
             address(registry),
@@ -75,8 +68,8 @@ abstract contract StrategyBaseTest is BaseTest {
             abi.encode(address(rewardToken))
         );
 
-        // Deploy the strategy
-        strategy = new StrategyHarness(address(registry), protocolId, address(locker), address(gateway));
+        // Deploy the strategy - accountant is passed directly to constructor
+        strategy = new StrategyHarness(address(registry), protocolId, accountant, address(locker), address(gateway));
 
         /// Cheat Allocation Targets.
         strategy._cheat_setAllocationTargets(gauge, address(allocator), allocation.targets);
@@ -89,7 +82,7 @@ abstract contract StrategyBaseTest is BaseTest {
     modifier _cheat_replaceStrategyWithStrategyHarness() {
         _deployHarnessCode(
             "out/StrategyHarness.t.sol/StrategyHarness.json",
-            abi.encode(address(registry), protocolId, address(locker), address(gateway)),
+            abi.encode(address(registry), protocolId, accountant, address(locker), address(gateway)),
             address(strategy)
         );
         _;
