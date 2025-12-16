@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import "forge-std/src/Script.sol";
 
 import {DAO} from "@address-book/src/DaoEthereum.sol";
-import {BalancerLocker} from "@address-book/src/BalancerEthereum.sol";
+import {BalancerLocker, BalancerStrategy} from "@address-book/src/BalancerEthereum.sol";
 import {CurveStrategy} from "@address-book/src/CurveEthereum.sol";
 
 import {ProtocolController} from "src/ProtocolController.sol";
@@ -17,13 +17,13 @@ import {TimelockController} from "@openzeppelin/contracts/governance/TimelockCon
 contract GenerateTimelockData is Script {
     bytes4 internal constant PROTOCOL_ID = bytes4(keccak256("BALANCER"));
 
-    // Deployed contract addresses - UPDATE THESE AFTER DEPLOYMENT
-    address public constant STRATEGY = address(0); // TODO: Set after deployment
-    address public constant FACTORY = address(0); // TODO: Set after deployment
-    address public constant ALLOCATOR = address(0); // TODO: Set after deployment
-    address public constant ACCOUNTANT = address(0); // TODO: Set after deployment
-    address public constant GATEWAY = address(0); // TODO: Set after deployment
-    address public constant SIDECAR_FACTORY = address(0); // TODO: Set after deployment
+    // Deployed contract addresses from address-book
+    address public constant STRATEGY = BalancerStrategy.STRATEGY;
+    address public constant FACTORY = BalancerStrategy.FACTORY;
+    address public constant ALLOCATOR = BalancerStrategy.ALLOCATOR;
+    address public constant ACCOUNTANT = BalancerStrategy.ACCOUNTANT;
+    address public constant GATEWAY = BalancerStrategy.GATEWAY;
+    address public constant SIDECAR_FACTORY = BalancerStrategy.AURA_SIDECAR_FACTORY;
 
     // Existing infrastructure
     address public constant PROTOCOL_CONTROLLER = CurveStrategy.PROTOCOL_CONTROLLER;
@@ -32,14 +32,6 @@ contract GenerateTimelockData is Script {
     address public constant FEE_RECEIVER = DAO.TREASURY;
 
     function run() public view {
-        // Validate addresses are set
-        require(STRATEGY != address(0), "STRATEGY not set");
-        require(FACTORY != address(0), "FACTORY not set");
-        require(ALLOCATOR != address(0), "ALLOCATOR not set");
-        require(ACCOUNTANT != address(0), "ACCOUNTANT not set");
-        require(GATEWAY != address(0), "GATEWAY not set");
-        require(SIDECAR_FACTORY != address(0), "SIDECAR_FACTORY not set");
-
         // Build batch arrays
         uint256 numCalls = 9;
         address[] memory targets = new address[](numCalls);
