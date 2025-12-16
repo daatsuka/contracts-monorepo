@@ -72,13 +72,18 @@ abstract contract Factory is ProtocolContext {
 
     /// @notice Initializes the factory with protocol controller, reward token, and vault implementation
     /// @param _protocolController Address of the protocol controller
+    /// @param _accountant Address of the accountant contract
     /// @param _vaultImplementation Address of the reward vault implementation
     /// @param _rewardReceiverImplementation Address of the reward receiver implementation
+    /// @param _rewardReceiverMigrationModule Address of the reward receiver migration module
+    /// @param _rewardRouter Address of the reward router
     /// @param _protocolId Protocol identifier
     /// @param _locker Address of the locker
     /// @param _gateway Address of the gateway
+    /// @param _registrar Address of the registrar
     constructor(
         address _protocolController,
+        address _accountant,
         address _vaultImplementation,
         address _rewardReceiverImplementation,
         address _rewardReceiverMigrationModule,
@@ -87,7 +92,7 @@ abstract contract Factory is ProtocolContext {
         address _locker,
         address _gateway,
         address _registrar
-    ) ProtocolContext(_protocolId, _protocolController, _locker, _gateway) {
+    ) ProtocolContext(_protocolId, _protocolController, _accountant, _locker, _gateway) {
         require(
             _protocolController != address(0) && _vaultImplementation != address(0)
                 && _rewardReceiverImplementation != address(0),

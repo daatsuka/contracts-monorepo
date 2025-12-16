@@ -55,21 +55,22 @@ contract ProtocolContext {
     //////////////////////////////////////////////////////
 
     /// @notice Initializes protocol configuration that all inheriting contracts will use
-    /// @dev Retrieves accountant and reward token from ProtocolController for consistency
+    /// @dev Accountant is passed directly to avoid chicken-and-egg deployment issues with ProtocolController timelock
     /// @param _protocolId The protocol identifier (must match registered protocol in controller)
     /// @param _protocolController The protocol controller contract address
+    /// @param _accountant The accountant contract address for this protocol
     /// @param _locker The locker contract address (pass address(0) for L2s where gateway acts as locker)
     /// @param _gateway The gateway contract address (Safe multisig)
-    /// @custom:throws ZeroAddress If protocol controller or gateway is zero
+    /// @custom:throws ZeroAddress If protocol controller, gateway, or accountant is zero
     /// @custom:throws InvalidProtocolId If protocol ID is empty
-    constructor(bytes4 _protocolId, address _protocolController, address _locker, address _gateway) {
-        require(_protocolController != address(0) && _gateway != address(0), ZeroAddress());
+    constructor(bytes4 _protocolId, address _protocolController, address _accountant, address _locker, address _gateway) {
+        require(_protocolController != address(0) && _gateway != address(0) && _accountant != address(0), ZeroAddress());
         require(_protocolId != bytes4(0), InvalidProtocolId());
 
         GATEWAY = _gateway;
         PROTOCOL_ID = _protocolId;
-        ACCOUNTANT = IProtocolController(_protocolController).accountant(_protocolId);
-        REWARD_TOKEN = IAccountant(ACCOUNTANT).REWARD_TOKEN();
+        ACCOUNTANT = _accountant;
+        REWARD_TOKEN = IAccountant(_accountant).REWARD_TOKEN();
         PROTOCOL_CONTROLLER = IProtocolController(_protocolController);
 
         // L2 optimization: Gateway can act as both transaction executor and token holder
