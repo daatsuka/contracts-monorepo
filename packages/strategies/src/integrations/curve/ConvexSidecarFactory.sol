@@ -98,7 +98,7 @@ contract ConvexSidecarFactory is SidecarFactory {
         return sidecarAddress;
     }
 
-    function getSidecar(address gauge) public view returns (address _sidecar) {
+    function getSidecar(address gauge) external view override returns (address _sidecar) {
         _sidecar = sidecar[gauge];
 
         if (_sidecar == address(0)) {

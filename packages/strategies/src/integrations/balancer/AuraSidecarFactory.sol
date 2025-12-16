@@ -81,9 +81,4 @@ contract AuraSidecarFactory is SidecarFactory {
 
         return sidecarAddress;
     }
-
-    /// @notice Get sidecar for a gauge
-    function getSidecar(address gauge) public view returns (address) {
-        return sidecar[gauge];
-    }
 }

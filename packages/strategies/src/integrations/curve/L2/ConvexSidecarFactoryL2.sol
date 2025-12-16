@@ -43,13 +43,6 @@ contract ConvexSidecarFactoryL2 is SidecarFactory {
         BOOSTER = _booster;
     }
 
-    /// @notice Get the sidecar address for a gauge
-    /// @param gauge The gauge address
-    /// @return The sidecar address, or address(0) if not deployed
-    function getSidecar(address gauge) external view returns (address) {
-        return sidecar[gauge];
-    }
-
     /// @notice Convenience function to create a sidecar with a uint256 pid parameter
     /// @param pid Pool ID in Convex
     /// @return sidecar Address of the created sidecar

@@ -78,6 +78,13 @@ abstract contract SidecarFactory is ISidecarFactory {
         emit SidecarCreated(gauge, sidecarAddress, args);
     }
 
+    /// @notice Get sidecar for a gauge
+    /// @param gauge The gauge address
+    /// @return The sidecar address
+    function getSidecar(address gauge) external view virtual returns (address) {
+        return sidecar[gauge];
+    }
+
     /// @notice Validates the gauge and arguments
     /// @dev Must be implemented by derived factories to handle protocol-specific validation
     /// @param gauge The gauge to validate
