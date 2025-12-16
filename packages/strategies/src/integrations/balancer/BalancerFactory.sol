@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {IStrategy} from "@interfaces/stake-dao/IStrategy.sol";
+import {IStrategy as IStrategyV1} from "@interfaces/stake-dao/IStrategy.sol";
 import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
 import {IGaugeController} from "@interfaces/curve/IGaugeController.sol";
 import {IAuraBooster} from "@interfaces/aura/IAuraBooster.sol";
@@ -157,8 +157,8 @@ contract BalancerFactory is Factory {
         /// We check if the gauge is deployed in the old strategy by checking if the reward distributor is not 0.
         /// We also check if the gauge is shutdown.
         return
-            IStrategy(OLD_STRATEGY).rewardDistributors(_gauge) == address(0)
-                || IStrategy(OLD_STRATEGY).isShutdown(_gauge);
+            IStrategyV1(OLD_STRATEGY).rewardDistributors(_gauge) == address(0)
+                || IStrategyV1(OLD_STRATEGY).isShutdown(_gauge);
     }
 
     function _getAsset(address _gauge) internal view virtual override returns (address) {

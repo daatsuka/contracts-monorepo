@@ -7,7 +7,7 @@ import {AuraProtocol} from "@address-book/src/AuraEthereum.sol";
 import {CurveStrategy} from "@address-book/src/CurveEthereum.sol";
 import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
 import {BaseBalancerDeploy} from "script/balancer/BaseBalancerDeploy.sol";
-import {IStrategy} from "src/interfaces/IStrategy.sol";
+import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 
 /// @title DeployEthereum - Balancer staking-v2 deployment for Ethereum mainnet.
 contract DeployEthereum is BaseBalancerDeploy {
