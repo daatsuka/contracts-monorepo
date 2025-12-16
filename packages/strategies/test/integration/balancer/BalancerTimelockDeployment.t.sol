@@ -94,7 +94,8 @@ contract BalancerTimelockDeploymentTest is Test {
         // Step 4: Wait for delay
         vm.warp(block.timestamp + minDelay);
 
-        // Step 5: Execute batch (anyone can execute - EXECUTOR_ROLE is open)
+        // Step 5: Execute batch (GOVERNANCE has EXECUTOR_ROLE)
+        vm.prank(proposer);
         protocolTimelock.executeBatch(targets, values, payloads, predecessor, salt);
 
         // Step 6: Verify registration
