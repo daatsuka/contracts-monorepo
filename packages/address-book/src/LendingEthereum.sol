@@ -4,7 +4,7 @@ pragma solidity >=0.8.0;
 library Morpho {
     address internal constant STAKEDAO_VAULT = 0x8EDCC305E633d29BFB383872e79401c506cE9E6f;
     address internal constant PUBLIC_FACTORY_MONOLITHIC = 0xf863337EE1a65Ec8c95392c8Aaa8eDEd86b7B80f;
-    address internal constant LIQUIDATION_MODULE = 0x64957638203b44C13aabb0e29CfE5a8588bce59B;
+    address internal constant LIQUIDATION_MODULE = 0x2e8328b978558FA01715F2220D07801DD0882621;
 
     // Llamaland sREUSD/USDC market https://app.morpho.org/ethereum/market/0x9c1f0e3cb1c0b7ecbecf983e8ebe7c81599b3fb4c3a60b6a39fa03fc1ba5dc8e
     address internal constant LLSREUSD_USDC_ORACLE = 0xCc00d98162fEf57d6A1057a36C25D5326e3805c8;
