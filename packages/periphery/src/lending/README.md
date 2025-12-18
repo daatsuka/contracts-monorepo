@@ -14,7 +14,7 @@ Stake DAO Lending lets integrators originate borrowing markets that accept Stak
 - **Non-transferable wrappers:** `StrategyWrapper` tokens only move between the wrapper and the lending protocol, eliminating approval phishing vectors and making state tracking deterministic.
 - **Composable factories:** Market deployment is split between an underlying-protocol factory (`CurveLendingMarketFactory.sol`) and a lending-protocol factory (`MorphoMarketFactory.sol`) so new combinations can be added independently.
 - **Battle-tested pricing:** Curve LPs are priced through purpose-built oracles (`CurveStableswapOracle.sol`, `CurveCryptoswapOracle.sol`) that compose Chainlink/Pyth feeds, conservative EMA data, and configurable scaling exponents.
-- **Liquidation helpers:** `MorphoLiquidationModule.sol` measures seized collateral precisely, unwraps it, and hands control to custom repay logic so professional liquidators can focus on swaps.
+- **Liquidation helpers:** `MorphoLiquidationModule.sol` measures seized collateral precisely, unwraps it, and drives both direct Morpho and pre-liquidation flows while letting liquidators plug in custom swap logic.
 - **Adapter layer:** Chainlink-style adapters expose Stake DAO oracles, Curve’s native feeds, and Pyth quotes through a common interface for third-party consumption.
 
 ## Collateral Lifecycle
@@ -77,10 +77,10 @@ Splitting responsibilities this way makes it easy to plug a new lending protocol
 
 ### Liquidation Module (`MorphoLiquidationModule.sol`)
 
-- Provides an abstract helper for trusted liquidators operating Stake DAO wrappers on Morpho Blue.
-- Initiates liquidations, captures the exact wrapper amount seized using balance deltas, unwraps via `claimLiquidation`, and hands control to `_postLiquidation` for swaps/repay logic.
-- Restricts entry to `LIQUIDATOR_ROLE`, secures callbacks with `onlyMorphoBlue`, and supports both `seizedAssets` and `repaidShares` liquidation styles.
-- Override `_postLiquidation` to perform custom swaps or external settlement before approving the loan asset for Morpho to pull.
+- Provides an abstract helper for trusted liquidators operating Stake DAO wrappers on Morpho Blue, covering both direct liquidations and Morpho’s pre-liquidation flow.
+- Encodes pre-callback balances, unwraps seized wrapper tokens via `claimLiquidation`, and runs swap logic to turn collateral into the loan asset before approving repayments.
+- `liquidate`/`onMorphoLiquidate` target Morpho Blue directly; `preLiquidate`/`onPreLiquidate` lock callbacks to a chosen `IPreLiquidation` contract via transient storage and approve it to pull `repaidAssets`.
+- Restricts entry to `LIQUIDATOR_ROLE`, guards callbacks with `onlyMorpho`/`onlyPreLiquidator`, accepts either `seizedAssets` or `repaidShares`, and exposes `_swapToLoanToken` for integrators to override with aggregator-specific logic.
 
 ## Launching a Market
 
@@ -95,9 +95,10 @@ Splitting responsibilities this way makes it easy to plug a new lending protocol
 
 ## Working With Liquidations
 
-- Grant `LIQUIDATOR_ROLE` on your liquidation module to approved executors.
-- Liquidators call `MorphoLiquidationModule.liquidate`, receive unwrapped Stake DAO vault tokens in the callback, and execute custom unwind logic inside `_postLiquidation`.
-- Always finish by approving the debt asset for Morpho Blue so it can finalize the liquidation pull.
+- Grant `LIQUIDATOR_ROLE` on the module to approved executors; keep `DEFAULT_ADMIN_ROLE` for treasury/sweep controls.
+- Standard flow: call `MorphoLiquidationModule.liquidate(...)`, receive unwrapped Stake DAO vault tokens in `onMorphoLiquidate`, swap via `_swapToLoanToken`, and approve Morpho Blue for the debt amount.
+- Pre-liquidations: call `preLiquidate(preLiquidator, ...)` against the Morpho pre-liq contract you want to use; the module pins the callback to that address and approves `repaidAssets` to it after swaps.
+- `swapData` decodes to a `bytes[]` of `(target, data)` calls; override `_swapToLoanToken` if you need aggregator-specific settlement or off-chain orchestration.
 - External bots should monitor for wrapper balances greater than the recorded checkpoint balance; this indicates a pending `claimLiquidation` step.
 
 ## Extending the System
