@@ -20,16 +20,22 @@ contract RouterModuleWBTC18 is RouterModuleBase {
 
     /// @notice Wrap WBTC to WBTC18 and send to specified account
     /// @param account Address to send wrapped WBTC18 to
-    /// @param amount Amount of WBTC to wrap (8 decimals)
+    /// @param amount Amount of WBTC to wrap (8 decimals). Use type(uint256).max to wrap entire balance.
     function wrap(address account, uint256 amount) external onlyDelegateCall {
+        if (amount == type(uint256).max) {
+            amount = IERC20(WBTC).balanceOf(address(this));
+        }
         IERC20(WBTC).forceApprove(WBTC18, amount);
         IWBTC18(WBTC18).depositFor(account, amount);
     }
 
     /// @notice Unwrap WBTC18 to WBTC and send to specified account
     /// @param account Address to send unwrapped WBTC to
-    /// @param amount Amount of WBTC18 to unwrap (18 decimals)
+    /// @param amount Amount of WBTC18 to unwrap (18 decimals). Use type(uint256).max to unwrap entire balance.
     function unwrap(address account, uint256 amount) external onlyDelegateCall {
+        if (amount == type(uint256).max) {
+            amount = IERC20(WBTC18).balanceOf(address(this));
+        }
         IWBTC18(WBTC18).withdrawTo(account, amount);
     }
 }

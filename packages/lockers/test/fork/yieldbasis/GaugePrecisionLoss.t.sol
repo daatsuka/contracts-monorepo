@@ -245,4 +245,77 @@ contract GaugePrecisionLossTest is Test {
         assertEq(wbtcDirect, 0, "WBTC = 0");
         assertGt(wbtcFromWrapped, 0, "WBTC18 > 0");
     }
+
+    /// @notice Test unwrap all balance pattern
+    /// @dev WBTC18 (ERC20Wrapper) doesn't support type(uint256).max natively
+    ///      Users should query balance and pass it, or use a helper that does:
+    ///      if (amount == type(uint256).max) amount = balanceOf(msg.sender);
+    function test_wbtc18_unwrapAll_pattern() public {
+        // Wrap WBTC to WBTC18
+        deal(WBTC, distributor, REWARD_AMOUNT);
+        vm.startPrank(distributor);
+        IERC20(WBTC).approve(WBTC18, REWARD_AMOUNT);
+        IWBTC18(WBTC18).depositFor(distributor, REWARD_AMOUNT);
+        vm.stopPrank();
+
+        uint256 wbtc18Amount = IERC20(WBTC18).balanceOf(distributor);
+
+        // Setup WBTC18 as reward token
+        vm.prank(gaugeAdmin);
+        gauge.add_reward(WBTC18, distributor);
+
+        vm.startPrank(distributor);
+        IERC20(WBTC18).approve(GAUGE, wbtc18Amount);
+        gauge.deposit_reward_token(WBTC18, wbtc18Amount);
+        vm.stopPrank();
+
+        uint256 wbtcBefore = IERC20(WBTC).balanceOf(USER);
+
+        // Claim every hour for 1 week
+        for (uint256 hour = 1; hour <= 168; hour++) {
+            skip(1 hours);
+            vm.prank(USER);
+            gauge.claim_rewards();
+        }
+
+        // Get WBTC18 balance before unwrap
+        uint256 wbtc18Claimed = IERC20(WBTC18).balanceOf(USER);
+        assertGt(wbtc18Claimed, 0, "Should have claimed WBTC18");
+
+        // Pattern for "unwrap all": query balance first, then unwrap
+        // This is what a helper/router would do internally:
+        // if (amount == type(uint256).max) { amount = IERC20(WBTC18).balanceOf(msg.sender); }
+        uint256 amountToUnwrap = IERC20(WBTC18).balanceOf(USER);
+        vm.prank(USER);
+        IWBTC18(WBTC18).withdrawTo(USER, amountToUnwrap);
+
+        uint256 wbtcReceived = IERC20(WBTC).balanceOf(USER) - wbtcBefore;
+        uint256 wbtc18Remaining = IERC20(WBTC18).balanceOf(USER);
+        uint256 usdValue = (wbtcReceived * BTC_PRICE_USD) / 1e8;
+
+        console2.log("WBTC18 unwrap all (query balance pattern):");
+        console2.log("  WBTC18 claimed:", wbtc18Claimed);
+        console2.log("  WBTC received:", wbtcReceived, "satoshis");
+        console2.log("  WBTC18 remaining:", wbtc18Remaining);
+        console2.log("  USD: $", usdValue);
+
+        assertGt(wbtcReceived, 0, "Should receive WBTC");
+        assertEq(wbtc18Remaining, 0, "Should have no WBTC18 remaining");
+    }
+
+    /// @notice Demonstrates that type(uint256).max doesn't work with vanilla WBTC18
+    /// @dev This test shows the revert - proving why a helper pattern is needed
+    function test_RevertWhen_wbtc18_unwrapMax() public {
+        // Give user some WBTC18 directly
+        deal(WBTC, USER, 1e8);
+        vm.startPrank(USER);
+        IERC20(WBTC).approve(WBTC18, 1e8);
+        IWBTC18(WBTC18).depositFor(USER, 1e8);
+
+        // This will revert: "ERC20: burn amount exceeds balance"
+        // because type(uint256).max is passed directly without conversion
+        vm.expectRevert("ERC20: burn amount exceeds balance");
+        IWBTC18(WBTC18).withdrawTo(USER, type(uint256).max);
+        vm.stopPrank();
+    }
 }

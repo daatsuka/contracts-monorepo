@@ -2,29 +2,55 @@
 pragma solidity 0.8.28;
 
 import {Script} from "forge-std/src/Script.sol";
-import {Router} from "src/router/Router.sol";
 import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";
 import {RouterModuleWBTC18} from "src/router/modules/RouterModuleWBTC18.sol";
+import {IRouter} from "src/router/interfaces/IRouter.sol";
+import {CurveStrategy} from "@address-book/src/CurveEthereum.sol";
 
+/// @title DeployAndSetWBTC18Module
+/// @notice Deployment script for RouterModuleWBTC18
+/// @dev Enables users to wrap WBTC → WBTC18 and unwrap WBTC18 → WBTC via the Router
 contract DeployAndSetWBTC18Module is Script {
-    function _run(Router router) internal {
+    address internal constant ROUTER = CurveStrategy.ROUTER;
+
+    function _run(IRouter router) internal {
         router.setModule(RouterIdentifierMapping.WBTC18, address(new RouterModuleWBTC18()), true);
     }
 
     /// @notice Deploy the RouterModuleWBTC18 contract and set it in the Router
-    /// @dev The `ROUTER` (address) environment variable must be set
     function run() external {
         vm.startBroadcast();
 
-        Router router = Router(vm.envAddress("ROUTER"));
+        IRouter router = IRouter(ROUTER);
         _run(router);
 
         require(
-            keccak256(bytes(router.getModule(RouterIdentifierMapping.WBTC18).name()))
-                == keccak256(bytes(type(RouterModuleWBTC18).name)),
-            "Module incorrectly deployed"
+            address(router.getModule(RouterIdentifierMapping.WBTC18)) != address(0),
+            "Module not set"
         );
 
         vm.stopBroadcast();
+
+        // ================================================================
+        // POST-DEPLOYMENT NOTES
+        // ================================================================
+        //
+        // The RouterModuleWBTC18 allows users to:
+        // - wrap(account, amount): Wrap WBTC (8 decimals) → WBTC18 (18 decimals)
+        // - unwrap(account, amount): Unwrap WBTC18 → WBTC
+        //   - If amount == type(uint256).max, unwraps entire balance
+        //
+        // Use case: Users claiming WBTC18 rewards from YieldBasis gauge can
+        // unwrap to WBTC in a single Router.execute() call.
+        //
+        // Example unwrap call via Router:
+        //   bytes[] memory calls = new bytes[](1);
+        //   calls[0] = bytes.concat(
+        //       bytes1(RouterIdentifierMapping.WBTC18),
+        //       abi.encodeWithSelector(RouterModuleWBTC18.unwrap.selector, recipient, type(uint256).max)
+        //   );
+        //   router.execute(calls);
+        //
+        // ================================================================
     }
 }

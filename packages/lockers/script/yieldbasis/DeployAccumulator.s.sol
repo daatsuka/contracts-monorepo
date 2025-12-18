@@ -22,6 +22,11 @@ contract DeployYieldBasisAccumulator is Script {
     address internal constant YB_CBBTC = YieldBasisProtocol.YB_CBBTC;
     address internal constant YB_TBTC = YieldBasisProtocol.YB_TBTC;
 
+    // Additional reward tokens (native BTC tokens)
+    address internal constant CBBTC = Common.CBBTC;
+    address internal constant TBTC = Common.TBTC;
+    address internal constant WBTC = Common.WBTC;
+
     // WBTC18 = 18-decimal wrapper for gauge rewards (avoids precision loss)
     address internal constant WBTC18 = Common.WBTC18;
 
@@ -32,10 +37,13 @@ contract DeployYieldBasisAccumulator is Script {
         vm.createSelectFork("mainnet");
         vm.startBroadcast();
 
-        // Extra reward tokens (yb-cbBTC, yb-tBTC) - yb-WBTC is primary
-        address[] memory extraRewardTokens = new address[](2);
+        // Extra reward tokens (yb-cbBTC, yb-tBTC, cbBTC, tBTC, WBTC) - yb-WBTC is primary
+        address[] memory extraRewardTokens = new address[](5);
         extraRewardTokens[0] = YB_CBBTC;
         extraRewardTokens[1] = YB_TBTC;
+        extraRewardTokens[2] = CBBTC;
+        extraRewardTokens[3] = TBTC;
+        extraRewardTokens[4] = WBTC;
 
         new YieldBasisAccumulator(GAUGE, LOCKER, GOVERNANCE, YB_WBTC, extraRewardTokens);
 
