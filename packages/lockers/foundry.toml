@@ -4,6 +4,13 @@ allow_paths = [
     "node_modules/@openzeppelin/contracts-v4",
     "node_modules/@openzeppelin/contracts-upgradeable-v4",
 ]
+# Skip incompatible Vyper 0.3.10 files (GaugeLiquidity contracts)
+skip = ["**/GaugeLiquidityV4*.vy"]
+
+# Vyper 0.2.16 configuration - requires wrapper to force istanbul EVM target
+# Note: Run forge commands from packages/lockers directory
+[vyper]
+path = "./vyper-wrapper.sh"
 
 [vyper]
 version = "0.4.1"
