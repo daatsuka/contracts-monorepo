@@ -7,7 +7,7 @@ import {StrategyWrapperLeverageRouter} from "src/lending/StrategyWrapperLeverage
 
 contract DeployLeverageRouter is Script {
     address constant MORPHO = 0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb;
-    address constant ENSO = 0x80EbA3855878739F4710233A8a19d89Bdd2ffB8E;
+    address constant ENSO = 0xF75584eF6673aD213a685a1B58Cc0330B8eA22Cf;
 
     function run() external {
         vm.startBroadcast();
