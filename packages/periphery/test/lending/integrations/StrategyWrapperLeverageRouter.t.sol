@@ -126,7 +126,7 @@ contract StrategyWrapperLeverageRouterIntegrationTest is Test {
 
         bytes memory swapData = abi.encodeWithSelector(MockEnsoRouter.swapLoanToCollateral.selector, 5000e6);
 
-        router.leverage(wrapper, marketParams, initialShares, 5000e6, 4900e18, 5000e6, swapData, authOn, sigOn, authOff, sigOff);
+        router.leverageWithSig(wrapper, marketParams, initialShares, 5000e6, 4900e18, 5000e6, swapData, authOn, sigOn, authOff, sigOff);
         vm.stopPrank();
 
         Position memory position = MORPHO.position(Id.wrap(MARKET_ID), user);
@@ -157,7 +157,7 @@ contract StrategyWrapperLeverageRouterIntegrationTest is Test {
 
         bytes memory swapData = abi.encodeWithSelector(MockEnsoRouter.swapLoanToCollateral.selector, flashLoanAmount);
 
-        router.leverage(wrapper, marketParams, 0, flashLoanAmount, 9800e18, borrowAmount, swapData, authOn, sigOn, authOff, sigOff);
+        router.leverageWithSig(wrapper, marketParams, 0, flashLoanAmount, 9800e18, borrowAmount, swapData, authOn, sigOn, authOff, sigOff);
         vm.stopPrank();
 
         Position memory position = MORPHO.position(Id.wrap(MARKET_ID), user);
@@ -175,7 +175,7 @@ contract StrategyWrapperLeverageRouterIntegrationTest is Test {
         bytes memory swapData = abi.encodeWithSelector(MockEnsoRouter.swapLoanToCollateral.selector, 5000e6);
 
         vm.expectRevert(StrategyWrapperLeverageRouter.SlippageExceeded.selector);
-        router.leverage(wrapper, marketParams, 0, 5000e6, 10_000e18, 5000e6, swapData, authOn, sigOn, authOff, sigOff);
+        router.leverageWithSig(wrapper, marketParams, 0, 5000e6, 10_000e18, 5000e6, swapData, authOn, sigOn, authOff, sigOff);
         vm.stopPrank();
     }
 
@@ -196,7 +196,7 @@ contract StrategyWrapperLeverageRouterIntegrationTest is Test {
 
         bytes memory swapData = abi.encodeWithSelector(MockEnsoRouter.swapCollateralToLoan.selector, collToWithdraw);
 
-        router.deleverage(wrapper, marketParams, 2500e6, 2500e6, collToWithdraw, 2400e6, swapData, authOn, sigOn, authOff, sigOff);
+        router.deleverageWithSig(wrapper, marketParams, 2500e6, 2500e6, collToWithdraw, 2400e6, swapData, authOn, sigOn, authOff, sigOff);
         vm.stopPrank();
 
         Position memory posAfter = MORPHO.position(Id.wrap(MARKET_ID), user);
@@ -224,7 +224,7 @@ contract StrategyWrapperLeverageRouterIntegrationTest is Test {
         bytes memory swapData = abi.encodeWithSelector(MockEnsoRouter.swapCollateralToLoan.selector, collToWithdraw);
 
         // Use type(uint256).max for debtToRepay to signal "repay all" which Morpho handles gracefully
-        router.deleverage(wrapper, marketParams, flashLoanAmount, type(uint256).max, collToWithdraw, 4800e6, swapData, authOn, sigOn, authOff, sigOff);
+        router.deleverageWithSig(wrapper, marketParams, flashLoanAmount, type(uint256).max, collToWithdraw, 4800e6, swapData, authOn, sigOn, authOff, sigOff);
         vm.stopPrank();
 
         Position memory posAfter = MORPHO.position(Id.wrap(MARKET_ID), user);
@@ -246,7 +246,7 @@ contract StrategyWrapperLeverageRouterIntegrationTest is Test {
         bytes memory swapData = abi.encodeWithSelector(MockEnsoRouter.swapCollateralToLoan.selector, collToWithdraw);
 
         vm.expectRevert(StrategyWrapperLeverageRouter.SlippageExceeded.selector);
-        router.deleverage(wrapper, marketParams, 2500e6, 2500e6, collToWithdraw, 100_000e6, swapData, authOn, sigOn, authOff, sigOff);
+        router.deleverageWithSig(wrapper, marketParams, 2500e6, 2500e6, collToWithdraw, 100_000e6, swapData, authOn, sigOn, authOff, sigOff);
         vm.stopPrank();
     }
 
@@ -262,7 +262,7 @@ contract StrategyWrapperLeverageRouterIntegrationTest is Test {
 
         bytes memory swapData = abi.encodeWithSelector(MockEnsoRouter.swapCollateralToLoan.selector, collToWithdraw);
 
-        router.deleverage(wrapper, marketParams, 100e6, 0, collToWithdraw, 90e6, swapData, authOn, sigOn, authOff, sigOff);
+        router.deleverageWithSig(wrapper, marketParams, 100e6, 0, collToWithdraw, 90e6, swapData, authOn, sigOn, authOff, sigOff);
         vm.stopPrank();
 
         Position memory posAfter = MORPHO.position(Id.wrap(MARKET_ID), user);
@@ -310,7 +310,7 @@ contract StrategyWrapperLeverageRouterIntegrationTest is Test {
 
         bytes memory swapData = abi.encodeWithSelector(MockEnsoRouter.swapLoanToCollateral.selector, borrowAmount);
 
-        router.leverage(wrapper, marketParams, initialShares, borrowAmount, 0, borrowAmount, swapData, authOn, sigOn, authOff, sigOff);
+        router.leverageWithSig(wrapper, marketParams, initialShares, borrowAmount, 0, borrowAmount, swapData, authOn, sigOn, authOff, sigOff);
         vm.stopPrank();
     }
 

@@ -51,6 +51,28 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
     }
 
     /// @notice Leverage: flashloan → swap → deposit → borrow (atomic)
+    /// @dev Caller must have already authorized this contract on Morpho
+    /// @param wrapper The StrategyWrapper contract for this market
+    /// @param marketParams The Morpho market parameters
+    /// @param initialShares Amount of RewardVault shares to deposit initially (can be 0)
+    /// @param flashLoanAmount Amount of loan token to flashloan for swapping
+    /// @param minSharesOut Minimum RewardVault shares from swap (slippage protection)
+    /// @param borrowAmount Amount to borrow to repay flashloan
+    /// @param swapData Calldata for Enso swap (loan token → RewardVault shares)
+    function leverage(
+        IStrategyWrapper wrapper,
+        MarketParams calldata marketParams,
+        uint256 initialShares,
+        uint256 flashLoanAmount,
+        uint256 minSharesOut,
+        uint256 borrowAmount,
+        bytes calldata swapData
+    ) external nonReentrant {
+        _validateInputsNoAuth(wrapper, marketParams);
+        _leverage(wrapper, marketParams, initialShares, flashLoanAmount, minSharesOut, borrowAmount, swapData);
+    }
+
+    /// @notice Leverage with signature authorization (for EOAs)
     /// @param wrapper The StrategyWrapper contract for this market
     /// @param marketParams The Morpho market parameters
     /// @param initialShares Amount of RewardVault shares to deposit initially (can be 0)
@@ -62,7 +84,7 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
     /// @param sigOn Signature for authOn
     /// @param authOff Authorization to disable this contract
     /// @param sigOff Signature for authOff
-    function leverage(
+    function leverageWithSig(
         IStrategyWrapper wrapper,
         MarketParams calldata marketParams,
         uint256 initialShares,
@@ -75,11 +97,26 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         Authorization calldata authOff,
         Signature calldata sigOff
     ) external nonReentrant {
-        _validateInputs(wrapper, marketParams, authOn, authOff);
+        _validateInputsWithAuth(wrapper, marketParams, authOn, authOff);
 
         // Set authorization via signature
         MORPHO.setAuthorizationWithSig(authOn, sigOn);
 
+        _leverage(wrapper, marketParams, initialShares, flashLoanAmount, minSharesOut, borrowAmount, swapData);
+
+        // Revoke authorization
+        MORPHO.setAuthorizationWithSig(authOff, sigOff);
+    }
+
+    function _leverage(
+        IStrategyWrapper wrapper,
+        MarketParams calldata marketParams,
+        uint256 initialShares,
+        uint256 flashLoanAmount,
+        uint256 minSharesOut,
+        uint256 borrowAmount,
+        bytes calldata swapData
+    ) internal {
         address rewardVault = address(wrapper.REWARD_VAULT());
 
         // Transfer initial shares from user if provided
@@ -106,12 +143,32 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
 
         // Execute flashloan - callback will handle the rest
         MORPHO.flashLoan(marketParams.loanToken, flashLoanAmount, callbackData);
-
-        // Revoke authorization
-        MORPHO.setAuthorizationWithSig(authOff, sigOff);
     }
 
     /// @notice Deleverage: flashloan → repay → withdraw → claimLiquidation → swap (atomic)
+    /// @dev Caller must have already authorized this contract on Morpho
+    /// @param wrapper The StrategyWrapper contract for this market
+    /// @param marketParams The Morpho market parameters
+    /// @param flashLoanAmount Amount of loan token to flashloan
+    /// @param debtToRepay Amount of debt to repay on Morpho
+    /// @param collateralToWithdraw Amount of wrapped tokens to withdraw
+    /// @param minLoanTokenOut Minimum loan tokens after swap (slippage protection)
+    /// @param swapData Calldata for Enso swap (RewardVault shares → loan token)
+    function deleverage(
+        IStrategyWrapper wrapper,
+        MarketParams calldata marketParams,
+        uint256 flashLoanAmount,
+        uint256 debtToRepay,
+        uint256 collateralToWithdraw,
+        uint256 minLoanTokenOut,
+        bytes calldata swapData
+    ) external nonReentrant {
+        _validateInputsNoAuth(wrapper, marketParams);
+        require(collateralToWithdraw > 0, ZeroAmount());
+        _deleverage(wrapper, marketParams, flashLoanAmount, debtToRepay, collateralToWithdraw, minLoanTokenOut, swapData);
+    }
+
+    /// @notice Deleverage with signature authorization (for EOAs)
     /// @param wrapper The StrategyWrapper contract for this market
     /// @param marketParams The Morpho market parameters
     /// @param flashLoanAmount Amount of loan token to flashloan
@@ -123,7 +180,7 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
     /// @param sigOn Signature for authOn
     /// @param authOff Authorization to disable this contract
     /// @param sigOff Signature for authOff
-    function deleverage(
+    function deleverageWithSig(
         IStrategyWrapper wrapper,
         MarketParams calldata marketParams,
         uint256 flashLoanAmount,
@@ -136,12 +193,27 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         Authorization calldata authOff,
         Signature calldata sigOff
     ) external nonReentrant {
-        _validateInputs(wrapper, marketParams, authOn, authOff);
+        _validateInputsWithAuth(wrapper, marketParams, authOn, authOff);
         require(collateralToWithdraw > 0, ZeroAmount());
 
         // Set authorization via signature
         MORPHO.setAuthorizationWithSig(authOn, sigOn);
 
+        _deleverage(wrapper, marketParams, flashLoanAmount, debtToRepay, collateralToWithdraw, minLoanTokenOut, swapData);
+
+        // Revoke authorization
+        MORPHO.setAuthorizationWithSig(authOff, sigOff);
+    }
+
+    function _deleverage(
+        IStrategyWrapper wrapper,
+        MarketParams calldata marketParams,
+        uint256 flashLoanAmount,
+        uint256 debtToRepay,
+        uint256 collateralToWithdraw,
+        uint256 minLoanTokenOut,
+        bytes calldata swapData
+    ) internal {
         // Encode context for callback
         bytes memory callbackData = abi.encode(
             FlashLoanContext({
@@ -161,9 +233,6 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
 
         // Execute flashloan - callback will handle the rest
         MORPHO.flashLoan(marketParams.loanToken, flashLoanAmount, callbackData);
-
-        // Revoke authorization
-        MORPHO.setAuthorizationWithSig(authOff, sigOff);
     }
 
     /// @notice Morpho flashloan callback
@@ -244,14 +313,18 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         }
     }
 
-    function _validateInputs(
+    function _validateInputsNoAuth(IStrategyWrapper wrapper, MarketParams calldata marketParams) internal pure {
+        require(address(wrapper) != address(0), ZeroAddress());
+        require(marketParams.collateralToken == address(wrapper), InvalidWrapper());
+    }
+
+    function _validateInputsWithAuth(
         IStrategyWrapper wrapper,
         MarketParams calldata marketParams,
         Authorization calldata authOn,
         Authorization calldata authOff
     ) internal view {
-        require(address(wrapper) != address(0), ZeroAddress());
-        require(marketParams.collateralToken == address(wrapper), InvalidWrapper());
+        _validateInputsNoAuth(wrapper, marketParams);
 
         // Validate authorizations
         require(

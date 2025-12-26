@@ -56,13 +56,31 @@ contract StrategyWrapperLeverageRouterTest is Test {
 
     function test_leverageRevertsOnZeroWrapper() public {
         MarketParams memory params;
+
+        vm.prank(user);
+        vm.expectRevert(StrategyWrapperLeverageRouter.ZeroAddress.selector);
+        router.leverage(IStrategyWrapper(address(0)), params, 0, 1000, 0, 1000, "");
+    }
+
+    function test_leverageRevertsOnInvalidWrapper() public {
+        IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
+        MarketParams memory params;
+        params.collateralToken = makeAddr("wrongToken");
+
+        vm.prank(user);
+        vm.expectRevert(StrategyWrapperLeverageRouter.InvalidWrapper.selector);
+        router.leverage(wrapper, params, 0, 1000, 0, 1000, "");
+    }
+
+    function test_leverageWithSigRevertsOnZeroWrapper() public {
+        MarketParams memory params;
         Authorization memory authOn;
         Authorization memory authOff;
         Signature memory sig;
 
         vm.prank(user);
         vm.expectRevert(StrategyWrapperLeverageRouter.ZeroAddress.selector);
-        router.leverage(
+        router.leverageWithSig(
             IStrategyWrapper(address(0)),
             params,
             0, 1000, 0, 1000, "",
@@ -70,7 +88,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
         );
     }
 
-    function test_leverageRevertsOnInvalidWrapper() public {
+    function test_leverageWithSigRevertsOnInvalidWrapper() public {
         IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
         MarketParams memory params;
         params.collateralToken = makeAddr("wrongToken");
@@ -81,7 +99,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
 
         vm.prank(user);
         vm.expectRevert(StrategyWrapperLeverageRouter.InvalidWrapper.selector);
-        router.leverage(
+        router.leverageWithSig(
             wrapper,
             params,
             0, 1000, 0, 1000, "",
@@ -89,7 +107,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
         );
     }
 
-    function test_leverageRevertsOnInvalidAuthorizationAuthorizer() public {
+    function test_leverageWithSigRevertsOnInvalidAuthorizationAuthorizer() public {
         IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
         MarketParams memory params;
         params.collateralToken = address(wrapper);
@@ -106,7 +124,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
 
         vm.prank(user);
         vm.expectRevert(StrategyWrapperLeverageRouter.InvalidAuthorization.selector);
-        router.leverage(
+        router.leverageWithSig(
             wrapper,
             params,
             0, 1000, 0, 1000, "",
@@ -114,7 +132,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
         );
     }
 
-    function test_leverageRevertsOnInvalidAuthorizationTarget() public {
+    function test_leverageWithSigRevertsOnInvalidAuthorizationTarget() public {
         IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
         MarketParams memory params;
         params.collateralToken = address(wrapper);
@@ -131,7 +149,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
 
         vm.prank(user);
         vm.expectRevert(StrategyWrapperLeverageRouter.InvalidAuthorization.selector);
-        router.leverage(
+        router.leverageWithSig(
             wrapper,
             params,
             0, 1000, 0, 1000, "",
@@ -139,7 +157,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
         );
     }
 
-    function test_leverageRevertsOnAuthOnNotAuthorized() public {
+    function test_leverageWithSigRevertsOnAuthOnNotAuthorized() public {
         IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
         MarketParams memory params;
         params.collateralToken = address(wrapper);
@@ -162,7 +180,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
 
         vm.prank(user);
         vm.expectRevert(StrategyWrapperLeverageRouter.InvalidAuthorization.selector);
-        router.leverage(
+        router.leverageWithSig(
             wrapper,
             params,
             0, 1000, 0, 1000, "",
@@ -176,13 +194,41 @@ contract StrategyWrapperLeverageRouterTest is Test {
 
     function test_deleverageRevertsOnZeroWrapper() public {
         MarketParams memory params;
+
+        vm.prank(user);
+        vm.expectRevert(StrategyWrapperLeverageRouter.ZeroAddress.selector);
+        router.deleverage(IStrategyWrapper(address(0)), params, 1000, 1000, 100, 900, "");
+    }
+
+    function test_deleverageRevertsOnZeroCollateral() public {
+        IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
+        MarketParams memory params;
+        params.collateralToken = address(wrapper);
+
+        vm.prank(user);
+        vm.expectRevert(StrategyWrapperLeverageRouter.ZeroAmount.selector);
+        router.deleverage(wrapper, params, 1000, 1000, 0, 900, "");
+    }
+
+    function test_deleverageRevertsOnInvalidWrapper() public {
+        IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
+        MarketParams memory params;
+        params.collateralToken = makeAddr("wrongToken");
+
+        vm.prank(user);
+        vm.expectRevert(StrategyWrapperLeverageRouter.InvalidWrapper.selector);
+        router.deleverage(wrapper, params, 1000, 1000, 100, 900, "");
+    }
+
+    function test_deleverageWithSigRevertsOnZeroWrapper() public {
+        MarketParams memory params;
         Authorization memory authOn;
         Authorization memory authOff;
         Signature memory sig;
 
         vm.prank(user);
         vm.expectRevert(StrategyWrapperLeverageRouter.ZeroAddress.selector);
-        router.deleverage(
+        router.deleverageWithSig(
             IStrategyWrapper(address(0)),
             params,
             1000, 1000, 100, 900, "",
@@ -190,7 +236,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
         );
     }
 
-    function test_deleverageRevertsOnZeroCollateral() public {
+    function test_deleverageWithSigRevertsOnZeroCollateral() public {
         IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
         MarketParams memory params;
         params.collateralToken = address(wrapper);
@@ -213,7 +259,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
 
         vm.prank(user);
         vm.expectRevert(StrategyWrapperLeverageRouter.ZeroAmount.selector);
-        router.deleverage(
+        router.deleverageWithSig(
             wrapper,
             params,
             1000, 1000, 0, 900, "", // collateralToWithdraw = 0
@@ -221,7 +267,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
         );
     }
 
-    function test_deleverageRevertsOnInvalidWrapper() public {
+    function test_deleverageWithSigRevertsOnInvalidWrapper() public {
         IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
         MarketParams memory params;
         params.collateralToken = makeAddr("wrongToken");
@@ -232,7 +278,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
 
         vm.prank(user);
         vm.expectRevert(StrategyWrapperLeverageRouter.InvalidWrapper.selector);
-        router.deleverage(
+        router.deleverageWithSig(
             wrapper,
             params,
             1000, 1000, 100, 900, "",
