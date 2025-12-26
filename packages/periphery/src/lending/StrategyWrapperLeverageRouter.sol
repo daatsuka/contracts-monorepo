@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-import {IMorpho, MarketParams, Authorization, Signature} from "@shared/src/interfaces/IMorpho.sol";
+import {IMorpho, MarketParams, Authorization, Signature, Id, MarketParamsLib} from "@shared/src/interfaces/IMorpho.sol";
 import {IMorphoFlashLoanCallback} from "@shared/src/interfaces/IMorphoFlashLoanCallback.sol";
 import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
@@ -14,6 +14,7 @@ import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/Reentrancy
 /// @dev Uses Morpho flashloans, Enso for swaps, integrates with StrategyWrapper.
 contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGuardTransient {
     using SafeERC20 for IERC20;
+    using MarketParamsLib for MarketParams;
 
     IMorpho public immutable MORPHO;
     address public immutable ENSO;
@@ -35,22 +36,6 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         // Swap
         bytes swapData;
     }
-
-    event Leveraged(
-        address indexed user,
-        address indexed wrapper,
-        uint256 initialShares,
-        uint256 swappedShares,
-        uint256 borrowed
-    );
-
-    event Deleveraged(
-        address indexed user,
-        address indexed wrapper,
-        uint256 collateralWithdrawn,
-        uint256 debtRepaid,
-        uint256 returnedToUser
-    );
 
     error Unauthorized();
     error SlippageExceeded();
@@ -216,8 +201,6 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
 
         // 3. Borrow from Morpho to repay flashloan
         MORPHO.borrow(ctx.marketParams, ctx.borrowAmount, 0, ctx.user, address(this));
-
-        emit Leveraged(ctx.user, address(ctx.wrapper), ctx.initialShares, sharesReceived, ctx.borrowAmount);
     }
 
     function _executeDeleverage(FlashLoanContext memory ctx, uint256 flashLoanAmount) internal {
@@ -225,7 +208,16 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         address rewardVault = address(ctx.wrapper.REWARD_VAULT());
 
         // 1. Repay user's debt on Morpho
-        if (ctx.debtToRepay > 0) {
+        if (ctx.debtToRepay == type(uint256).max) {
+            // Full repayment: use shares-based repay to avoid rounding dust
+            Id marketId = ctx.marketParams.id();
+            uint128 borrowShares = MORPHO.position(marketId, ctx.user).borrowShares;
+            if (borrowShares > 0) {
+                // Approve max since we don't know exact assets until repay
+                loanToken.forceApprove(address(MORPHO), type(uint256).max);
+                MORPHO.repay(ctx.marketParams, 0, borrowShares, ctx.user, "");
+            }
+        } else if (ctx.debtToRepay > 0) {
             loanToken.forceApprove(address(MORPHO), ctx.debtToRepay);
             MORPHO.repay(ctx.marketParams, ctx.debtToRepay, 0, ctx.user, "");
         }
@@ -247,12 +239,9 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
 
         // 5. Send excess loan tokens to user (after flashloan repayment)
         uint256 totalLoanTokens = loanToken.balanceOf(address(this));
-        uint256 excess = totalLoanTokens > flashLoanAmount ? totalLoanTokens - flashLoanAmount : 0;
-        if (excess > 0) {
-            loanToken.safeTransfer(ctx.user, excess);
+        if (totalLoanTokens > flashLoanAmount) {
+            loanToken.safeTransfer(ctx.user, totalLoanTokens - flashLoanAmount);
         }
-
-        emit Deleveraged(ctx.user, address(ctx.wrapper), ctx.collateralToWithdraw, ctx.debtToRepay, excess);
     }
 
     function _validateInputs(
