@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {StrategyWrapperLeverageRouter} from "src/lending/StrategyWrapperLeverageRouter.sol";
-import {IMorpho, MarketParams, Authorization, Signature} from "@shared/src/interfaces/IMorpho.sol";
+import {IMorpho, MarketParams} from "@shared/src/interfaces/IMorpho.sol";
 import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
@@ -14,12 +14,11 @@ contract StrategyWrapperLeverageRouterTest is Test {
     address constant ENSO = 0x80EbA3855878739F4710233A8a19d89Bdd2ffB8E;
 
     address user;
-    uint256 userPk;
 
     function setUp() public {
         vm.createSelectFork(vm.envOr("ETH_RPC_URL", string("https://eth.llamarpc.com")));
         router = new StrategyWrapperLeverageRouter(MORPHO, ENSO);
-        (user, userPk) = makeAddrAndKey("user");
+        user = makeAddr("user");
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -72,122 +71,6 @@ contract StrategyWrapperLeverageRouterTest is Test {
         router.leverage(wrapper, params, 0, 1000, 0, 1000, "");
     }
 
-    function test_leverageWithSigRevertsOnZeroWrapper() public {
-        MarketParams memory params;
-        Authorization memory authOn;
-        Authorization memory authOff;
-        Signature memory sig;
-
-        vm.prank(user);
-        vm.expectRevert(StrategyWrapperLeverageRouter.ZeroAddress.selector);
-        router.leverageWithSig(
-            IStrategyWrapper(address(0)),
-            params,
-            0, 1000, 0, 1000, "",
-            authOn, sig, authOff, sig
-        );
-    }
-
-    function test_leverageWithSigRevertsOnInvalidWrapper() public {
-        IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
-        MarketParams memory params;
-        params.collateralToken = makeAddr("wrongToken");
-
-        Authorization memory authOn;
-        Authorization memory authOff;
-        Signature memory sig;
-
-        vm.prank(user);
-        vm.expectRevert(StrategyWrapperLeverageRouter.InvalidWrapper.selector);
-        router.leverageWithSig(
-            wrapper,
-            params,
-            0, 1000, 0, 1000, "",
-            authOn, sig, authOff, sig
-        );
-    }
-
-    function test_leverageWithSigRevertsOnInvalidAuthorizationAuthorizer() public {
-        IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
-        MarketParams memory params;
-        params.collateralToken = address(wrapper);
-
-        Authorization memory authOn = Authorization({
-            authorizer: makeAddr("wrongUser"),
-            authorized: address(router),
-            isAuthorized: true,
-            nonce: 0,
-            deadline: block.timestamp + 1 hours
-        });
-        Authorization memory authOff;
-        Signature memory sig;
-
-        vm.prank(user);
-        vm.expectRevert(StrategyWrapperLeverageRouter.InvalidAuthorization.selector);
-        router.leverageWithSig(
-            wrapper,
-            params,
-            0, 1000, 0, 1000, "",
-            authOn, sig, authOff, sig
-        );
-    }
-
-    function test_leverageWithSigRevertsOnInvalidAuthorizationTarget() public {
-        IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
-        MarketParams memory params;
-        params.collateralToken = address(wrapper);
-
-        Authorization memory authOn = Authorization({
-            authorizer: user,
-            authorized: makeAddr("wrongTarget"),
-            isAuthorized: true,
-            nonce: 0,
-            deadline: block.timestamp + 1 hours
-        });
-        Authorization memory authOff;
-        Signature memory sig;
-
-        vm.prank(user);
-        vm.expectRevert(StrategyWrapperLeverageRouter.InvalidAuthorization.selector);
-        router.leverageWithSig(
-            wrapper,
-            params,
-            0, 1000, 0, 1000, "",
-            authOn, sig, authOff, sig
-        );
-    }
-
-    function test_leverageWithSigRevertsOnAuthOnNotAuthorized() public {
-        IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
-        MarketParams memory params;
-        params.collateralToken = address(wrapper);
-
-        Authorization memory authOn = Authorization({
-            authorizer: user,
-            authorized: address(router),
-            isAuthorized: false, // Should be true
-            nonce: 0,
-            deadline: block.timestamp + 1 hours
-        });
-        Authorization memory authOff = Authorization({
-            authorizer: user,
-            authorized: address(router),
-            isAuthorized: false,
-            nonce: 1,
-            deadline: block.timestamp + 1 hours
-        });
-        Signature memory sig;
-
-        vm.prank(user);
-        vm.expectRevert(StrategyWrapperLeverageRouter.InvalidAuthorization.selector);
-        router.leverageWithSig(
-            wrapper,
-            params,
-            0, 1000, 0, 1000, "",
-            authOn, sig, authOff, sig
-        );
-    }
-
     /*//////////////////////////////////////////////////////////////
                             DELEVERAGE
     //////////////////////////////////////////////////////////////*/
@@ -220,69 +103,4 @@ contract StrategyWrapperLeverageRouterTest is Test {
         router.deleverage(wrapper, params, 1000, 1000, 100, 900, "");
     }
 
-    function test_deleverageWithSigRevertsOnZeroWrapper() public {
-        MarketParams memory params;
-        Authorization memory authOn;
-        Authorization memory authOff;
-        Signature memory sig;
-
-        vm.prank(user);
-        vm.expectRevert(StrategyWrapperLeverageRouter.ZeroAddress.selector);
-        router.deleverageWithSig(
-            IStrategyWrapper(address(0)),
-            params,
-            1000, 1000, 100, 900, "",
-            authOn, sig, authOff, sig
-        );
-    }
-
-    function test_deleverageWithSigRevertsOnZeroCollateral() public {
-        IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
-        MarketParams memory params;
-        params.collateralToken = address(wrapper);
-
-        Authorization memory authOn = Authorization({
-            authorizer: user,
-            authorized: address(router),
-            isAuthorized: true,
-            nonce: 0,
-            deadline: block.timestamp + 1 hours
-        });
-        Authorization memory authOff = Authorization({
-            authorizer: user,
-            authorized: address(router),
-            isAuthorized: false,
-            nonce: 1,
-            deadline: block.timestamp + 1 hours
-        });
-        Signature memory sig;
-
-        vm.prank(user);
-        vm.expectRevert(StrategyWrapperLeverageRouter.ZeroAmount.selector);
-        router.deleverageWithSig(
-            wrapper,
-            params,
-            1000, 1000, 0, 900, "", // collateralToWithdraw = 0
-            authOn, sig, authOff, sig
-        );
-    }
-
-    function test_deleverageWithSigRevertsOnInvalidWrapper() public {
-        IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
-        MarketParams memory params;
-        params.collateralToken = makeAddr("wrongToken");
-
-        Authorization memory authOn;
-        Authorization memory authOff;
-        Signature memory sig;
-
-        vm.prank(user);
-        vm.expectRevert(StrategyWrapperLeverageRouter.InvalidWrapper.selector);
-        router.deleverageWithSig(
-            wrapper,
-            params,
-            1000, 1000, 100, 900, "",
-            authOn, sig, authOff, sig
-        );
-    }
 }
