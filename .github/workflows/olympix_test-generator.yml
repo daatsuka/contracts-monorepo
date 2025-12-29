@@ -1,0 +1,49 @@
+name: Olympix - Integrated Security
+
+env:
+    FOUNDRY_PROFILE: "ci"
+    NODE_VERSION: "22.18.0"
+    PNPM_VERSION: "9.4.0"
+    YARN_VERSION: "3.6.4"
+    VYPER_VERSION: "0.3.10"
+
+on:
+    workflow_dispatch:
+        inputs:
+            package:
+                description: Package to generate tests for
+                required: true
+                type: choice
+                options:
+                    - periphery
+                    - lockers
+                    - strategies
+                default: strategies
+
+jobs:
+    test-generation:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Install Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+
+            - name: Enable Corepack & pin versions
+              run: |
+                  corepack enable
+                  corepack prepare pnpm@${{ env.PNPM_VERSION }} --activate
+                  corepack prepare yarn@${{ env.YARN_VERSION }} --activate
+
+            - name: Install dependencies
+              run: pnpm install --filter ./packages/${{ inputs.package }} --ignore-scripts
+
+            - name: Install vyper
+              run: pipx install vyper==${{ env.VYPER_VERSION }}
+
+            - name: Run Test Generator
+              uses: olympix/test-generator@main
+              env:
+                  OLYMPIX_API_TOKEN: ${{ secrets.OLYMPIX_API_TOKEN }}

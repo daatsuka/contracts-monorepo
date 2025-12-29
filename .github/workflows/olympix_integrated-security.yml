@@ -1,0 +1,46 @@
+name: Olympix - Integrated Security
+
+env:
+    FOUNDRY_PROFILE: "ci"
+    NODE_VERSION: "22.18.0"
+    PNPM_VERSION: "9.4.0"
+    YARN_VERSION: "3.6.4"
+    VYPER_VERSION: "0.3.10"
+
+on:
+    workflow_dispatch:
+        inputs:
+            package:
+                description: Packages to scan.
+                required: true
+                type: choice
+                options:
+                    - periphery
+                    - lockers
+                    - strategies
+                default: strategies
+
+jobs:
+    integrated-security:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Build integrated security args
+              id: integrated_args
+              shell: bash
+              run: |
+                  pkg="${{ inputs.package }}"
+                  echo "args=--workspace-path packages/$pkg" >> "$GITHUB_OUTPUT"
+
+            - name: Run Olympix Integrated Security
+              uses: olympix/integrated-security@main
+              with:
+                  args: ${{ steps.integrated_args.outputs.args }}
+              env:
+                  OLYMPIX_API_TOKEN: ${{ secrets.OLYMPIX_API_TOKEN }}
+
+            - name: Upload result to GitHub Code Scanning
+              uses: github/codeql-action/upload-sarif@v3
+              with:
+                  sarif_file: olympix.sarif

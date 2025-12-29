@@ -1,0 +1,79 @@
+name: Olympix - Mutation Test
+
+env:
+  FOUNDRY_PROFILE: "ci"
+  NODE_VERSION: "22.18.0"
+  PNPM_VERSION: "9.4.0"
+  YARN_VERSION: "3.6.4"
+  VYPER_VERSION: "0.3.10"
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package to run mutation tests against.
+        required: true
+        type: choice
+        options:
+          - periphery
+          - lockers
+          - strategies
+        default: strategies
+      target_contracts:
+        description: Contracts to mutate (relative to package root; comma or whitespace separated, max 5).
+        default: src/RewardVault.sol src/Accountant.sol
+        required: true
+
+jobs:
+  mutation-test-generation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Enable Corepack & pin versions
+        run: |
+          corepack enable
+          corepack prepare pnpm@${{ env.PNPM_VERSION }} --activate
+          corepack prepare yarn@${{ env.YARN_VERSION }} --activate
+
+      - name: Install dependencies
+        run: pnpm install --filter ./packages/${{ inputs.package }} --ignore-scripts
+
+      - name: Install vyper
+        run: pipx install vyper==${{ env.VYPER_VERSION }}
+
+      - name: Run forge install
+        run: forge install
+
+      - name: Build mutation test args
+        id: mutation_args
+        shell: bash
+        run: |
+          package_root="packages/${{ inputs.package }}"
+          raw="${{ inputs.target_contracts }}"
+          raw="${raw//,/ }"
+          args=""
+          for p in $raw; do
+            if [[ "$p" = /* ]] || [[ "$p" == "$package_root"* ]]; then
+              args="$args -p $p"
+            else
+              args="$args -p $package_root/$p"
+            fi
+          done
+          echo "args=$args" >> "$GITHUB_OUTPUT"
+
+      - name: Mutation Test Generator
+        uses: olympix/mutation-test-generator@main
+        env:
+          OLYMPIX_API_TOKEN: ${{ secrets.OLYMPIX_API_TOKEN }}
+          OLYMPIX_FAIL_MUTATION_GHA_THRESHOLD: 30
+          OLYMPIX_GITHUB_COMMIT_HEAD_SHA: ${{ github.sha }}
+        with:
+          args: ${{ steps.mutation_args.outputs.args }}
