@@ -91,6 +91,9 @@ contract DeployRouter is Script {
         } else if (chainId == 167000) {
             // Taiko -- missing ENSO
             return (CurveTaiko.ACCOUNTANT, address(0));
+        } else if (chainId == 59144) {
+            // Linea -- missing Strategies
+            return (address(0), 0xA146d46823f3F594B785200102Be5385CAfCE9B5);
         } else {
             revert("Unsupported chain");
         }
