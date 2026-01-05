@@ -125,7 +125,6 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
         BalancerFactory.ConstructorParams memory factoryParams = BalancerFactory.ConstructorParams({
             gaugeController: config.base.gaugeController,
             aura: config.aura.aura,
-            oldStrategy: config.base.oldStrategy,
             auraBooster: config.aura.booster,
             protocolController: address(protocolController),
             accountant: address(accountant),

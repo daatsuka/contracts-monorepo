@@ -25,9 +25,6 @@ contract BalancerFactory is Factory {
     /// @notice Balancer Gauge Controller.
     address public immutable GAUGE_CONTROLLER;
 
-    /// @notice Address of the old strategy.
-    address public immutable OLD_STRATEGY;
-
     /// @notice AURA token address.
     address public immutable AURA;
 
@@ -50,7 +47,6 @@ contract BalancerFactory is Factory {
     struct ConstructorParams {
         address gaugeController;
         address aura;
-        address oldStrategy;
         address auraBooster;
         address protocolController;
         address accountant;
@@ -80,7 +76,6 @@ contract BalancerFactory is Factory {
     {
         GAUGE_CONTROLLER = params.gaugeController;
         AURA = params.aura;
-        OLD_STRATEGY = params.oldStrategy;
         AURA_BOOSTER = params.auraBooster;
         AURA_SIDECAR_FACTORY = params.auraSidecarFactory;
     }
@@ -149,16 +144,6 @@ contract BalancerFactory is Factory {
 
         // Final condition
         return !isKilled && (inController || whitelisted);
-    }
-
-    /// @notice Check if the gauge is shutdown in the old strategy.
-    /// @dev If the gauge is shutdown, we can deploy a new strategy.
-    function _isValidDeployment(address _gauge) internal view virtual override returns (bool) {
-        /// We check if the gauge is deployed in the old strategy by checking if the reward distributor is not 0.
-        /// We also check if the gauge is shutdown.
-        return
-            IStrategyV1(OLD_STRATEGY).rewardDistributors(_gauge) == address(0)
-                || IStrategyV1(OLD_STRATEGY).isShutdown(_gauge);
     }
 
     function _getAsset(address _gauge) internal view virtual override returns (address) {

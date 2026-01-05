@@ -113,7 +113,6 @@ abstract contract BalancerIntegration is BaseIntegrationTest {
         BalancerFactory.ConstructorParams memory params = BalancerFactory.ConstructorParams({
             gaugeController: config.base.gaugeController,
             aura: config.aura.aura,
-            oldStrategy: config.base.oldStrategy,
             auraBooster: config.aura.booster,
             protocolController: address(protocolController),
             accountant: address(accountant),
