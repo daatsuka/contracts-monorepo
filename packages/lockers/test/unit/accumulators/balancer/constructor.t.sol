@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
-import {BalancerLocker, BalancerProtocol} from "@address-book/src/BalancerEthereum.sol";
+import {BalancerLocker, BalancerProtocol, BalancerStrategy} from "@address-book/src/BalancerEthereum.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {BalancerAccumulator} from "src/integrations/balancer/Accumulator.sol";
@@ -69,7 +69,7 @@ contract BalancerAccumulator__constructor is AccumulatorTest {
     function test_SetsTheCorrectVeBoostDelegationContract() external view {
         // it sets the correct veBoost delegation contract
 
-        assertEq(BalancerAccumulator(accumulator).veBoostDelegation(), BalancerLocker.VE_BOOST_DELEGATION);
+        assertEq(BalancerAccumulator(accumulator).veBoostDelegation(), BalancerStrategy.VE_BOOST_DELEGATION);
     }
 
     function test_SetsTheGivenGateway(address _gateway) external assumeNotZero(_gateway) {

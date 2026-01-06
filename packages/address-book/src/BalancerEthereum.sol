@@ -43,4 +43,7 @@ library BalancerStrategy {
 
     address internal constant ALLOCATOR = 0xa1FFB26D128d9cd5a09E6206f518C92aA1dFDaa9;
     address internal constant FACTORY = 0x4E787ca515F9c958CE0Ad8e4EF968e5bfD181Ea6;
+
+    // TODO: Set actual address after VeBoostDelegationMultiRewards deployment
+    address internal constant VE_BOOST_DELEGATION = 0x000000000000000000000000000000000000dEaD;
 }

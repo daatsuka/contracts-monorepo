@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {BalancerLocker, BalancerProtocol} from "@address-book/src/BalancerEthereum.sol";
+import {BalancerLocker, BalancerProtocol, BalancerStrategy} from "@address-book/src/BalancerEthereum.sol";
 import {Common} from "@address-book/src/CommonEthereum.sol";
 
 import {IFeeReceiver} from "@interfaces/IFeeReceiver.sol";
@@ -52,7 +52,7 @@ contract BalancerAccumulator is AccumulatorDelegableMultiToken, SafeModule {
             BalancerProtocol.BAL, // primary delegation token
             BalancerProtocol.VEBAL, // veToken
             BalancerProtocol.VE_BOOST, // veBoost
-            BalancerLocker.VE_BOOST_DELEGATION, // veBoostDelegation
+            BalancerStrategy.VE_BOOST_DELEGATION, // veBoostDelegation
             1e18
         )
         SafeModule(_gateway)
