@@ -48,7 +48,7 @@ contract DeployBalancerFactory is Script {
     }
 
     function run() public returns (address newFactory) {
-        address deployer = msg.sender;
+        address deployer = 0x000755Fbe4A24d7478bfcFC1E561AfCE82d1ff62;
 
         console.log("==============================================");
         console.log("BALANCER FACTORY V2 DEPLOYMENT");
