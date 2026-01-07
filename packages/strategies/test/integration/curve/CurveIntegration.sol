@@ -2,7 +2,6 @@
 pragma solidity 0.8.28;
 
 import {SafeLibrary} from "test/utils/SafeLibrary.sol";
-import {IMinter} from "@interfaces/curve/IMinter.sol";
 import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 import {CurveFactory} from "src/integrations/curve/CurveFactory.sol";
 import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
@@ -10,10 +9,7 @@ import {CurveStrategy} from "src/integrations/curve/CurveStrategy.sol";
 import {ConvexSidecar} from "src/integrations/curve/ConvexSidecar.sol";
 import {OnlyBoostAllocator} from "src/integrations/curve/OnlyBoostAllocator.sol";
 import {ConvexSidecarFactory} from "src/integrations/curve/ConvexSidecarFactory.sol";
-import {IBooster} from "@interfaces/convex/IBooster.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
-import {RewardReceiver} from "src/RewardReceiver.sol";
-
 import "test/integration/BaseIntegrationTest.sol";
 
 /// @title CurveIntegration - L2 Curve Integration Test
@@ -104,14 +100,18 @@ abstract contract CurveIntegration is BaseIntegrationTest {
             );
 
             /// 3c. Deploy the OnlyBoostAllocator contract.
-            allocator = new OnlyBoostAllocator({
-                _locker: config.base.locker,
-                _gateway: address(gateway),
-                _protocolController: address(protocolController),
-                _sidecarFactory: sidecarFactory,
-                _boostProvider: config.base.boostProvider,
-                _sidecarBoostHolder: config.convex.convexBoostHolder
-            });
+            allocator = Allocator(
+                address(
+                    new OnlyBoostAllocator({
+                        _locker: config.base.locker,
+                        _gateway: address(gateway),
+                        _protocolController: address(protocolController),
+                        _sidecarFactory: sidecarFactory,
+                        _boostProvider: config.base.boostProvider,
+                        _sidecarBoostHolder: config.convex.convexBoostHolder
+                    })
+                )
+            );
         }
 
         CurveFactory.ConstructorParams memory params = CurveFactory.ConstructorParams({

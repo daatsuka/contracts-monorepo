@@ -6,6 +6,7 @@ env:
   PNPM_VERSION: "9.4.0"
   YARN_VERSION: "3.6.4"
   MNEMONIC: ${{ secrets.MNEMONIC }}
+  ALCHEMY_KEY: ${{ secrets.ALCHEMY_KEY }}
 
 concurrency:
   cancel-in-progress: true

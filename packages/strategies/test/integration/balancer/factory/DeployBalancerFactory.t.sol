@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
-import "forge-std/src/Test.sol";
-
-import {BalancerProtocol, BalancerLocker, BalancerStrategy as BalancerStrategyAddresses} from "@address-book/src/BalancerEthereum.sol";
+import {Test} from "forge-std/src/Test.sol";
+import {
+    BalancerProtocol,
+    BalancerLocker,
+    BalancerStrategy as BalancerStrategyAddresses
+} from "@address-book/src/BalancerEthereum.sol";
 import {AuraProtocol} from "@address-book/src/AuraEthereum.sol";
 import {CurveStrategy} from "@address-book/src/CurveEthereum.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
 import {DAO} from "@address-book/src/DaoEthereum.sol";
 
 import {BalancerFactory} from "src/integrations/balancer/BalancerFactory.sol";
@@ -135,7 +137,9 @@ contract DeployBalancerFactoryTest is Test {
 
         // These calls simulate what the already-scheduled timelock would do
         controller.setFeeReceiver(PROTOCOL_ID, FEE_RECEIVER);
-        controller.setAccountant(PROTOCOL_ID, ACCOUNTANT);
+        if (controller.accountant(PROTOCOL_ID) == address(0)) {
+            controller.setAccountant(PROTOCOL_ID, ACCOUNTANT);
+        }
         controller.setStrategy(PROTOCOL_ID, STRATEGY);
         controller.setFactory(PROTOCOL_ID, OLD_FACTORY);
         controller.setAllocator(PROTOCOL_ID, ALLOCATOR);
@@ -167,6 +171,9 @@ contract DeployBalancerFactoryTest is Test {
 
         bytes32 salt = _getSaltV2();
         bytes memory bytecode = abi.encodePacked(type(BalancerFactory).creationCode, abi.encode(params));
+
+        emit log_named_uint("HERE id", block.chainid);
+        emit log_named_address("HERE deploy", CreateX.computeCreate3Address(salt));
 
         return CreateX.deployCreate3(salt, bytecode);
     }
@@ -208,6 +215,7 @@ contract DeployBalancerFactoryTest is Test {
 
     /// @notice Generates the V2 salt for CREATE3 deployment.
     function _getSaltV2() internal pure returns (bytes32) {
-        return keccak256(abi.encodePacked(BASE_SALT, ".", PROTOCOL_ID, ".", "BalancerFactory", ".V1.0.0.", "V2"));
+        return
+            keccak256(abi.encodePacked(BASE_SALT, ".", PROTOCOL_ID, ".", "BalancerFactory", ".V1.0.0.", "V2", "-test"));
     }
 }

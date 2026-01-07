@@ -3,9 +3,8 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {StrategyWrapperLeverageRouter} from "src/lending/StrategyWrapperLeverageRouter.sol";
-import {IMorpho, MarketParams} from "@shared/src/interfaces/IMorpho.sol";
+import {MarketParams} from "@shared/src/interfaces/IMorpho.sol";
 import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
-import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 contract StrategyWrapperLeverageRouterTest is Test {
     StrategyWrapperLeverageRouter public router;
@@ -16,7 +15,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
     address user;
 
     function setUp() public {
-        vm.createSelectFork(vm.envOr("ETH_RPC_URL", string("https://eth.llamarpc.com")));
+        vm.createSelectFork("mainnet", 24_189_504);
         router = new StrategyWrapperLeverageRouter(MORPHO, ENSO);
         user = makeAddr("user");
     }
@@ -102,5 +101,4 @@ contract StrategyWrapperLeverageRouterTest is Test {
         vm.expectRevert(StrategyWrapperLeverageRouter.InvalidWrapper.selector);
         router.deleverage(wrapper, params, 1000, 1000, 100, 900, "");
     }
-
 }

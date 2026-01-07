@@ -8,6 +8,7 @@ import {ILiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
 import {IMinter} from "@interfaces/curve/IMinter.sol";
 import {ERC20Mock} from "test/mocks/ERC20Mock.sol";
 import {SafeLibrary} from "test/utils/SafeLibrary.sol";
+import {IBooster} from "@interfaces/convex/IBooster.sol";
 
 contract CurveMainnetIntegrationTest is CurveIntegration {
     using Math for uint256;

@@ -90,10 +90,10 @@ def __init__(
                              if this contract is killed
     """
 
-    assert _voting_escrow != ZERO_ADDRESS
-    assert _token != ZERO_ADDRESS
-    assert _admin != ZERO_ADDRESS
-    assert _emergency_return != ZERO_ADDRESS
+    assert _voting_escrow != empty(address)
+    assert _token != empty(address)
+    assert _admin != empty(address)
+    assert _emergency_return != empty(address)
 
     t: uint256 = _start_time / WEEK * WEEK
     self.start_time = t
@@ -347,7 +347,7 @@ def claim_many(_receivers: address[20]) -> bool:
          multiple claims for the same address when that address
          has significant veANGLE history
     @param _receivers List of addresses to claim for. Claiming
-                      terminates at the first `ZERO_ADDRESS`.
+                      terminates at the first `empty(address)`.
     @return bool success
     """
     assert not self.is_killed
@@ -367,7 +367,7 @@ def claim_many(_receivers: address[20]) -> bool:
     total: uint256 = 0
 
     for addr in _receivers:
-        if addr == ZERO_ADDRESS:
+        if addr == empty(address):
             break
 
         amount: uint256 = self._claim(addr, voting_escrow, last_token_time)
@@ -406,7 +406,7 @@ def commit_admin(_addr: address):
     @param _addr New admin address
     """
     assert msg.sender == self.admin  # dev: access denied
-    assert _addr != ZERO_ADDRESS  # dev: future admin cannot be the 0 address
+    assert _addr != empty(address)  # dev: future admin cannot be the 0 address
     self.future_admin = _addr
     log CommitAdmin(_addr)
 

@@ -7,3 +7,5 @@ solidity-examples/=node_modules/@layerzerolabs/solidity-examples/contracts/
 murky/=node_modules/murky.git/src/
 weiroll/=node_modules/weiroll/contracts/
 @interfaces=node_modules/@stake-dao/interfaces/src/interfaces
+@shared=node_modules/@stake-dao/interfaces/src/interfaces
+node_modules/@stake-dao/shared/:src=node_modules/@stake-dao/shared/src

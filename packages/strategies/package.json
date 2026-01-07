@@ -11,6 +11,7 @@
 		"@stake-dao/address-book": "workspace:*",
 		"@stake-dao/interfaces": "workspace:*",
 		"@stake-dao/shared": "workspace:*",
+		"@stake-dao/strategies": "workspace:*",
 		"forge-std": "github:foundry-rs/forge-std#v1.9.5",
 		"solhint": "^5.1.0"
 	}
