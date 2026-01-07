@@ -39,4 +39,7 @@ interface IAccountant {
     function getPendingRewards(address vault, address account) external view returns (uint256);
 
     function SCALING_FACTOR() external view returns (uint128);
+
+    function getProtocolFeePercent() external view returns (uint128);
+    function getHarvestFeePercent() external view returns (uint128);
 }

@@ -6,9 +6,22 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {Allocator} from "src/Allocator.sol";
 
 import {ISidecar} from "src/interfaces/ISidecar.sol";
+import {IAccountant} from "src/interfaces/IAccountant.sol";
 import {IBalanceProvider} from "src/interfaces/IBalanceProvider.sol";
 import {IProtocolController} from "src/interfaces/IProtocolController.sol";
 import {ISidecarFactory} from "src/interfaces/ISidecarFactory.sol";
+
+/// @dev Minimal interface for Curve gauge v2.0 calculations
+interface ICurveGauge {
+    function working_supply() external view returns (uint256);
+    function inflation_rate() external view returns (uint256);
+    function totalSupply() external view returns (uint256);
+}
+
+/// @dev Minimal interface for veCRV total supply
+interface IVotingEscrow {
+    function totalSupply() external view returns (uint256);
+}
 
 /// @title OnlyBoostAllocator.
 /// @author Stake DAO
@@ -36,6 +49,12 @@ contract OnlyBoostAllocator is Allocator {
 
     /// @notice Protocol controller that manages permissions.
     IProtocolController public immutable PROTOCOL_CONTROLLER;
+
+    /// @notice Protocol identifier for fetching accountant
+    bytes4 public immutable PROTOCOL_ID;
+
+    /// @notice Address of the veCRV contract for total supply lookup
+    address public immutable VE_CRV;
 
     /// @notice Scaling factor for manual weight configuration (1e18 precision).
     uint256 private constant WEIGHT_SCALE = 1e18;
@@ -73,21 +92,28 @@ contract OnlyBoostAllocator is Allocator {
     /// @notice Initializes the OnlyBoostAllocator contract
     /// @param _locker Address of the Stake DAO Liquidity Locker
     /// @param _gateway Address of the gateway contract
+    /// @param _protocolController Address of the protocol controller contract
     /// @param _sidecarFactory Address of the Sidecar Factory contract
     /// @param _boostProvider Address of the boost provider contract
     /// @param _sidecarBoostHolder Address of the sidecar boost holder (e.g., Convex/Aura Voter Proxy)
+    /// @param _protocolId Protocol identifier for fetching accountant
+    /// @param _veCrv Address of the veCRV contract
     constructor(
         address _locker,
         address _gateway,
         address _protocolController,
         address _sidecarFactory,
         address _boostProvider,
-        address _sidecarBoostHolder
+        address _sidecarBoostHolder,
+        bytes4 _protocolId,
+        address _veCrv
     ) Allocator(_locker, _gateway) {
         PROTOCOL_CONTROLLER = IProtocolController(_protocolController);
         BOOST_PROVIDER = _boostProvider;
         SIDECAR_BOOST_HOLDER = _sidecarBoostHolder;
         SIDECAR_FACTORY = ISidecarFactory(_sidecarFactory);
+        PROTOCOL_ID = _protocolId;
+        VE_CRV = _veCrv;
     }
 
     /// @notice Enables or disables sidecar allocations for a gauge.
@@ -316,24 +342,106 @@ contract OnlyBoostAllocator is Allocator {
         return _targets(sidecar);
     }
 
+    /// @dev Parameters for v2.0 optimal balance calculation
+    struct OptimalBalanceParams {
+        uint256 vsd; // Stake DAO veBoost
+        uint256 vc; // Convex veBoost
+        uint256 bc; // Convex gauge balance
+        uint256 bsd; // Stake DAO gauge balance
+        uint256 W; // Working supply
+        uint256 R; // Inflation rate
+        uint256 B; // Gauge total supply
+        uint256 V; // veCRV total supply
+    }
+
     /// @notice Returns the optimal amount of LP token that must be held by Stake DAO Locker
-    /// @dev Calculates the optimal balance to maximize boost efficiency
+    /// @dev Uses quadratic optimization based on Curve's working balance mechanics (v2.0)
     /// @param gauge Address of the gauge
-    /// @return balanceOfLocker Optimal amount of LP token that should be held by Stake DAO Locker
-    function getOptimalLockerBalance(address gauge) public view returns (uint256 balanceOfLocker) {
-        // 1. Get the balance of veBoost on Stake DAO and the sidecar boost holder
-        uint256 veBoostOfLocker = IBalanceProvider(BOOST_PROVIDER).balanceOf(LOCKER);
-        uint256 veBoostOfSidecar = IBalanceProvider(BOOST_PROVIDER).balanceOf(SIDECAR_BOOST_HOLDER);
+    /// @return Optimal amount of LP token for Stake DAO Locker
+    function getOptimalLockerBalance(address gauge) public view returns (uint256) {
+        // 1. Fetch veBoost balances
+        uint256 vsd = IBalanceProvider(BOOST_PROVIDER).balanceOf(LOCKER);
+        uint256 vc = IBalanceProvider(BOOST_PROVIDER).balanceOf(SIDECAR_BOOST_HOLDER);
 
-        // 2. Get the balance of the liquidity gauge held by the sidecar boost holder
-        uint256 balanceOfSidecar = IBalanceProvider(gauge).balanceOf(SIDECAR_BOOST_HOLDER);
+        // 2. Edge cases: No veBoost → favor locker
+        if (vsd == 0 || vc == 0) return type(uint256).max;
 
-        // 3. If there is no balance or no veBoost on the sidecar, return 0
-        if (balanceOfSidecar == 0 || veBoostOfSidecar == 0) return 0;
+        // 3. Fetch gauge balances
+        uint256 bc = IBalanceProvider(gauge).balanceOf(SIDECAR_BOOST_HOLDER);
+        if (bc == 0) return type(uint256).max;
 
-        // 4. Compute the optimal balance for Stake DAO based on veBoost ratio
-        // This ensures Stake DAO gets LP tokens proportional to its veBoost advantage
-        balanceOfLocker = balanceOfSidecar.mulDiv(veBoostOfLocker, veBoostOfSidecar);
+        // 4. Build params struct to avoid stack too deep
+        OptimalBalanceParams memory p = OptimalBalanceParams({
+            vsd: vsd,
+            vc: vc,
+            bc: bc,
+            bsd: IBalanceProvider(gauge).balanceOf(LOCKER),
+            W: ICurveGauge(gauge).working_supply(),
+            R: ICurveGauge(gauge).inflation_rate(),
+            B: ICurveGauge(gauge).totalSupply(),
+            V: IVotingEscrow(VE_CRV).totalSupply()
+        });
+
+        // 5. Edge cases for v2.0 formula
+        if (p.R == 0 || p.W == 0 || p.B == 0 || p.V == 0) return type(uint256).max;
+
+        // 6. Solve quadratic
+        return _solveOptimalBalance(p);
+    }
+
+    /// @dev Solves the quadratic equation for optimal balance
+    /// @notice Quadratic: Bsd^2 + b*Bsd + c = 0, solved via (-b + sqrt(b^2 - 4c)) / 2
+    function _solveOptimalBalance(OptimalBalanceParams memory p) private view returns (uint256) {
+        // Reward transmission factor: portion of rewards kept after fees (e.g., 0.83 for 17% fees)
+        uint256 rewardTransmission = _getRewardTransmissionFactor();
+        if (rewardTransmission == 0) return type(uint256).max;
+
+        // Convex working balance per Curve formula: min(0.4*balance + 0.6*veBoost*totalLP/totalVe, balance)
+        uint256 convexWorkingBal = p.bc.mulDiv(4, 10) + p.vc.mulDiv(p.B, p.V).mulDiv(6, 10);
+        if (convexWorkingBal > p.bc) convexWorkingBal = p.bc;
+
+        // Convex reward rate: inflationRate * workingBalance / workingSupply
+        uint256 convexRewardRate = p.R.mulDiv(convexWorkingBal, p.W);
+
+        // Total balance reference: 2*convexBalance + lockerBalance (appears in quadratic coefficients)
+        uint256 totalBalanceRef = p.bc + p.bsd + p.bc;
+
+        // Quadratic coefficient components for: Bsd^2 + b*Bsd + c = 0
+        // b = convexEfficiency + lockerBoostAdvantage - totalBalanceRef
+        uint256 convexEfficiency = convexRewardRate.mulDiv(p.W * 10, p.R.mulDiv(4 * rewardTransmission, 1e18));
+        uint256 lockerBoostAdvantage = p.vsd.mulDiv(3 * p.B, 2 * p.V);
+
+        // c is negative, so we track |c| for the discriminant: b^2 + 4|c|
+        uint256 constantTermAbs = totalBalanceRef.mulDiv(3 * p.vsd, 1).mulDiv(p.B, 2 * p.V);
+
+        return _solveQuadratic(convexEfficiency, lockerBoostAdvantage, totalBalanceRef, constantTermAbs);
+    }
+
+    /// @dev Solves quadratic Bsd^2 + b*Bsd + c = 0 where c < 0
+    /// @param convexEfficiency First positive component of b
+    /// @param lockerBoostAdvantage Second positive component of b
+    /// @param totalBalanceRef Negative component of b (subtracted)
+    /// @param constantTermAbs Absolute value of c (c is negative)
+    /// @return Optimal Stake DAO locker balance
+    function _solveQuadratic(
+        uint256 convexEfficiency,
+        uint256 lockerBoostAdvantage,
+        uint256 totalBalanceRef,
+        uint256 constantTermAbs
+    ) private pure returns (uint256) {
+        // b = convexEfficiency + lockerBoostAdvantage - totalBalanceRef
+        // Solution: Bsd = (-b + sqrt(b^2 + 4|c|)) / 2
+        if (convexEfficiency + lockerBoostAdvantage >= totalBalanceRef) {
+            // b >= 0: Bsd = (sqrt(b^2 + 4|c|) - b) / 2
+            uint256 b = convexEfficiency + lockerBoostAdvantage - totalBalanceRef;
+            uint256 discriminant = Math.sqrt(b * b + 4 * constantTermAbs);
+            return discriminant > b ? (discriminant - b) / 2 : type(uint256).max;
+        } else {
+            // b < 0: Bsd = (|b| + sqrt(b^2 + 4|c|)) / 2
+            uint256 bAbs = totalBalanceRef - convexEfficiency - lockerBoostAdvantage;
+            uint256 discriminant = Math.sqrt(bAbs * bAbs + 4 * constantTermAbs);
+            return (bAbs + discriminant) / 2;
+        }
     }
 
     //////////////////////////////////////////////////////
@@ -352,6 +460,18 @@ contract OnlyBoostAllocator is Allocator {
         arr = new uint256[](2);
         arr[0] = a0;
         arr[1] = a1;
+    }
+
+    /// @dev Returns the reward transmission factor F = 1 - totalFees
+    /// @return F scaled by 1e18 (e.g., 0.83e18 for 17% fees)
+    function _getRewardTransmissionFactor() private view returns (uint256) {
+        address accountant = PROTOCOL_CONTROLLER.accountant(PROTOCOL_ID);
+        if (accountant == address(0)) return 1e18; // No fees if no accountant
+
+        uint256 protocolFee = IAccountant(accountant).getProtocolFeePercent();
+        uint256 harvestFee = IAccountant(accountant).getHarvestFeePercent();
+
+        return 1e18 - protocolFee - harvestFee;
     }
 
     /// @dev Stores manual locker weight configuration for a gauge.
