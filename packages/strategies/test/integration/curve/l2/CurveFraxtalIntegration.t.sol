@@ -19,7 +19,8 @@ contract CurveFraxtalIntegrationTest is CurveL2Integration {
             minter: CurveProtocol.FACTORY,
             boostProvider: CurveProtocol.VECRV,
             gaugeController: CurveProtocol.FACTORY,
-            oldStrategy: address(0)
+            oldStrategy: address(0),
+            veCrv: CurveProtocol.VECRV
         }),
         convex: ConvexConfig({
             isOnlyBoost: true,

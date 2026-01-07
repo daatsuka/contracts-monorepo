@@ -25,7 +25,8 @@ contract CurveMainnetIntegrationTest is CurveIntegration {
                 minter: CurveProtocol.MINTER,
                 boostProvider: CurveProtocol.VE_BOOST,
                 gaugeController: CurveProtocol.GAUGE_CONTROLLER,
-                oldStrategy: CurveLocker.STRATEGY
+                oldStrategy: CurveLocker.STRATEGY,
+                veCrv: CurveProtocol.VECRV
             }),
             convex: ConvexConfig({
                 isOnlyBoost: true,

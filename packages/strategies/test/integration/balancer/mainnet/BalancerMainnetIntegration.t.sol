@@ -48,7 +48,8 @@ contract BalancerMainnetIntegrationTest is BalancerIntegration {
                 minter: BalancerProtocol.MINTER,
                 boostProvider: BalancerProtocol.VE_BOOST,
                 oldStrategy: BalancerLocker.STRATEGY,
-                gaugeController: BalancerProtocol.GAUGE_CONTROLLER
+                gaugeController: BalancerProtocol.GAUGE_CONTROLLER,
+                veCrv: address(0) // Not applicable for Balancer - v2.0 formula will fall back
             }),
             aura: AuraConfig({
                 enabled: true,

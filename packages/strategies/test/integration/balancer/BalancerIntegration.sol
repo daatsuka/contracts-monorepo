@@ -29,6 +29,7 @@ abstract contract BalancerIntegration is BaseIntegrationTest {
         address boostProvider;
         address oldStrategy;
         address gaugeController;
+        address veCrv;
     }
 
     /// @notice Aura-specific configuration.
@@ -105,7 +106,9 @@ abstract contract BalancerIntegration is BaseIntegrationTest {
                 _protocolController: address(protocolController),
                 _sidecarFactory: sidecarFactory,
                 _boostProvider: config.base.boostProvider,
-                _sidecarBoostHolder: config.aura.auraBoostHolder
+                _sidecarBoostHolder: config.aura.auraBoostHolder,
+                _protocolId: config.base.protocolId,
+                _veCrv: config.base.veCrv
             });
         }
 
