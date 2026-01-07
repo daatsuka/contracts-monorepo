@@ -93,9 +93,15 @@ importers:
       '@stake-dao/strategies':
         specifier: workspace:*
         version: link:../strategies
+      '@stake-dao/votemarket':
+        specifier: workspace:*
+        version: link:../votemarket
       forge-std:
         specifier: github:foundry-rs/forge-std#v1.9.5
         version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66
+      solady:
+        specifier: github:vectorized/solady
+        version: https://codeload.github.com/vectorized/solady/tar.gz/90db92ce173856605d24a554969f2c67cadbc7e9
 
   packages/shared:
     dependencies:

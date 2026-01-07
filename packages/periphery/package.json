@@ -8,6 +8,8 @@
 		"@stake-dao/shared": "workspace:*",
 		"@stake-dao/strategies": "workspace:*",
 		"@stake-dao/lockers-contracts": "workspace:*",
-		"forge-std": "github:foundry-rs/forge-std#v1.9.5"
+		"@stake-dao/votemarket": "workspace:*",
+		"forge-std": "github:foundry-rs/forge-std#v1.9.5",
+		"solady": "github:vectorized/solady"
 	}
 }

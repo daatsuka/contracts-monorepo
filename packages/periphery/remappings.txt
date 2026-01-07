@@ -1,8 +1,10 @@
 forge-std=node_modules/forge-std/
 @shared=node_modules/@stake-dao/shared/
 @openzeppelin/contracts=node_modules/@openzeppelin/contracts
+@solady=node_modules/solady/
 @interfaces=node_modules/@stake-dao/interfaces/src/interfaces
 @address-book=node_modules/@stake-dao/address-book/
 @strategies=node_modules/@stake-dao/strategies/
 @lockers=node_modules/@stake-dao/lockers/
 @safe=node_modules/@stake-dao/strategies/node_modules/@safe-global/safe-smart-account
+@votemarket=node_modules/@stake-dao/votemarket/
