@@ -157,6 +157,18 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0
 
+  packages/votemarket:
+    devDependencies:
+      '@stake-dao/periphery':
+        specifier: workspace:*
+        version: link:../periphery
+      forge-std:
+        specifier: github:foundry-rs/forge-std#v1.9.5
+        version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66
+      solady:
+        specifier: github:vectorized/solady
+        version: https://codeload.github.com/vectorized/solady/tar.gz/90db92ce173856605d24a554969f2c67cadbc7e9
+
 packages:
 
   '@adraffy/ens-normalize@1.10.1':
@@ -2134,6 +2146,10 @@ packages:
   solady@https://codeload.github.com/Vectorized/solady/tar.gz/aa7b67ae0a88fd9b17b7ccca1988d215177ecad0:
     resolution: {tarball: https://codeload.github.com/Vectorized/solady/tar.gz/aa7b67ae0a88fd9b17b7ccca1988d215177ecad0}
     version: 0.0.288
+
+  solady@https://codeload.github.com/vectorized/solady/tar.gz/90db92ce173856605d24a554969f2c67cadbc7e9:
+    resolution: {tarball: https://codeload.github.com/vectorized/solady/tar.gz/90db92ce173856605d24a554969f2c67cadbc7e9}
+    version: 0.1.26
 
   solady@https://codeload.github.com/vectorized/solady/tar.gz/b609a9c79ce541c2beca7a7d247665e7c93942a3:
     resolution: {tarball: https://codeload.github.com/vectorized/solady/tar.gz/b609a9c79ce541c2beca7a7d247665e7c93942a3}
@@ -4947,6 +4963,8 @@ snapshots:
       is-fullwidth-code-point: 3.0.0
 
   solady@https://codeload.github.com/Vectorized/solady/tar.gz/aa7b67ae0a88fd9b17b7ccca1988d215177ecad0: {}
+
+  solady@https://codeload.github.com/vectorized/solady/tar.gz/90db92ce173856605d24a554969f2c67cadbc7e9: {}
 
   solady@https://codeload.github.com/vectorized/solady/tar.gz/b609a9c79ce541c2beca7a7d247665e7c93942a3: {}
 

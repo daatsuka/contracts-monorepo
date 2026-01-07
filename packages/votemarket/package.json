@@ -1,0 +1,9 @@
+{
+	"name": "@stake-dao/votemarket",
+	"version": "1.0.0",
+	"devDependencies": {
+		"solady": "github:vectorized/solady",
+		"forge-std": "github:foundry-rs/forge-std#v1.9.5",
+		"@stake-dao/periphery": "workspace:*"
+	}
+}
