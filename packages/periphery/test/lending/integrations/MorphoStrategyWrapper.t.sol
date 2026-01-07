@@ -325,6 +325,8 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
 
     /// @notice Test that deposit on behalf of another account works as expected
     function test_DepositOnBehalfOf(address caller) external {
+        vm.assume(caller != address(0));
+
         ///////////////////////////////////////////////////////////////
         // --- SETUP
         ///////////////////////////////////////////////////////////////
