@@ -22,7 +22,8 @@ contract DeployFraxtal is BaseCurveDeploy {
             minter: CurveProtocol.FACTORY,
             boostProvider: CurveProtocol.VECRV,
             gaugeController: CurveProtocol.FACTORY,
-            oldStrategy: address(0)
+            oldStrategy: address(0),
+            veCrv: CurveProtocol.VECRV
         }),
         convex: ConvexConfig({
             isOnlyBoost: true,

@@ -22,7 +22,8 @@ contract DeployOptimism is BaseCurveDeploy {
             minter: CurveProtocol.FACTORY,
             boostProvider: CurveProtocol.VECRV,
             gaugeController: CurveProtocol.FACTORY,
-            oldStrategy: address(0)
+            oldStrategy: address(0),
+            veCrv: CurveProtocol.VECRV
         }),
         convex: ConvexConfig({isOnlyBoost: false, cvx: address(0), convexBoostHolder: address(0), booster: address(0)})
     });
