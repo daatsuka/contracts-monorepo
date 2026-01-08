@@ -29,6 +29,7 @@ contract VeBoostDelegation is Ownable {
     using SafeERC20 for IERC20;
 
     /// Errors
+    error ALREADY_MIGRATED();
     error NOT_ALLOWED();
     error NOT_STARTED_YET();
     error NOT_WEEK_ALIGNED();
@@ -137,6 +138,9 @@ contract VeBoostDelegation is Ownable {
 
     /// @notice The lastest reward distribute information.
     mapping(address => RewardData) public lastRewards;
+
+    /// @notice Tracks whether a user has been migrated via migrateDirectDelegator.
+    mapping(address => bool) public migrated;
 
     /**
      * Constructor *********************************
@@ -320,9 +324,11 @@ contract VeBoostDelegation is Ownable {
     /// @param _amount Delegation amount
     /// @param _endtime The boost end timestamp (must match actual VE_BOOST delegation expiry, week-aligned)
     function migrateDirectDelegator(address _user, uint256 _amount, uint256 _endtime) external onlyOwner {
+        require(!migrated[_user], ALREADY_MIGRATED());
         require(_amount > 0, TOO_LOW());
         require(_endtime > block.timestamp, TOO_LOW());
         require(_endtime % WEEK == 0, NOT_WEEK_ALIGNED());
+        migrated[_user] = true;
         _boost(_amount, _endtime, _user);
         emit DirectDelegatorMigrated(_user, _amount, _endtime);
     }
