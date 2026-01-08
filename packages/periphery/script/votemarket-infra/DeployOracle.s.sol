@@ -28,7 +28,18 @@ contract DeployOracle is Script {
     L1Sender public l1Sender;
     L1BlockOracleUpdater public l1BlockOracleUpdater;
 
-    string[] public chains = ["arbitrum", "optimism", "base", "polygon"];
+    struct Destination {
+        string name;
+        address l1BlockOracle;
+    }
+    Destination[] internal chainData;
+
+    constructor() {
+        chainData.push(Destination("arbitrum", address(0)));
+        chainData.push(Destination("optimism", 0x4200000000000000000000000000000000000015));
+        chainData.push(Destination("base", 0x4200000000000000000000000000000000000015));
+        chainData.push(Destination("polygon", address(0)));
+    }
 
     function run() public {
         vm.createSelectFork("optimism");
@@ -40,33 +51,25 @@ contract DeployOracle is Script {
         vm.broadcast(deployer);
         l1Sender = L1Sender(ICreate3Factory(CREATE3_FACTORY).deployCreate3(salt, initCode));
 
-        address l1BlockOracle = address(0);
-        for (uint256 i = 0; i < chains.length; i++) {
-            vm.createSelectFork(vm.rpcUrl(chains[i]));
-
-            if (i == 1) {
-                l1BlockOracle = 0x4200000000000000000000000000000000000015;
-            } else {
-                l1BlockOracle = address(0);
-            }
+        for (uint256 i = 0; i < chainData.length; i++) {
+            Destination memory chain = chainData[i];
+            vm.createSelectFork(vm.rpcUrl(chain.name));
 
             salt = bytes32(0x606a503e5178908f10597894b35b2be8685eab900045239010c8fdff04afcecf);
             initCode = abi.encodePacked(
-                type(L1BlockOracleUpdater).creationCode, abi.encode(l1BlockOracle, address(l1Sender), laPoste, oracle)
+                type(L1BlockOracleUpdater).creationCode,
+                abi.encode(chain.l1BlockOracle, address(l1Sender), laPoste, oracle)
             );
 
-            vm.broadcast(deployer);
+            vm.startBroadcast(deployer);
             l1BlockOracleUpdater = L1BlockOracleUpdater(ICreate3Factory(CREATE3_FACTORY).deployCreate3(salt, initCode));
 
-            vm.broadcast(deployer);
             Oracle(oracle).setAuthorizedBlockNumberProvider(address(l1BlockOracleUpdater));
 
-            vm.broadcast(deployer);
             Oracle(oracle).revokeAuthorizedBlockNumberProvider(old_L1BlockOracleUpdater);
 
-            if (i == 1) {
-                l1BlockOracleUpdater.updateL1BlockNumber();
-            }
+            if (chain.l1BlockOracle != address(0)) l1BlockOracleUpdater.updateL1BlockNumber();
+            vm.stopBroadcast();
         }
 
         vm.selectFork(1);
