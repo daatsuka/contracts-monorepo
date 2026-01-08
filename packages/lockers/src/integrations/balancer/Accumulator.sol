@@ -108,9 +108,14 @@ contract BalancerAccumulator is AccumulatorDelegableMultiToken, SafeModule {
     }
 
     /// @notice Override _notifyReward to support delegation for any token
+    /// @dev For delegatable tokens (BAL), only the portion from feeReceiver.split() is shared
+    ///      with the delegation contract. The portion from FeeDistributor goes 100% to gauge.
     /// @param _tokenReward token to notify
-    /// @param _amount amount to notify
+    /// @param _amount amount to notify (unused, balance is recalculated)
     function _notifyReward(address _tokenReward, uint256 _amount) internal virtual override {
+        // Track balance before split to isolate FeeDistributor vs feeReceiver portions
+        uint256 balanceBeforeSplit = IERC20(_tokenReward).balanceOf(address(this));
+
         // Split fees for the specified token using the fee receiver contract
         if (feeReceiver != address(0)) IFeeReceiver(feeReceiver).split(_tokenReward);
 
@@ -118,8 +123,15 @@ contract BalancerAccumulator is AccumulatorDelegableMultiToken, SafeModule {
         _amount = IERC20(_tokenReward).balanceOf(address(this));
         if (_amount == 0) return;
 
-        // Share the rewards with the delegation contract if the token is delegatable
-        if (_isDelegatableToken(_tokenReward)) _amount -= _shareWithDelegation(_tokenReward);
+        // Share delegation ONLY on the portion from feeReceiver.split(), not FeeDistributor
+        // FeeDistributor rewards (protocol fees) go 100% to gauge
+        // feeReceiver rewards (bribes/votemarket) are shared with boost delegators
+        if (_isDelegatableToken(_tokenReward)) {
+            uint256 fromSplit = _amount - balanceBeforeSplit;
+            if (fromSplit > 0) {
+                _amount -= _shareWithDelegationAmount(_tokenReward, fromSplit);
+            }
+        }
         if (_amount == 0) return;
 
         // Deposit the token to the gauge
@@ -158,7 +170,7 @@ contract BalancerAccumulator is AccumulatorDelegableMultiToken, SafeModule {
     }
 
     function version() external pure virtual override returns (string memory) {
-        return "4.1.0";
+        return "4.2.0";
     }
 
     function name() external view virtual override returns (string memory) {

@@ -113,7 +113,15 @@ abstract contract AccumulatorDelegableMultiToken is AccumulatorBase {
     /// @return delegationShare The amount shared with delegation
     function _shareWithDelegation(address _token) internal returns (uint256 delegationShare) {
         uint256 amount = IERC20(_token).balanceOf(address(this));
-        if (amount == 0) return 0;
+        return _shareWithDelegationAmount(_token, amount);
+    }
+
+    /// @notice Shares a specific amount of rewards with the delegation contract
+    /// @param _token The token to share with delegation
+    /// @param _amount The amount to calculate delegation share from
+    /// @return delegationShare The amount shared with delegation
+    function _shareWithDelegationAmount(address _token, uint256 _amount) internal returns (uint256 delegationShare) {
+        if (_amount == 0) return 0;
         if (veBoost == address(0) || veBoostDelegation == address(0)) return 0;
 
         /// Share the rewards with the delegation contract.
@@ -127,7 +135,7 @@ abstract contract AccumulatorDelegableMultiToken is AccumulatorBase {
         uint256 bpsDelegated = boostReceived * DENOMINATOR / lockerVEToken;
 
         /// Calculate the expected delegation share.
-        delegationShare = amount * bpsDelegated / DENOMINATOR;
+        delegationShare = _amount * bpsDelegated / DENOMINATOR;
 
         /// Apply the multiplier.
         if (multiplier != 0) delegationShare = delegationShare * multiplier / DENOMINATOR;
