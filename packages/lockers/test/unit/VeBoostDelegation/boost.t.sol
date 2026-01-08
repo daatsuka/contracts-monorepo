@@ -190,4 +190,21 @@ contract VeBoostDelegation__boost is VeBoostDelegationTest {
         assertEq(delegation.balanceOf(alice), 0);
         assertTrue(delegation.balanceOf(bob) > 0);
     }
+
+    /// @notice Verifies slope is calculated correctly as amount / duration
+    function test_SlopeCalculationIsCorrect() external {
+        uint256 amount = 1000 ether;
+        uint256 endtime = _weeksFromNow(8);
+        uint256 duration = endtime - block.timestamp;
+        uint256 expectedSlope = amount / duration;
+
+        _setupAliceBoost(amount, endtime);
+
+        (, uint112 slope,) = delegation.getBoost(alice);
+        assertEq(slope, expectedSlope, "Slope should be amount / duration");
+
+        // Also verify the bias is slope * duration
+        (uint112 bias,,) = delegation.getBoost(alice);
+        assertEq(bias, expectedSlope * duration, "Bias should equal slope * duration");
+    }
 }

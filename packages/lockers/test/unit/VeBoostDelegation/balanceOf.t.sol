@@ -95,4 +95,26 @@ contract VeBoostDelegation__balanceOf is VeBoostDelegationTest {
         assertTrue(balanceNow > balanceAfterFirstExpiry);
         assertTrue(balanceAfterFirstExpiry > 0); // Second boost still active
     }
+
+    /// @notice Verifies balance decays at correct rate (slope * elapsed time)
+    function test_BalanceDecaysAtCorrectRate() external {
+        uint256 amount = 1000 ether;
+        uint256 endtime = _weeksFromNow(8);
+        uint256 duration = endtime - block.timestamp;
+
+        _setupAliceBoost(amount, endtime);
+
+        uint256 initialBalance = delegation.balanceOf(alice);
+
+        // Warp forward by 1 week
+        vm.warp(block.timestamp + WEEK);
+
+        uint256 balanceAfterWeek = delegation.balanceOf(alice);
+        uint256 expectedDecay = (amount / duration) * WEEK;
+
+        // Balance should decrease by approximately slope * time_elapsed
+        assertApproxEqAbs(
+            initialBalance - balanceAfterWeek, expectedDecay, 1e15, "Decay rate should match slope * elapsed time"
+        );
+    }
 }

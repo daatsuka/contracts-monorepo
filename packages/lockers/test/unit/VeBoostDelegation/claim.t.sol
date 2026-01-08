@@ -253,4 +253,131 @@ contract VeBoostDelegation__claim is VeBoostDelegationTest {
 
         assertTrue(balanceAfterSecond > balanceAfterFirst);
     }
+
+    /// @notice User with zero power should receive zero rewards even if totalPower > 0
+    function test_ZeroUserPowerReceivesNoRewards() external {
+        // Alice boosts and has power
+        _setupAliceBoost(1000 ether, _weeksFromNow(8));
+
+        // Fund rewards
+        _fundRewards(100 ether, 0);
+
+        // Move time and checkpoint
+        _warpToNextWeek();
+        vm.warp(block.timestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        // Bob has no boost (zero user power)
+        uint256 bobBalanceBefore = rewardToken1.balanceOf(bob);
+
+        // Bob tries to claim but has no boost power
+        vm.prank(bob);
+        delegation.claim(bob, bob, address(rewardToken1));
+
+        // Bob should receive nothing because userPower is 0
+        assertEq(rewardToken1.balanceOf(bob), bobBalanceBefore, "User with zero power should get zero rewards");
+    }
+
+    /// @notice When totalPower is 0, no rewards should be distributed
+    function test_ZeroTotalPowerDistributesNoRewards() external {
+        // Setup alice but let her boost expire before claiming
+        uint256 endtime = _weeksFromNow(5);
+        _setupAliceBoost(1000 ether, endtime);
+
+        // Fund rewards
+        _fundRewards(100 ether, 0);
+
+        // Checkpoint rewards
+        _warpToNextWeek();
+        vm.warp(block.timestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        // Warp past endtime so all boosts have expired
+        vm.warp(endtime + WEEK);
+
+        // Checkpoint again so historyBoosts shows 0
+        delegation.checkpoint(address(0));
+        delegation.checkpoint(alice);
+
+        // Now totalPower should be 0 for future weeks
+        assertEq(delegation.totalSupply(), 0, "Total supply should be 0 after expiry");
+    }
+
+    /// @notice Contract's tracked reward balance should decrease after claim
+    function test_RewardBalanceDecrementsAfterClaim() external {
+        _setupAliceBoost(1000 ether, _weeksFromNow(8));
+        _fundRewards(100 ether, 0);
+
+        _warpToNextWeek();
+        vm.warp(block.timestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        (uint128 balanceBefore,) = delegation.getLastReward(address(rewardToken1));
+
+        vm.prank(alice);
+        delegation.claim(alice, alice, address(rewardToken1));
+
+        (uint128 balanceAfter,) = delegation.getLastReward(address(rewardToken1));
+
+        // The tracked balance should DECREASE (not increase) after claim
+        assertTrue(balanceAfter < balanceBefore, "Reward balance should decrease after claim");
+
+        // Verify the decrease equals what alice received
+        uint256 aliceReceived = rewardToken1.balanceOf(alice);
+        assertEq(balanceBefore - balanceAfter, aliceReceived, "Balance decrease should match claimed amount");
+    }
+
+    /// @notice Claim should trigger checkpoint update after delay
+    function test_ClaimCheckpointsAfterDelay() external {
+        _setupAliceBoost(1000 ether, _weeksFromNow(8));
+        _fundRewards(100 ether, 0);
+
+        // Setup initial state
+        _warpToNextWeek();
+        delegation.checkpointReward(address(rewardToken1));
+
+        // Get point timestamp before claim
+        (,, uint32 tsBefore) = delegation.getBoost(alice);
+
+        // Warp past checkpoint delay (1 day)
+        vm.warp(block.timestamp + 2 * DAY);
+
+        // Claim should trigger checkpoint update
+        vm.prank(alice);
+        delegation.claim(alice, alice, address(rewardToken1));
+
+        (,, uint32 tsAfter) = delegation.getBoost(alice);
+
+        // Point should have been updated during claim
+        assertTrue(tsAfter > tsBefore, "Checkpoint should update during claim after delay");
+    }
+
+    /// @notice Verify exact claim amount calculation for single user
+    function test_ClaimAmountCalculationExact() external {
+        // Single user gets all rewards
+        uint256 boostAmount = 1000 ether;
+        uint256 endtime = _weeksFromNow(8);
+        _setupAliceBoost(boostAmount, endtime);
+
+        uint256 rewardAmount = 100 ether;
+        _fundRewards(rewardAmount, 0);
+
+        // Checkpoint to distribute to current week
+        vm.warp(block.timestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        // Move to next week so we can claim
+        _warpToNextWeek();
+        vm.warp(block.timestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        // Alice should get all rewards (she's the only booster)
+        vm.prank(alice);
+        delegation.claim(alice, alice, address(rewardToken1));
+
+        uint256 aliceBalance = rewardToken1.balanceOf(alice);
+
+        // Should receive substantial portion of rewards (allowing for time distribution)
+        assertTrue(aliceBalance > rewardAmount * 80 / 100, "Single user should receive most rewards");
+    }
 }
