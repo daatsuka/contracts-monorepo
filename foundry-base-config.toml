@@ -24,7 +24,10 @@ include_push_bytes = true
 lint_on_build = false
 
 [profile.ci]
-verbosity = 4
+verbosity = 1
+
+[profile.ci.invariant]
+depth = 5
 
 [etherscan]
 bnb = { key = "${ETHERSCAN_KEY}", chain = 56 }

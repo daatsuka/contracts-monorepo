@@ -67,4 +67,4 @@ jobs:
 
       - name: Run tests
         working-directory: packages/lockers
-        run: forge test -v --fail-fast
+        run: forge test --fail-fast -j
