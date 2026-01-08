@@ -151,6 +151,12 @@ contract BalancerAccumulator is AccumulatorDelegableMultiToken, SafeModule {
         bytes memory returnData = _executeTransaction(
             FEE_DISTRIBUTOR, abi.encodeWithSelector(IFeeDistributor.claimTokens.selector, locker, rewardTokens)
         );
+
+        // When locker != gateway, the return data is wrapped as (bool, bytes) from locker.execute()
+        // We need to unwrap it before decoding the actual claim return data
+        if (locker != GATEWAY) {
+            (, returnData) = abi.decode(returnData, (bool, bytes));
+        }
         claimed = abi.decode(returnData, (uint256[]));
     }
 
@@ -170,7 +176,7 @@ contract BalancerAccumulator is AccumulatorDelegableMultiToken, SafeModule {
     }
 
     function version() external pure virtual override returns (string memory) {
-        return "4.2.0";
+        return "4.2.1";
     }
 
     function name() external view virtual override returns (string memory) {
