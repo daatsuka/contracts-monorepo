@@ -1,20 +1,12 @@
 # Stake DAO Contracts Monorepo
 
-```
-              ######
-      ####################
-    ############################
-  ##################################
- ######################################
-#########################################
-######        ##########################
- #####        #########################
-  #######   ###############   ## #######
-    #####  ############     #### ######
-          ###### #####     ##### ######
-         ######   #####    #####  #####
-        ######    #####    #####   ####
-```
+[![Lockers Tests](https://github.com/stake-dao/contracts-monorepo/actions/workflows/lockers_tests.yml/badge.svg)](https://github.com/stake-dao/contracts-monorepo/actions/workflows/lockers_tests.yml)
+[![Strategies Tests](https://github.com/stake-dao/contracts-monorepo/actions/workflows/strategies_tests.yml/badge.svg)](https://github.com/stake-dao/contracts-monorepo/actions/workflows/strategies_tests.yml)
+[![Votemarket Tests](https://github.com/stake-dao/contracts-monorepo/actions/workflows/votemarket_tests.yml/badge.svg)](https://github.com/stake-dao/contracts-monorepo/actions/workflows/votemarket_tests.yml)
+[![Periphery Tests](https://github.com/stake-dao/contracts-monorepo/actions/workflows/periphery_tests.yml/badge.svg)](https://github.com/stake-dao/contracts-monorepo/actions/workflows/periphery_tests.yml)
+
+![Solidity](https://img.shields.io/badge/Solidity-0.8.28-363636?logo=solidity)
+![Foundry](https://img.shields.io/badge/Built%20with-Foundry-FFDB1C?logo=foundry)
 
 ## Overview
 
@@ -41,8 +33,7 @@ The monorepo is organized into several key packages. Each package has its own RE
 ### Prerequisites
 
 - [Node.js](https://nodejs.org/) (v22+ recommended)
-- [pnpm](https://pnpm.io/) (v9+ recommended)
-- [Yarn](https://yarnpkg.com/) (v3.6.4+ recommended)
+- [pnpm](https://pnpm.io/) (v10+ recommended)
 - [Foundry](https://book.getfoundry.sh/) (for Solidity development)
 - [Vyper 0.3.10](https://docs.vyperlang.org/en/stable/installing-vyper.html) (required for compiling some gauge contracts in the lockers package)
 
