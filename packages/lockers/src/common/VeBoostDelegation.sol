@@ -324,6 +324,7 @@ contract VeBoostDelegation is Ownable {
     /// @param _amount Delegation amount
     /// @param _endtime The boost end timestamp (must match actual VE_BOOST delegation expiry, week-aligned)
     function migrateDirectDelegator(address _user, uint256 _amount, uint256 _endtime) external onlyOwner {
+        require(_user != address(0), ZERO_ADDRESS());
         require(!migrated[_user], ALREADY_MIGRATED());
         require(_amount > 0, TOO_LOW());
         require(_endtime > block.timestamp, TOO_LOW());
