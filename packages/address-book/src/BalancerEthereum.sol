@@ -18,7 +18,7 @@ library BalancerLocker {
     address internal constant LOCKER = 0xea79d1A83Da6DB43a85942767C389fE0ACf336A5;
     address internal constant DEPOSITOR = 0x3e0d44542972859de3CAdaF856B1a4FD351B4D2E;
     address internal constant GAUGE = 0x3E8C72655e48591d93e6dfdA16823dB0fF23d859;
-    address internal constant ACCUMULATOR = 0x2903DBEC58d193c34708dE22f89fd7A42b6d0Eb0;
+    address internal constant ACCUMULATOR = 0x8966893fE9c019B3697CD196bad1b21337c27776;
 
     address internal constant VOTER = 0xff09A9b50A4E9b9AB95D2DCb552E8469f9c891Ff;
 
@@ -44,6 +44,5 @@ library BalancerStrategy {
     address internal constant ALLOCATOR = 0xa1FFB26D128d9cd5a09E6206f518C92aA1dFDaa9;
     address internal constant FACTORY = 0x4E787ca515F9c958CE0Ad8e4EF968e5bfD181Ea6;
 
-    // TODO: Set actual address after VeBoostDelegationMultiRewards deployment
-    address internal constant VE_BOOST_DELEGATION = 0x000000000000000000000000000000000000dEaD;
+    address internal constant VE_BOOST_DELEGATION = 0xFdA13d04E56Ffcc7D2Aa4Ee93FB59b49afeB1688;
 }
