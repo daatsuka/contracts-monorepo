@@ -330,7 +330,7 @@ contract VeBoostDelegation is Ownable {
         require(_endtime > block.timestamp, TOO_LOW());
         require(_endtime % WEEK == 0, NOT_WEEK_ALIGNED());
         migrated[_user] = true;
-        _boost(_amount, _endtime, _user);
+        _boostInternal(_amount, _endtime, _user);
         emit DirectDelegatorMigrated(_user, _amount, _endtime);
     }
 
@@ -343,6 +343,15 @@ contract VeBoostDelegation is Ownable {
     /// @param _endtime The timestamp in seconds when the boost will end.
     /// @param _recipient The address of recipient who will receive the pool share.
     function _boost(uint256 _amount, uint256 _endtime, address _recipient) internal {
+        _boostInternal(_amount, _endtime, _recipient);
+        emit Boost(msg.sender, _recipient, _amount, _endtime);
+    }
+
+    /// @dev Internal function to update boost records without emitting event.
+    /// @param _amount The amount of veToken to boost.
+    /// @param _endtime The timestamp in seconds when the boost will end.
+    /// @param _recipient The address of recipient who will receive the pool share.
+    function _boostInternal(uint256 _amount, uint256 _endtime, address _recipient) internal {
         if (claimIndex[_recipient][rewardToken1] == 0) {
             claimIndex[_recipient][rewardToken1] = (block.timestamp / WEEK) * WEEK;
             claimIndex[_recipient][rewardToken2] = (block.timestamp / WEEK) * WEEK;
@@ -357,8 +366,6 @@ contract VeBoostDelegation is Ownable {
 
         // update user state
         _update(_bias, _slope, _endtime, _recipient);
-
-        emit Boost(msg.sender, _recipient, _amount, _endtime);
     }
 
     /// @dev Internal function to update veBoost point
