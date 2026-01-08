@@ -60,6 +60,12 @@ contract VeBoostDelegation is Ownable {
     /// @param _duration Min boosting duration
     event MinBoostDurationSet(uint256 _duration);
 
+    /// @notice Emitted when a direct delegator is migrated by governance.
+    /// @param _user The address of the migrated user.
+    /// @param _amount The amount of boost migrated.
+    /// @param _endtime The timestamp when the boost expires.
+    event DirectDelegatorMigrated(address indexed _user, uint256 _amount, uint256 _endtime);
+
     uint256 private constant REWARD_CHECKPOINT_DELAY = 1 days;
 
     /// @dev The number of seconds in a week.
@@ -314,9 +320,11 @@ contract VeBoostDelegation is Ownable {
     /// @param _amount Delegation amount
     /// @param _endtime The boost end timestamp (must match actual VE_BOOST delegation expiry, week-aligned)
     function migrateDirectDelegator(address _user, uint256 _amount, uint256 _endtime) external onlyOwner {
+        require(_amount > 0, TOO_LOW());
         require(_endtime > block.timestamp, TOO_LOW());
         require(_endtime % WEEK == 0, NOT_WEEK_ALIGNED());
         _boost(_amount, _endtime, _user);
+        emit DirectDelegatorMigrated(_user, _amount, _endtime);
     }
 
     /**
