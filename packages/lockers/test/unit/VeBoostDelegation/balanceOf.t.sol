@@ -20,6 +20,9 @@ contract VeBoostDelegation__balanceOf is VeBoostDelegationTest {
     function test_DecaysLinearlyOverTime() external {
         uint256 amount = 1000 ether;
         uint256 endtime = _weeksFromNow(8);
+        uint256 duration = endtime - block.timestamp;
+        uint256 slope = amount / duration;
+
         _setupAliceBoost(amount, endtime);
 
         uint256 balanceAtStart = delegation.balanceOf(alice);
@@ -32,15 +35,11 @@ contract VeBoostDelegation__balanceOf is VeBoostDelegationTest {
         vm.warp(block.timestamp + 2 * WEEK);
         uint256 balanceAfter4Weeks = delegation.balanceOf(alice);
 
-        assertTrue(balanceAtStart > balanceAfter2Weeks);
-        assertTrue(balanceAfter2Weeks > balanceAfter4Weeks);
+        // Calculate exact expected decay
+        uint256 decayPer2Weeks = slope * 2 * WEEK;
 
-        // Decay should be approximately linear
-        uint256 decayFirst2Weeks = balanceAtStart - balanceAfter2Weeks;
-        uint256 decaySecond2Weeks = balanceAfter2Weeks - balanceAfter4Weeks;
-
-        // Allow 1% tolerance for rounding
-        assertApproxEqRel(decayFirst2Weeks, decaySecond2Weeks, 0.01e18);
+        assertEq(balanceAtStart - balanceAfter2Weeks, decayPer2Weeks, "First 2 weeks decay must be exact");
+        assertEq(balanceAfter2Weeks - balanceAfter4Weeks, decayPer2Weeks, "Second 2 weeks decay must be exact");
     }
 
     function test_ReturnsZeroAfterEndtime() external {

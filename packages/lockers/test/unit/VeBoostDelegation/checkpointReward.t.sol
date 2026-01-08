@@ -14,14 +14,52 @@ contract VeBoostDelegation__checkpointReward is VeBoostDelegationTest {
         delegation.checkpointReward(randomToken);
     }
 
-    function test_AcceptsRewardToken1() external {
+    function test_AcceptsRewardToken1_UpdatesState() external {
+        _fundRewards(100 ether, 0);
+        vm.warp(startTimestamp + 2 * DAY);
+
         delegation.checkpointReward(address(rewardToken1));
-        // Should not revert
+
+        (, uint128 timestamp) = delegation.getLastReward(address(rewardToken1));
+        assertEq(timestamp, block.timestamp);
+
+        (uint128 balance,) = delegation.getLastReward(address(rewardToken1));
+        assertEq(balance, 100 ether);
     }
 
-    function test_AcceptsRewardToken2() external {
+    function test_AcceptsRewardToken2_UpdatesState() external {
+        _fundRewards(0, 50 ether);
+        vm.warp(startTimestamp + 2 * DAY);
+
         delegation.checkpointReward(address(rewardToken2));
-        // Should not revert
+
+        (, uint128 timestamp) = delegation.getLastReward(address(rewardToken2));
+        assertEq(timestamp, block.timestamp);
+
+        (uint128 balance,) = delegation.getLastReward(address(rewardToken2));
+        assertEq(balance, 50 ether);
+    }
+
+    function test_RevertsIfBeforeStartTimestamp() external {
+        // Deploy with future start timestamp
+        uint256 futureStart = block.timestamp + 10 * WEEK;
+
+        VeBoostDelegationHarness futureDelegation = new VeBoostDelegationHarness(
+            lockerProxy,
+            address(veBoost),
+            address(rewardToken1),
+            address(rewardToken2),
+            "Future Delegation",
+            "FUTURE",
+            futureStart
+        );
+
+        // Fund it with rewards
+        deal(address(rewardToken1), address(futureDelegation), 100 ether);
+
+        // Should revert because block.timestamp < lastRewards.timestamp
+        vm.expectRevert(VeBoostDelegation.NOT_STARTED_YET.selector);
+        futureDelegation.checkpointReward(address(rewardToken1));
     }
 
     function test_UpdatesLastRewardTimestamp() external {

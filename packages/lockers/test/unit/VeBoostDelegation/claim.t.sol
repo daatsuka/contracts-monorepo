@@ -34,15 +34,17 @@ contract VeBoostDelegation__claim is VeBoostDelegationTest {
         _setupAliceBoost(1000 ether, _weeksFromNow(8));
         _fundRewards(100 ether, 0);
 
-        // Move time and checkpoint
         _warpToNextWeek();
         vm.warp(block.timestamp + 2 * DAY);
         delegation.checkpointReward(address(rewardToken1));
 
-        // Alice claims for herself
+        uint256 balanceBefore = rewardToken1.balanceOf(alice);
+
         vm.prank(alice);
         delegation.claim(alice, alice, address(rewardToken1));
-        // Should not revert
+
+        // Must receive rewards (exact amount verified in other tests)
+        assertTrue(rewardToken1.balanceOf(alice) > balanceBefore);
     }
 
     function test_AllowsCallerToClaimForUserToUser() external {
@@ -53,10 +55,14 @@ contract VeBoostDelegation__claim is VeBoostDelegationTest {
         vm.warp(block.timestamp + 2 * DAY);
         delegation.checkpointReward(address(rewardToken1));
 
+        uint256 balanceBefore = rewardToken1.balanceOf(alice);
+
         // Bob claims for alice, sending to alice
         vm.prank(bob);
         delegation.claim(alice, alice, address(rewardToken1));
-        // Should not revert
+
+        // Must receive rewards (exact amount verified in other tests)
+        assertTrue(rewardToken1.balanceOf(alice) > balanceBefore);
     }
 
     function test_AllowsUserToClaimToDifferentRecipient() external {
@@ -67,10 +73,14 @@ contract VeBoostDelegation__claim is VeBoostDelegationTest {
         vm.warp(block.timestamp + 2 * DAY);
         delegation.checkpointReward(address(rewardToken1));
 
+        uint256 balanceBefore = rewardToken1.balanceOf(bob);
+
         // Alice claims to bob
         vm.prank(alice);
         delegation.claim(alice, bob, address(rewardToken1));
-        // Should not revert
+
+        // Bob must receive rewards (exact amount verified in other tests)
+        assertTrue(rewardToken1.balanceOf(bob) > balanceBefore);
     }
 
     function test_TransfersRewardsToRecipient() external {
@@ -179,33 +189,47 @@ contract VeBoostDelegation__claim is VeBoostDelegationTest {
         assertTrue(rewardToken1.balanceOf(alice) > 0);
     }
 
-    function test_DistributesProportionally() external {
-        // Setup two users with equal boost
-        veBoost.setDelegableBalance(alice, 1000 ether);
-        veBoost.setDelegableBalance(bob, 1000 ether);
+    function test_DistributesProportionallyExact() external {
+        // Setup two users with known ratio
+        uint256 aliceAmount = 1000 ether;
+        uint256 bobAmount = 500 ether;
+        veBoost.setDelegableBalance(alice, aliceAmount);
+        veBoost.setDelegableBalance(bob, bobAmount);
         uint256 endtime = _weeksFromNow(8);
 
         vm.prank(alice);
-        delegation.boost(1000 ether, endtime, alice);
+        delegation.boost(aliceAmount, endtime, alice);
         vm.prank(bob);
-        delegation.boost(1000 ether, endtime, bob);
+        delegation.boost(bobAmount, endtime, bob);
 
-        _fundRewards(100 ether, 0);
+        uint256 rewardAmount = 300 ether;
+        _fundRewards(rewardAmount, 0);
 
         _warpToNextWeek();
         vm.warp(block.timestamp + 2 * DAY);
         delegation.checkpointReward(address(rewardToken1));
+
+        // Get history boosts for the reward week
+        uint256 rewardWeek = startTimestamp;
+        uint256 alicePower = delegation.getHistoryBoost(alice, rewardWeek);
+        uint256 bobPower = delegation.getHistoryBoost(bob, rewardWeek);
+        uint256 totalPower = delegation.getHistoryBoost(address(0), rewardWeek);
+        uint256 weeklyReward = delegation.getWeeklyReward(address(rewardToken1), rewardWeek);
 
         vm.prank(alice);
         delegation.claim(alice, alice, address(rewardToken1));
         vm.prank(bob);
         delegation.claim(bob, bob, address(rewardToken1));
 
-        // Both should have approximately equal rewards
         uint256 aliceRewards = rewardToken1.balanceOf(alice);
         uint256 bobRewards = rewardToken1.balanceOf(bob);
 
-        assertApproxEqRel(aliceRewards, bobRewards, 0.01e18); // 1% tolerance
+        // Exact calculation: userReward = (userPower * weeklyReward) / totalPower
+        uint256 expectedAlice = (alicePower * weeklyReward) / totalPower;
+        uint256 expectedBob = (bobPower * weeklyReward) / totalPower;
+
+        assertEq(aliceRewards, expectedAlice, "Alice rewards must match exact calculation");
+        assertEq(bobRewards, expectedBob, "Bob rewards must match exact calculation");
     }
 
     function test_HandlesMax50WeeksPerClaim() external {
@@ -352,9 +376,8 @@ contract VeBoostDelegation__claim is VeBoostDelegationTest {
         assertTrue(tsAfter > tsBefore, "Checkpoint should update during claim after delay");
     }
 
-    /// @notice Verify exact claim amount calculation for single user
-    function test_ClaimAmountCalculationExact() external {
-        // Single user gets all rewards
+    /// @notice Single user gets exactly the weekly reward amount
+    function test_SingleUserGetsAllWeeklyRewards() external {
         uint256 boostAmount = 1000 ether;
         uint256 endtime = _weeksFromNow(8);
         _setupAliceBoost(boostAmount, endtime);
@@ -371,13 +394,14 @@ contract VeBoostDelegation__claim is VeBoostDelegationTest {
         vm.warp(block.timestamp + 2 * DAY);
         delegation.checkpointReward(address(rewardToken1));
 
-        // Alice should get all rewards (she's the only booster)
+        // Get exact weekly reward for first week
+        uint256 firstWeek = startTimestamp;
+        uint256 weeklyReward = delegation.getWeeklyReward(address(rewardToken1), firstWeek);
+
         vm.prank(alice);
         delegation.claim(alice, alice, address(rewardToken1));
 
-        uint256 aliceBalance = rewardToken1.balanceOf(alice);
-
-        // Should receive substantial portion of rewards (allowing for time distribution)
-        assertTrue(aliceBalance > rewardAmount * 80 / 100, "Single user should receive most rewards");
+        // Single user gets exactly the weekly reward (userPower == totalPower)
+        assertEq(rewardToken1.balanceOf(alice), weeklyReward, "Single user must get exact weekly reward");
     }
 }

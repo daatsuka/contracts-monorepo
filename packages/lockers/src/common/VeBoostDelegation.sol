@@ -100,6 +100,9 @@ contract VeBoostDelegation is Ownable {
     /// The boost power can be represented as `bias - slope * (t - ts)` if the time `t` and `ts`
     /// is in the same epoch. If epoch cross happens, we will change the corresponding value based
     /// on slope changes.
+    /// @notice uint112 max is ~5.19e33 wei (~5.19e15 ether). Single boost amounts and cumulative
+    /// global totals must stay below this limit. Realistic veToken supplies (< 1e12 ether) are safe.
+    /// Amounts exceeding uint112 max will silently truncate during casting.
     struct Point {
         // The bias for the linear function
         uint112 bias;
@@ -369,6 +372,9 @@ contract VeBoostDelegation is Ownable {
     }
 
     /// @dev Internal function to update veBoost point
+    /// @notice Caller must ensure _bias and _slope fit in uint112. Values exceeding
+    /// type(uint112).max will silently truncate. This is safe for realistic veToken
+    /// supplies but would corrupt state for amounts > 5.19e33 wei.
     /// @param _bias The bias delta of the point.
     /// @param _slope The slope delta of the point.
     /// @param _endtime The endtime in seconds for the boost.
