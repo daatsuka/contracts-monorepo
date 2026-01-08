@@ -1,0 +1,256 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+
+import {VeBoostDelegation} from "src/common/VeBoostDelegation.sol";
+import "./utils/VeBoostDelegationTest.sol";
+
+contract VeBoostDelegation__claim is VeBoostDelegationTest {
+    event Claim(address indexed _owner, address indexed _recipient, address indexed _token, uint256 _amount);
+
+    function test_RevertsIfUserIsZeroAddress() external {
+        // When user is address(0), the NOT_ALLOWED check triggers first
+        // because msg.sender != address(0) and recipient != address(0)
+        // To test ZERO_ADDRESS, we need to claim for ourselves as address(0)
+        vm.prank(address(0));
+        vm.expectRevert(VeBoostDelegation.ZERO_ADDRESS.selector);
+        delegation.claim(address(0), address(0), address(rewardToken1));
+    }
+
+    function test_RevertsIfTokenNotSupported() external {
+        address randomToken = makeAddr("randomToken");
+
+        vm.expectRevert(VeBoostDelegation.TOKEN_NOT_SUPPORTED.selector);
+        delegation.claim(alice, alice, randomToken);
+    }
+
+    function test_RevertsIfCallerNotUserAndRecipientNotUser() external {
+        // Bob tries to claim for alice but send to himself
+        vm.prank(bob);
+        vm.expectRevert(VeBoostDelegation.NOT_ALLOWED.selector);
+        delegation.claim(alice, bob, address(rewardToken1));
+    }
+
+    function test_AllowsCallerToClaimForThemselves() external {
+        _setupAliceBoost(1000 ether, _weeksFromNow(8));
+        _fundRewards(100 ether, 0);
+
+        // Move time and checkpoint
+        _warpToNextWeek();
+        vm.warp(block.timestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        // Alice claims for herself
+        vm.prank(alice);
+        delegation.claim(alice, alice, address(rewardToken1));
+        // Should not revert
+    }
+
+    function test_AllowsCallerToClaimForUserToUser() external {
+        _setupAliceBoost(1000 ether, _weeksFromNow(8));
+        _fundRewards(100 ether, 0);
+
+        _warpToNextWeek();
+        vm.warp(block.timestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        // Bob claims for alice, sending to alice
+        vm.prank(bob);
+        delegation.claim(alice, alice, address(rewardToken1));
+        // Should not revert
+    }
+
+    function test_AllowsUserToClaimToDifferentRecipient() external {
+        _setupAliceBoost(1000 ether, _weeksFromNow(8));
+        _fundRewards(100 ether, 0);
+
+        _warpToNextWeek();
+        vm.warp(block.timestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        // Alice claims to bob
+        vm.prank(alice);
+        delegation.claim(alice, bob, address(rewardToken1));
+        // Should not revert
+    }
+
+    function test_TransfersRewardsToRecipient() external {
+        _setupAliceBoost(1000 ether, _weeksFromNow(8));
+        _fundRewards(100 ether, 0);
+
+        _warpToNextWeek();
+        vm.warp(block.timestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        uint256 bobBalanceBefore = rewardToken1.balanceOf(bob);
+
+        vm.prank(alice);
+        delegation.claim(alice, bob, address(rewardToken1));
+
+        assertTrue(rewardToken1.balanceOf(bob) > bobBalanceBefore);
+    }
+
+    function test_UpdatesClaimIndex() external {
+        _setupAliceBoost(1000 ether, _weeksFromNow(8));
+        _fundRewards(100 ether, 0);
+
+        _warpToNextWeek();
+        vm.warp(block.timestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        uint256 indexBefore = delegation.getClaimIndex(alice, address(rewardToken1));
+
+        vm.prank(alice);
+        delegation.claim(alice, alice, address(rewardToken1));
+
+        uint256 indexAfter = delegation.getClaimIndex(alice, address(rewardToken1));
+        assertTrue(indexAfter > indexBefore);
+    }
+
+    function test_EmitsClaimEvent() external {
+        _setupAliceBoost(1000 ether, _weeksFromNow(8));
+        _fundRewards(100 ether, 0);
+
+        _warpToNextWeek();
+        vm.warp(block.timestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        vm.prank(alice);
+        // We can't know exact amount, so just check event is emitted
+        vm.expectEmit(true, true, true, false);
+        emit Claim(alice, bob, address(rewardToken1), 0);
+        delegation.claim(alice, bob, address(rewardToken1));
+    }
+
+    function test_ReturnsZeroIfNoRewards() external {
+        _setupAliceBoost(1000 ether, _weeksFromNow(8));
+        // No rewards funded
+
+        _warpToNextWeek();
+        vm.warp(block.timestamp + 2 * DAY);
+
+        uint256 balanceBefore = rewardToken1.balanceOf(alice);
+
+        vm.prank(alice);
+        delegation.claim(alice, alice, address(rewardToken1));
+
+        assertEq(rewardToken1.balanceOf(alice), balanceBefore);
+    }
+
+    function test_DoesNotClaimCurrentWeek() external {
+        _setupAliceBoost(1000 ether, _weeksFromNow(8));
+        _fundRewards(100 ether, 0);
+
+        // Checkpoint but stay in same week
+        vm.warp(startTimestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        uint256 balanceBefore = rewardToken1.balanceOf(alice);
+
+        vm.prank(alice);
+        delegation.claim(alice, alice, address(rewardToken1));
+
+        // Should not receive anything for current week
+        assertEq(rewardToken1.balanceOf(alice), balanceBefore);
+    }
+
+    function test_ClaimsMultipleWeeks() external {
+        _setupAliceBoost(1000 ether, _weeksFromNow(12));
+
+        // Fund and checkpoint week 1
+        _fundRewards(50 ether, 0);
+        vm.warp(startTimestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        // Fund and checkpoint week 2
+        _warpToNextWeek();
+        _fundRewards(50 ether, 0);
+        vm.warp(block.timestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        // Move to week 3 to be able to claim weeks 1 and 2
+        _warpToNextWeek();
+        vm.warp(block.timestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        vm.prank(alice);
+        delegation.claim(alice, alice, address(rewardToken1));
+
+        // Alice should have received rewards from both weeks
+        assertTrue(rewardToken1.balanceOf(alice) > 0);
+    }
+
+    function test_DistributesProportionally() external {
+        // Setup two users with equal boost
+        veBoost.setDelegableBalance(alice, 1000 ether);
+        veBoost.setDelegableBalance(bob, 1000 ether);
+        uint256 endtime = _weeksFromNow(8);
+
+        vm.prank(alice);
+        delegation.boost(1000 ether, endtime, alice);
+        vm.prank(bob);
+        delegation.boost(1000 ether, endtime, bob);
+
+        _fundRewards(100 ether, 0);
+
+        _warpToNextWeek();
+        vm.warp(block.timestamp + 2 * DAY);
+        delegation.checkpointReward(address(rewardToken1));
+
+        vm.prank(alice);
+        delegation.claim(alice, alice, address(rewardToken1));
+        vm.prank(bob);
+        delegation.claim(bob, bob, address(rewardToken1));
+
+        // Both should have approximately equal rewards
+        uint256 aliceRewards = rewardToken1.balanceOf(alice);
+        uint256 bobRewards = rewardToken1.balanceOf(bob);
+
+        assertApproxEqRel(aliceRewards, bobRewards, 0.01e18); // 1% tolerance
+    }
+
+    function test_HandlesMax50WeeksPerClaim() external {
+        _setupAliceBoost(1000 ether, _weeksFromNow(60));
+
+        // Fund rewards across many weeks
+        for (uint256 i = 0; i < 55; i++) {
+            _fundRewards(1 ether, 0);
+            _warpToNextWeek();
+            vm.warp(block.timestamp + 2 * DAY);
+            delegation.checkpointReward(address(rewardToken1));
+        }
+
+        uint256 indexBefore = delegation.getClaimIndex(alice, address(rewardToken1));
+
+        vm.prank(alice);
+        delegation.claim(alice, alice, address(rewardToken1));
+
+        uint256 indexAfter = delegation.getClaimIndex(alice, address(rewardToken1));
+
+        // Should advance by max 50 weeks
+        assertEq(indexAfter - indexBefore, 50 * WEEK);
+    }
+
+    function test_CanClaimRemainingAfterMax50() external {
+        _setupAliceBoost(1000 ether, _weeksFromNow(60));
+
+        // Fund rewards across many weeks
+        for (uint256 i = 0; i < 55; i++) {
+            _fundRewards(1 ether, 0);
+            _warpToNextWeek();
+            vm.warp(block.timestamp + 2 * DAY);
+            delegation.checkpointReward(address(rewardToken1));
+        }
+
+        // First claim - 50 weeks
+        vm.prank(alice);
+        delegation.claim(alice, alice, address(rewardToken1));
+        uint256 balanceAfterFirst = rewardToken1.balanceOf(alice);
+
+        // Second claim - remaining weeks
+        vm.prank(alice);
+        delegation.claim(alice, alice, address(rewardToken1));
+        uint256 balanceAfterSecond = rewardToken1.balanceOf(alice);
+
+        assertTrue(balanceAfterSecond > balanceAfterFirst);
+    }
+}
