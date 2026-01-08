@@ -31,6 +31,7 @@ contract VeBoostDelegation is Ownable {
     /// Errors
     error NOT_ALLOWED();
     error NOT_STARTED_YET();
+    error NOT_WEEK_ALIGNED();
     error TOO_LOW();
     error TOKEN_NOT_SUPPORTED();
     error ZERO_ADDRESS();
@@ -217,14 +218,16 @@ contract VeBoostDelegation is Ownable {
     /// @param _endtime The timestamp in seconds when the boost will end.
     /// @param _recipient The address of recipient who will receive the pool share.
     function boost(uint256 _amount, uint256 _endtime, address _recipient) public {
-        if (_recipient == address(0)) revert ZERO_ADDRESS();
+        require(_recipient != address(0), ZERO_ADDRESS());
         if (_amount == type(uint256).max) {
             _amount = IVeBoost(veBoost).delegable_balance(msg.sender);
         }
+        require(_amount > 0, TOO_LOW());
+        require(_endtime % WEEK == 0, NOT_WEEK_ALIGNED());
 
         // check if the _endTime is at least minBoostDuration
         uint256 currentWeek = (block.timestamp / WEEK) * WEEK;
-        if (_endtime < currentWeek + minBoostDuration) revert TOO_LOW();
+        require(_endtime >= currentWeek + minBoostDuration, TOO_LOW());
 
         IVeBoost(veBoost).boost(lockerProxy, _amount, _endtime, msg.sender);
 
@@ -309,8 +312,10 @@ contract VeBoostDelegation is Ownable {
     ///      Governance is responsible for providing correct _endtime matching actual delegation.
     /// @param _user User address
     /// @param _amount Delegation amount
-    /// @param _endtime The boost end timestamp (must match actual VE_BOOST delegation expiry)
+    /// @param _endtime The boost end timestamp (must match actual VE_BOOST delegation expiry, week-aligned)
     function migrateDirectDelegator(address _user, uint256 _amount, uint256 _endtime) external onlyOwner {
+        require(_endtime > block.timestamp, TOO_LOW());
+        require(_endtime % WEEK == 0, NOT_WEEK_ALIGNED());
         _boost(_amount, _endtime, _user);
     }
 
