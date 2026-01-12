@@ -106,10 +106,24 @@ contract ProtocolContext__executeTransaction is ProtocolContextBaseTest {
         ProtocolContextHarness protocolContextHarness =
             new ProtocolContextHarness(protocolId, protocolController, accountantMocked, address(locker), gateway);
 
+        // Mock the return data: Locker.execute returns (bool success_, bytes memory result_)
+        bytes memory wrappedReturnData = abi.encode(true, "");
+        vm.mockCall(
+            gateway,
+            abi.encodeWithSelector(
+                IModuleManager.execTransactionFromModuleReturnData.selector,
+                locker,
+                0,
+                abi.encodeWithSignature("execute(address,uint256,bytes)", target, 0, data),
+                IModuleManager.Operation.Call
+            ),
+            abi.encode(true, wrappedReturnData)
+        );
+
         vm.expectCall(
             gateway,
             abi.encodeWithSelector(
-                IModuleManager.execTransactionFromModule.selector,
+                IModuleManager.execTransactionFromModuleReturnData.selector,
                 locker,
                 0,
                 abi.encodeWithSignature("execute(address,uint256,bytes)", target, 0, data),
@@ -124,9 +138,10 @@ contract ProtocolContext__executeTransaction is ProtocolContextBaseTest {
     function test_ReturnsTheSuccessOfTheTransactionIfLockerNotEqualsGateway(
         address target,
         bytes memory data,
-        bool success
+        bool innerSuccess
     ) external {
         // it returns the success of the transaction if locker not equals gateway
+        // The success returned should reflect the INNER call success, not just the outer call
 
         address accountantMocked = address(new MockAccountant());
         address gateway = address(new MockModuleManager());
@@ -143,20 +158,23 @@ contract ProtocolContext__executeTransaction is ProtocolContextBaseTest {
         ProtocolContextHarness protocolContextHarness =
             new ProtocolContextHarness(protocolId, protocolController, accountantMocked, address(locker), gateway);
 
+        // Mock the return data: Locker.execute returns (bool success_, bytes memory result_)
+        // Outer call succeeds, but inner success is parameterized
+        bytes memory wrappedReturnData = abi.encode(innerSuccess, "");
         vm.mockCall(
             gateway,
             abi.encodeWithSelector(
-                IModuleManager.execTransactionFromModule.selector,
+                IModuleManager.execTransactionFromModuleReturnData.selector,
                 locker,
                 0,
                 abi.encodeWithSignature("execute(address,uint256,bytes)", target, 0, data),
                 IModuleManager.Operation.Call
             ),
-            abi.encode(success)
+            abi.encode(true, wrappedReturnData)
         );
 
         bool result = protocolContextHarness._expose_executeTransaction(target, data);
-        assertEq(result, success);
+        assertEq(result, innerSuccess, "Should return the inner call success, not outer");
     }
 
     function test_RevertIfTheTransactionRevertsIfLockerNotEqualsGateway(address target, bytes memory data) external {
@@ -180,7 +198,7 @@ contract ProtocolContext__executeTransaction is ProtocolContextBaseTest {
         vm.mockCallRevert(
             gateway,
             abi.encodeWithSelector(
-                IModuleManager.execTransactionFromModule.selector,
+                IModuleManager.execTransactionFromModuleReturnData.selector,
                 locker,
                 0,
                 abi.encodeWithSignature("execute(address,uint256,bytes)", target, 0, data),
@@ -190,5 +208,111 @@ contract ProtocolContext__executeTransaction is ProtocolContextBaseTest {
         );
         vm.expectRevert("UNEXPECTED_REVERT");
         protocolContextHarness._expose_executeTransaction(target, data);
+    }
+
+    /// @notice Test that inner call failure is correctly detected and returned as false
+    /// @dev This is the key test for the bug fix - verifies that when outer call succeeds
+    ///      but inner call fails, the function returns false
+    function test_ReturnsFalseWhenInnerCallFails_LockerNotEqualsGateway(address target, bytes memory data) external {
+        address accountantMocked = address(new MockAccountant());
+        address gateway = address(new MockModuleManager());
+        address lockerAddr = makeAddr("locker");
+
+        vm.mockCall(
+            accountantMocked, abi.encodeWithSelector(IAccountant.REWARD_TOKEN.selector), abi.encode(makeAddr("token"))
+        );
+
+        ProtocolContextHarness protocolContextHarness =
+            new ProtocolContextHarness(protocolId, protocolController, accountantMocked, lockerAddr, gateway);
+
+        // Mock: outer call succeeds (true), but inner call fails (false)
+        // This simulates the bug scenario where Locker.execute returns (false, errorData)
+        bytes memory wrappedReturnData = abi.encode(false, "inner call failed");
+        vm.mockCall(
+            gateway,
+            abi.encodeWithSelector(
+                IModuleManager.execTransactionFromModuleReturnData.selector,
+                lockerAddr,
+                0,
+                abi.encodeWithSignature("execute(address,uint256,bytes)", target, 0, data),
+                IModuleManager.Operation.Call
+            ),
+            abi.encode(true, wrappedReturnData) // outer succeeds, inner fails
+        );
+
+        bool result = protocolContextHarness._expose_executeTransaction(target, data);
+        assertFalse(result, "Should return false when inner call fails");
+    }
+
+    /// @notice Test that _executeTransactionReturnData correctly unwraps inner return data
+    function test_ExecuteTransactionReturnData_UnwrapsInnerReturnData(address target, bytes memory data) external {
+        address accountantMocked = address(new MockAccountant());
+        address gateway = address(new MockModuleManager());
+        address lockerAddr = makeAddr("locker");
+
+        vm.mockCall(
+            accountantMocked, abi.encodeWithSelector(IAccountant.REWARD_TOKEN.selector), abi.encode(makeAddr("token"))
+        );
+
+        ProtocolContextHarness protocolContextHarness =
+            new ProtocolContextHarness(protocolId, protocolController, accountantMocked, lockerAddr, gateway);
+
+        // Mock: inner call succeeds with specific return data
+        bytes memory expectedInnerData = abi.encode(uint256(42));
+        bytes memory wrappedReturnData = abi.encode(true, expectedInnerData);
+        vm.mockCall(
+            gateway,
+            abi.encodeWithSelector(
+                IModuleManager.execTransactionFromModuleReturnData.selector,
+                lockerAddr,
+                0,
+                abi.encodeWithSignature("execute(address,uint256,bytes)", target, 0, data),
+                IModuleManager.Operation.Call
+            ),
+            abi.encode(true, wrappedReturnData)
+        );
+
+        (bool success, bytes memory returnData) =
+            protocolContextHarness._expose_executeTransactionReturnData(target, data);
+
+        assertTrue(success, "Should return true when inner call succeeds");
+        assertEq(returnData, expectedInnerData, "Should unwrap and return inner return data");
+    }
+
+    /// @notice Test that _executeTransactionReturnData returns failure when inner call fails
+    function test_ExecuteTransactionReturnData_ReturnsFailureOnInnerCallFailure(address target, bytes memory data)
+        external
+    {
+        address accountantMocked = address(new MockAccountant());
+        address gateway = address(new MockModuleManager());
+        address lockerAddr = makeAddr("locker");
+
+        vm.mockCall(
+            accountantMocked, abi.encodeWithSelector(IAccountant.REWARD_TOKEN.selector), abi.encode(makeAddr("token"))
+        );
+
+        ProtocolContextHarness protocolContextHarness =
+            new ProtocolContextHarness(protocolId, protocolController, accountantMocked, lockerAddr, gateway);
+
+        // Mock: outer succeeds but inner fails
+        bytes memory errorData = "inner error";
+        bytes memory wrappedReturnData = abi.encode(false, errorData);
+        vm.mockCall(
+            gateway,
+            abi.encodeWithSelector(
+                IModuleManager.execTransactionFromModuleReturnData.selector,
+                lockerAddr,
+                0,
+                abi.encodeWithSignature("execute(address,uint256,bytes)", target, 0, data),
+                IModuleManager.Operation.Call
+            ),
+            abi.encode(true, wrappedReturnData)
+        );
+
+        (bool success, bytes memory returnData) =
+            protocolContextHarness._expose_executeTransactionReturnData(target, data);
+
+        assertFalse(success, "Should return false when inner call fails");
+        assertEq(returnData, errorData, "Should return inner error data");
     }
 }

@@ -62,6 +62,10 @@ abstract contract SafeModule {
                     abi.encodeWithSignature("execute(address,uint256,bytes)", _target, 0, _data),
                     Enum.Operation.Call
                 );
+            // Decode inner success and return data from locker.execute() return value
+            if (success && returnData.length >= 32) {
+                (success, returnData) = abi.decode(returnData, (bool, bytes));
+            }
         }
 
         if (!success) revert ExecFromSafeModuleFailed();

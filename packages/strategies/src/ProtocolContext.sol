@@ -99,13 +99,18 @@ contract ProtocolContext {
         } else {
             // Mainnet pattern: Gateway instructs locker (which holds funds) to execute
             // The locker contract has the necessary approvals and balances
-            success = IModuleManager(GATEWAY)
-                .execTransactionFromModule(
+            bytes memory returnData;
+            (success, returnData) = IModuleManager(GATEWAY)
+                .execTransactionFromModuleReturnData(
                     LOCKER,
                     0,
                     abi.encodeWithSignature("execute(address,uint256,bytes)", target, 0, data),
                     IModuleManager.Operation.Call
                 );
+            // Decode inner success from Locker.execute() return value (bool success_, bytes memory result_)
+            if (success && returnData.length >= 32) {
+                (success,) = abi.decode(returnData, (bool, bytes));
+            }
         }
     }
 
@@ -134,6 +139,10 @@ contract ProtocolContext {
                     abi.encodeWithSignature("execute(address,uint256,bytes)", target, 0, data),
                     IModuleManager.Operation.Call
                 );
+            // Decode inner success and return data from Locker.execute() return value
+            if (success && returnData.length >= 32) {
+                (success, returnData) = abi.decode(returnData, (bool, bytes));
+            }
         }
     }
 }

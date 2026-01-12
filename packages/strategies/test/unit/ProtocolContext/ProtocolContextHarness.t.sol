@@ -11,4 +11,11 @@ contract ProtocolContextHarness is ProtocolContext {
     function _expose_executeTransaction(address target, bytes memory data) external returns (bool success) {
         return _executeTransaction(target, data);
     }
+
+    function _expose_executeTransactionReturnData(address target, bytes memory data)
+        external
+        returns (bool success, bytes memory returnData)
+    {
+        return _executeTransactionReturnData(target, data);
+    }
 }

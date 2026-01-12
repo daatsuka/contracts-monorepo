@@ -10,6 +10,13 @@ interface SimpleModuleManager {
         bytes calldata data,
         IModuleManager.Operation operation
     ) external returns (bool success);
+
+    function execTransactionFromModuleReturnData(
+        address to,
+        uint256 value,
+        bytes calldata data,
+        IModuleManager.Operation operation
+    ) external returns (bool success, bytes memory returnData);
 }
 
 contract MockGateway is SimpleModuleManager {
@@ -25,5 +32,13 @@ contract MockGateway is SimpleModuleManager {
         returns (bool success)
     {
         (success,) = locker.call{value: value}(data);
+    }
+
+    function execTransactionFromModuleReturnData(address, uint256 value, bytes calldata data, IModuleManager.Operation)
+        external
+        override
+        returns (bool success, bytes memory returnData)
+    {
+        (success, returnData) = locker.call{value: value}(data);
     }
 }

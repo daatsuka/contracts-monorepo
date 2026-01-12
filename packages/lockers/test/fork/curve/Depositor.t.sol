@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 import {CurveLocker, CurveProtocol, CurveStrategy} from "@address-book/src/CurveEthereum.sol";
 import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 import {ERC20} from "solady/src/tokens/ERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 import {CurveDepositor} from "src/integrations/curve/Depositor.sol";
 import {BaseDepositorTest} from "test/fork/BaseDepositorTest.sol";
@@ -30,5 +31,10 @@ contract CurveDepositorTest is BaseDepositorTest {
         /// Setup new Fee Distributor.
         vm.prank(governance);
         _enableModule(governance, CurveStrategy.GATEWAY, address(depositor));
+
+        // Ensure locker has approved veToken to spend CRV tokens
+        // This is required for veCRV.increase_amount() which calls transferFrom(locker, veToken, amount)
+        vm.prank(locker);
+        IERC20(token).approve(veToken, type(uint256).max);
     }
 }

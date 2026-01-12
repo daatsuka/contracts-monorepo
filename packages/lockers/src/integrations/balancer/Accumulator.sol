@@ -152,11 +152,8 @@ contract BalancerAccumulator is AccumulatorDelegableMultiToken, SafeModule {
             FEE_DISTRIBUTOR, abi.encodeWithSelector(IFeeDistributor.claimTokens.selector, locker, rewardTokens)
         );
 
-        // When locker != gateway, the return data is wrapped as (bool, bytes) from locker.execute()
-        // We need to unwrap it before decoding the actual claim return data
-        if (locker != GATEWAY) {
-            (, returnData) = abi.decode(returnData, (bool, bytes));
-        }
+        // SafeModule._executeTransaction now automatically unwraps the inner (bool, bytes) return data
+        // when locker != gateway, so we can directly decode the claim return data
         claimed = abi.decode(returnData, (uint256[]));
     }
 
