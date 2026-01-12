@@ -38,14 +38,29 @@ contract DeployStrategiesFix is Script {
     address constant BALANCER_GATEWAY = BalancerStrategyAddresses.GATEWAY;
     address constant BALANCER_MINTER = BalancerProtocol.MINTER;
 
+    // ============ Deployer ============
+    address constant DEPLOYER = 0x000755Fbe4A24d7478bfcFC1E561AfCE82d1ff62;
+
     // ============ Deployed Addresses ============
     address public newCurveStrategy;
     address public newBalancerStrategy;
 
-    function run() public {
-        uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
+    /// @notice Flag to indicate if running in test mode
+    bool public isTest;
 
-        vm.startBroadcast(deployerPrivateKey);
+    /// @notice Set test mode to use prank instead of broadcast
+    function setTestMode(bool _isTest) external {
+        isTest = _isTest;
+    }
+
+    function run() public {
+        console.log("Deployer:", DEPLOYER);
+
+        if (isTest) {
+            vm.startPrank(DEPLOYER);
+        } else {
+            vm.startBroadcast(DEPLOYER);
+        }
 
         // Deploy new CurveStrategy
         newCurveStrategy = address(
@@ -69,7 +84,11 @@ contract DeployStrategiesFix is Script {
             )
         );
 
-        vm.stopBroadcast();
+        if (isTest) {
+            vm.stopPrank();
+        } else {
+            vm.stopBroadcast();
+        }
 
         _logResults();
     }

@@ -11,6 +11,8 @@ import {ProtocolTimelock} from "src/governance/ProtocolTimelock.sol";
 import {TimelockController} from "@openzeppelin/contracts/governance/TimelockController.sol";
 import {IModuleManager} from "@interfaces/safe/IModuleManager.sol";
 import {Enum} from "@safe/contracts/Safe.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {CurveLocker} from "@address-book/src/CurveEthereum.sol";
 
 interface ISafe {
     function execTransaction(
@@ -40,17 +42,29 @@ interface ISafeMultiSend {
 
 /// @title GenerateStrategyUpgradeTimelockData
 /// @notice Generates timelock transaction data for upgrading CurveStrategy and BalancerStrategy.
-/// @dev    Includes all operations in one batch:
+/// @dev    Timelock batch includes (3 operations):
 ///         1. ProtocolController.setStrategy(CURVE, newCurveStrategy)
 ///         2. ProtocolController.setStrategy(BALANCER, newBalancerStrategy)
 ///         3. CurveGateway: disableModule(old) + enableModule(new)
-///         4. BalancerGateway: disableModule(old) + enableModule(new)
+///
+///         NOTE: BalancerGateway is owned by Governance Multisig (not Timelock),
+///         so its module update is output separately for manual multisig execution.
 ///
 /// Usage:
 ///   export NEW_CURVE_STRATEGY=0x...
 ///   export NEW_BALANCER_STRATEGY=0x...
 ///   forge script script/fix/GenerateStrategyUpgradeTimelockData.s.sol --rpc-url mainnet
 contract GenerateStrategyUpgradeTimelockData is Script {
+    struct StrategyParams {
+        address newCurveStrategy;
+        address newBalancerStrategy;
+        address curvePrevModule;
+        address balancerPrevModule;
+        uint256 stuckLpBalance;
+        uint256 minDelay;
+        bytes32 predecessor;
+        bytes32 salt;
+    }
     bytes4 internal constant CURVE_PROTOCOL_ID = bytes4(keccak256("CURVE"));
     bytes4 internal constant BALANCER_PROTOCOL_ID = bytes4(keccak256("BALANCER"));
 
@@ -72,111 +86,139 @@ contract GenerateStrategyUpgradeTimelockData is Script {
     // Safe linked list sentinel
     address constant SENTINEL = address(0x1);
 
+    // Balancer Gateway owner (1:1 multisig)
+    address constant BALANCER_GATEWAY_OWNER = 0xB0552b6860CE5C0202976Db056b5e3Cc4f9CC765;
+
+    // New strategy addresses (deployed)
+    address constant NEW_CURVE_STRATEGY = 0xb010C392F9572aEb5Ea3817e94DC6745421b2bb5;
+    address constant NEW_BALANCER_STRATEGY = 0xC676cc83acDFA14D56d97649F0A31d42AF2B57A3;
+
+    // Curve Locker for recovering stuck LP
+    address constant CURVE_LOCKER = CurveLocker.LOCKER;
+
+    // Stuck LP token from incident (pxETH/WETH)
+    address constant STUCK_LP_TOKEN = 0xa4c567c662349BeC3D0fB94C4e7f85bA95E208e4;
+
+    // Recovery recipient
+    address constant RECOVERY_RECIPIENT = 0xB0552b6860CE5C0202976Db056b5e3Cc4f9CC765;
+
     function run() public view {
-        address newCurveStrategy = vm.envAddress("NEW_CURVE_STRATEGY");
-        address newBalancerStrategy = vm.envAddress("NEW_BALANCER_STRATEGY");
-
-        require(newCurveStrategy != address(0), "NEW_CURVE_STRATEGY not set");
-        require(newBalancerStrategy != address(0), "NEW_BALANCER_STRATEGY not set");
-
-        _generateTimelockData(newCurveStrategy, newBalancerStrategy);
-    }
-
-    /// @notice Alternative entry point with hardcoded addresses
-    function runWithAddresses(address newCurveStrategy, address newBalancerStrategy) public view {
-        _generateTimelockData(newCurveStrategy, newBalancerStrategy);
+        _generateTimelockData(NEW_CURVE_STRATEGY, NEW_BALANCER_STRATEGY);
     }
 
     function _generateTimelockData(address newCurveStrategy, address newBalancerStrategy) internal view {
-        // Find prevModule for each old strategy
-        address curvePrevModule = _findPrevModule(CURVE_GATEWAY, OLD_CURVE_STRATEGY);
-        address balancerPrevModule = _findPrevModule(BALANCER_GATEWAY, OLD_BALANCER_STRATEGY);
+        StrategyParams memory p;
+        p.newCurveStrategy = newCurveStrategy;
+        p.newBalancerStrategy = newBalancerStrategy;
+        p.curvePrevModule = _findPrevModule(CURVE_GATEWAY, OLD_CURVE_STRATEGY);
+        p.balancerPrevModule = _findPrevModule(BALANCER_GATEWAY, OLD_BALANCER_STRATEGY);
+        p.stuckLpBalance = IERC20(STUCK_LP_TOKEN).balanceOf(CURVE_LOCKER);
+        p.predecessor = bytes32(0);
+        p.salt = keccak256("STRATEGY_UPGRADE_INNER_CALL_FIX_V1");
+        p.minDelay = ProtocolTimelock(payable(PROTOCOL_TIMELOCK)).getMinDelay();
 
-        // Build batch arrays - 4 calls total
-        uint256 numCalls = 4;
-        address[] memory targets = new address[](numCalls);
-        uint256[] memory values = new uint256[](numCalls);
-        bytes[] memory payloads = new bytes[](numCalls);
+        console.log("Stuck LP balance in Curve Locker:", p.stuckLpBalance);
 
-        // Initialize values to 0
-        for (uint256 i = 0; i < numCalls; i++) {
-            values[i] = 0;
-        }
+        _buildAndLog(p);
+    }
+
+    function _buildAndLog(StrategyParams memory p) internal pure {
+        // Build batch (4 transactions including LP recovery)
+        (address[] memory targets, uint256[] memory values, bytes[] memory payloads) = _buildBatch(p);
+
+        // Balancer Gateway calldata (for Governance Multisig, NOT in timelock batch)
+        bytes memory balancerGatewayCalldata = _buildGatewayExecTransaction(
+            BALANCER_GATEWAY, OLD_BALANCER_STRATEGY, p.newBalancerStrategy, p.balancerPrevModule, BALANCER_GATEWAY_OWNER
+        );
+
+        // Encode timelock calldata
+        bytes memory scheduleBatchData = _encodeScheduleBatch(targets, values, payloads, p.predecessor, p.salt, p.minDelay);
+        bytes memory executeBatchData = _encodeExecuteBatch(targets, values, payloads, p.predecessor, p.salt);
+
+        _logOutput(p, targets, payloads, scheduleBatchData, executeBatchData, balancerGatewayCalldata);
+    }
+
+    function _buildBatch(StrategyParams memory p)
+        internal
+        pure
+        returns (address[] memory targets, uint256[] memory values, bytes[] memory payloads)
+    {
+        targets = new address[](4);
+        values = new uint256[](4);
+        payloads = new bytes[](4);
 
         // 1. ProtocolController.setStrategy(CURVE)
         targets[0] = PROTOCOL_CONTROLLER;
-        payloads[0] = abi.encodeWithSelector(
-            ProtocolController.setStrategy.selector,
-            CURVE_PROTOCOL_ID,
-            newCurveStrategy
-        );
+        payloads[0] = abi.encodeWithSelector(ProtocolController.setStrategy.selector, CURVE_PROTOCOL_ID, p.newCurveStrategy);
 
         // 2. ProtocolController.setStrategy(BALANCER)
         targets[1] = PROTOCOL_CONTROLLER;
-        payloads[1] = abi.encodeWithSelector(
-            ProtocolController.setStrategy.selector,
-            BALANCER_PROTOCOL_ID,
-            newBalancerStrategy
-        );
+        payloads[1] =
+            abi.encodeWithSelector(ProtocolController.setStrategy.selector, BALANCER_PROTOCOL_ID, p.newBalancerStrategy);
 
         // 3. Curve Gateway: execTransaction (disable old + enable new via MultiSend)
         targets[2] = CURVE_GATEWAY;
         payloads[2] = _buildGatewayExecTransaction(
-            CURVE_GATEWAY,
-            OLD_CURVE_STRATEGY,
-            newCurveStrategy,
-            curvePrevModule
+            CURVE_GATEWAY, OLD_CURVE_STRATEGY, p.newCurveStrategy, p.curvePrevModule, PROTOCOL_TIMELOCK
         );
 
-        // 4. Balancer Gateway: execTransaction (disable old + enable new via MultiSend)
-        targets[3] = BALANCER_GATEWAY;
-        payloads[3] = _buildGatewayExecTransaction(
-            BALANCER_GATEWAY,
-            OLD_BALANCER_STRATEGY,
-            newBalancerStrategy,
-            balancerPrevModule
+        // 4. Curve Gateway: recover stuck LP tokens from locker to RECOVERY_RECIPIENT
+        targets[3] = CURVE_GATEWAY;
+        payloads[3] = _buildLpRecoveryTransaction(p.stuckLpBalance);
+    }
+
+    function _buildLpRecoveryTransaction(uint256 amount) internal pure returns (bytes memory) {
+        // Build transfer call: LP_TOKEN.transfer(RECOVERY_RECIPIENT, amount)
+        bytes memory transferData = abi.encodeWithSelector(IERC20.transfer.selector, RECOVERY_RECIPIENT, amount);
+
+        // Build locker.execute call: locker.execute(LP_TOKEN, 0, transferData)
+        bytes memory lockerExecuteData =
+            abi.encodeWithSignature("execute(address,uint256,bytes)", STUCK_LP_TOKEN, uint256(0), transferData);
+
+        // Build pre-approved signature for Timelock as owner
+        bytes memory signatures = abi.encodePacked(
+            bytes32(uint256(uint160(PROTOCOL_TIMELOCK))), // r = owner
+            bytes32(0), // s = 0
+            uint8(1) // v = 1 (pre-approved)
         );
 
-        // Generate salt and get delay
-        bytes32 predecessor = bytes32(0);
-        bytes32 salt = keccak256("STRATEGY_UPGRADE_INNER_CALL_FIX_V1");
-        uint256 minDelay = ProtocolTimelock(payable(PROTOCOL_TIMELOCK)).getMinDelay();
-
-        // Encode scheduleBatch calldata
-        bytes memory scheduleBatchData = abi.encodeWithSelector(
-            TimelockController.scheduleBatch.selector,
-            targets,
-            values,
-            payloads,
-            predecessor,
-            salt,
-            minDelay
+        // Build Gateway execTransaction to call locker.execute
+        return abi.encodeWithSelector(
+            ISafe.execTransaction.selector,
+            CURVE_LOCKER, // to (locker)
+            uint256(0), // value
+            lockerExecuteData, // data
+            Enum.Operation.Call, // operation (regular call, not delegatecall)
+            uint256(0), // safeTxGas
+            uint256(0), // baseGas
+            uint256(0), // gasPrice
+            address(0), // gasToken
+            payable(address(0)), // refundReceiver
+            signatures // signatures
         );
+    }
 
-        // Encode executeBatch calldata
-        bytes memory executeBatchData = abi.encodeWithSelector(
-            TimelockController.executeBatch.selector,
-            targets,
-            values,
-            payloads,
-            predecessor,
-            salt
+    function _encodeScheduleBatch(
+        address[] memory targets,
+        uint256[] memory values,
+        bytes[] memory payloads,
+        bytes32 predecessor,
+        bytes32 salt,
+        uint256 minDelay
+    ) internal pure returns (bytes memory) {
+        return abi.encodeWithSelector(
+            TimelockController.scheduleBatch.selector, targets, values, payloads, predecessor, salt, minDelay
         );
+    }
 
-        // Output results
-        _logOutput(
-            newCurveStrategy,
-            newBalancerStrategy,
-            curvePrevModule,
-            balancerPrevModule,
-            minDelay,
-            targets,
-            payloads,
-            scheduleBatchData,
-            executeBatchData,
-            predecessor,
-            salt
-        );
+    function _encodeExecuteBatch(
+        address[] memory targets,
+        uint256[] memory values,
+        bytes[] memory payloads,
+        bytes32 predecessor,
+        bytes32 salt
+    ) internal pure returns (bytes memory) {
+        return abi.encodeWithSelector(TimelockController.executeBatch.selector, targets, values, payloads, predecessor, salt);
     }
 
     function _findPrevModule(address gateway, address targetModule) internal view returns (address) {
@@ -196,7 +238,8 @@ contract GenerateStrategyUpgradeTimelockData is Script {
         address gateway,
         address oldStrategy,
         address newStrategy,
-        address prevModule
+        address prevModule,
+        address owner
     ) internal pure returns (bytes memory) {
         // Build MultiSend data: disable old, then enable new
         bytes memory disableData = abi.encodeWithSelector(
@@ -221,10 +264,10 @@ contract GenerateStrategyUpgradeTimelockData is Script {
             multiSendData
         );
 
-        // Build pre-approved signature for Timelock as owner
+        // Build pre-approved signature for owner (1:1 Safe)
         // Format: r = owner address (padded to 32 bytes), s = 0, v = 1
         bytes memory signatures = abi.encodePacked(
-            bytes32(uint256(uint160(PROTOCOL_TIMELOCK))), // r = owner
+            bytes32(uint256(uint160(owner))), // r = owner
             bytes32(0), // s = 0
             uint8(1) // v = 1 (pre-approved)
         );
@@ -246,32 +289,27 @@ contract GenerateStrategyUpgradeTimelockData is Script {
     }
 
     function _logOutput(
-        address newCurveStrategy,
-        address newBalancerStrategy,
-        address curvePrevModule,
-        address balancerPrevModule,
-        uint256 minDelay,
+        StrategyParams memory p,
         address[] memory targets,
         bytes[] memory payloads,
         bytes memory scheduleBatchData,
         bytes memory executeBatchData,
-        bytes32 predecessor,
-        bytes32 salt
+        bytes memory balancerGatewayCalldata
     ) internal pure {
         console.log("");
         console.log("================================================================");
-        console.log("STRATEGY UPGRADE - COMPLETE TIMELOCK BATCH");
+        console.log("STRATEGY UPGRADE - TIMELOCK BATCH (4 operations)");
         console.log("================================================================");
         console.log("");
         console.log("Protocol Timelock:    ", PROTOCOL_TIMELOCK);
         console.log("Protocol Controller:  ", PROTOCOL_CONTROLLER);
-        console.log("Min Delay:            %s seconds (%s days)", minDelay, minDelay / 86400);
+        console.log("Min Delay:            %s seconds (%s days)", p.minDelay, p.minDelay / 86400);
         console.log("");
-        console.log("New CurveStrategy:    ", newCurveStrategy);
-        console.log("New BalancerStrategy: ", newBalancerStrategy);
+        console.log("New CurveStrategy:    ", p.newCurveStrategy);
+        console.log("New BalancerStrategy: ", p.newBalancerStrategy);
         console.log("");
-        console.log("Curve prevModule:     ", curvePrevModule);
-        console.log("Balancer prevModule:  ", balancerPrevModule);
+        console.log("Curve prevModule:     ", p.curvePrevModule);
+        console.log("Balancer prevModule:  ", p.balancerPrevModule);
         console.log("");
 
         console.log("================================================================");
@@ -286,7 +324,7 @@ contract GenerateStrategyUpgradeTimelockData is Script {
 
         console.log("");
         console.log("================================================================");
-        console.log("STEP 2: EXECUTE BATCH (after %s days)", minDelay / 86400);
+        console.log("STEP 2: EXECUTE BATCH (after %s days)", p.minDelay / 86400);
         console.log("================================================================");
         console.log("");
         console.log("To:    ", PROTOCOL_TIMELOCK);
@@ -297,14 +335,14 @@ contract GenerateStrategyUpgradeTimelockData is Script {
 
         console.log("");
         console.log("================================================================");
-        console.log("BATCH CONTENTS (4 transactions)");
+        console.log("TIMELOCK BATCH CONTENTS (4 transactions)");
         console.log("================================================================");
 
         string[4] memory names = [
             "setStrategy(CURVE)",
             "setStrategy(BALANCER)",
             "CurveGateway.execTransaction(disable+enable)",
-            "BalancerGateway.execTransaction(disable+enable)"
+            "CurveGateway.execTransaction(recover stuck LP)"
         ];
 
         for (uint256 i = 0; i < 4; i++) {
@@ -320,11 +358,25 @@ contract GenerateStrategyUpgradeTimelockData is Script {
         console.log("OPERATION ID");
         console.log("================================================================");
         console.log("");
-        bytes32 operationId = keccak256(abi.encode(targets, new uint256[](4), payloads, predecessor, salt));
+        bytes32 operationId = keccak256(abi.encode(targets, new uint256[](4), payloads, p.predecessor, p.salt));
         console.log("ID:");
         console.logBytes32(operationId);
         console.log("");
         console.log("Check: isOperationPending / isOperationReady / isOperationDone");
+
+        console.log("");
+        console.log("================================================================");
+        console.log("BALANCER GATEWAY - GOVERNANCE MULTISIG (separate tx)");
+        console.log("================================================================");
+        console.log("");
+        console.log("NOTE: Balancer Gateway is owned by Governance Multisig, not Timelock.");
+        console.log("Submit this as a separate multisig transaction.");
+        console.log("");
+        console.log("To:    ", BALANCER_GATEWAY);
+        console.log("Value: 0");
+        console.log("");
+        console.log("Data (execTransaction to disable old + enable new):");
+        console.logBytes(balancerGatewayCalldata);
         console.log("");
     }
 }
