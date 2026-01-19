@@ -128,8 +128,8 @@ abstract contract AccumulatorDelegableMultiToken is AccumulatorBase {
         uint256 boostReceived = IVeBoost(veBoost).received_balance(locker);
         if (boostReceived == 0) return 0;
 
-        /// Get the veToken balance of the locker.
-        uint256 lockerVEToken = IERC20(VE_TOKEN).balanceOf(locker);
+        /// Get the adjusted veToken balance of the locker (from veBoost, includes received delegations).
+        uint256 lockerVEToken = IERC20(veBoost).balanceOf(locker);
 
         /// Calculate the percentage of token delegated to the VeBoost contract.
         uint256 bpsDelegated = boostReceived * DENOMINATOR / lockerVEToken;

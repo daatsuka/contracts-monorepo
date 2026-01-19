@@ -16,7 +16,7 @@ contract BalancerAccumulatorTest is BaseAccumulatorTest {
     address public constant FEE_DISTRIBUTOR = BalancerProtocol.FEE_DISTRIBUTOR;
 
     IVeBoost public veBoost = IVeBoost(BalancerProtocol.VE_BOOST);
-    IVeBoostDelegation public veBoostDelegation = IVeBoostDelegation(BalancerLocker.VE_BOOST_DELEGATION);
+    IVeBoostDelegation public veBoostDelegation = IVeBoostDelegation(BalancerStrategy.VE_BOOST_DELEGATION);
 
     constructor()
         BaseAccumulatorTest(

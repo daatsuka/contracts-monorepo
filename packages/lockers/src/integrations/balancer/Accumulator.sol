@@ -60,7 +60,7 @@ contract BalancerAccumulator is AccumulatorDelegableMultiToken, SafeModule {
         // @dev: Legacy lockers (before v4) used to claim fees from the strategy contract
         //       In v4, fees are claimed by calling the unique accountant contract.
         //       Here we initially set the already deployed strategy contract to smoothen the migration
-        accountant = BalancerLocker.STRATEGY;
+        accountant = BalancerStrategy.ACCOUNTANT;
 
         // Balancer-specific: BAL is both a reward token AND a delegatable token
         // This is different from other protocols (e.g., Curve) where the delegation token (CRV)

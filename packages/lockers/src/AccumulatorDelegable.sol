@@ -98,7 +98,7 @@ abstract contract AccumulatorDelegable is AccumulatorBase {
         uint256 boostReceived = IVeBoost(veBoost).received_balance(locker);
         if (boostReceived == 0) return 0;
 
-        /// Get the veToken balance of the locker.
+        /// Get the veToken balance of the locker (from veBoost, which includes adjusted balance).
         uint256 lockerVEToken = ERC20(veBoost).balanceOf(locker);
 
         /// Calculate the percentage of token delegated to the VeBoost contract.
