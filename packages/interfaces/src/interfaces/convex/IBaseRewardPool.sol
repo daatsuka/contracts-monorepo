@@ -10,4 +10,5 @@ interface IBaseRewardPool {
     function balanceOf(address _account) external view returns (uint256);
     function earned(address _account) external view returns (uint256);
     function rewardRate() external view returns (uint256);
+    function periodFinish() external view returns (uint256);
 }

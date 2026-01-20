@@ -40,6 +40,39 @@ contract MockAccountant {
     }
 }
 
+contract MockBaseRewardPool {
+    uint256 public rewardRateValue;
+    uint256 public periodFinishValue;
+
+    function setRewardRate(uint256 _rewardRate) external {
+        rewardRateValue = _rewardRate;
+    }
+
+    function rewardRate() external view returns (uint256) {
+        return rewardRateValue;
+    }
+
+    function setPeriodFinish(uint256 _periodFinish) external {
+        periodFinishValue = _periodFinish;
+    }
+
+    function periodFinish() external view returns (uint256) {
+        return periodFinishValue;
+    }
+}
+
+contract MockConvexSidecar {
+    MockBaseRewardPool public baseRewardPoolContract;
+
+    constructor(MockBaseRewardPool _baseRewardPool) {
+        baseRewardPoolContract = _baseRewardPool;
+    }
+
+    function baseRewardPool() external view returns (MockBaseRewardPool) {
+        return baseRewardPoolContract;
+    }
+}
+
 contract MockSidecarFactory {
     mapping(address => address) public sidecars;
 
@@ -135,17 +168,17 @@ contract GetOptimalLockerBalance_Test is Test {
     MockGauge public gauge;
     MockVotingEscrow public veCrv;
     MockGateway public gateway;
+    MockBaseRewardPool public baseRewardPool;
+    MockConvexSidecar public sidecar;
 
     address public locker;
     address public sidecarBoostHolder;
-    address public sidecar;
     bytes4 public constant PROTOCOL_ID = bytes4(keccak256("CURVE"));
 
     function setUp() public {
         // Deploy mock contracts
         locker = makeAddr("locker");
         sidecarBoostHolder = makeAddr("convexProxy");
-        sidecar = makeAddr("sidecar");
 
         protocolController = new MockProtocolController();
         accountant = new MockAccountant();
@@ -154,10 +187,12 @@ contract GetOptimalLockerBalance_Test is Test {
         gauge = new MockGauge();
         veCrv = new MockVotingEscrow();
         gateway = new MockGateway(locker);
+        baseRewardPool = new MockBaseRewardPool();
+        sidecar = new MockConvexSidecar(baseRewardPool);
 
         // Configure mocks
         protocolController.setAccountant(address(accountant));
-        sidecarFactory.setSidecar(address(gauge), sidecar);
+        sidecarFactory.setSidecar(address(gauge), address(sidecar));
 
         // Default fees: 17% protocol + 0% harvest = 17% total
         accountant.setFees(0.17e18, 0);
@@ -271,6 +306,26 @@ contract GetOptimalLockerBalance_Test is Test {
         assertEq(optimal, type(uint256).max, "Should return max uint when fees are 100%");
     }
 
+    function test_EdgeCase_ZeroConvexRewardRate_ReturnsMaxUint() public {
+        // Setup: convexRewardRate = 0
+        _setupNormalState();
+        baseRewardPool.setRewardRate(0);
+
+        // Expect: returns type(uint256).max (no Convex rewards)
+        uint256 optimal = allocator.getOptimalLockerBalance(address(gauge));
+        assertEq(optimal, type(uint256).max, "Should return max uint when Convex reward rate is zero");
+    }
+
+    function test_EdgeCase_ExpiredRewardPeriod_ReturnsMaxUint() public {
+        // Setup: periodFinish in the past (rewards expired)
+        _setupNormalState();
+        baseRewardPool.setPeriodFinish(block.timestamp - 1);
+
+        // Expect: returns type(uint256).max (Convex rewards expired)
+        uint256 optimal = allocator.getOptimalLockerBalance(address(gauge));
+        assertEq(optimal, type(uint256).max, "Should return max uint when Convex reward period has expired");
+    }
+
     //////////////////////////////////////////////////////
     // --- V2.0 FORMULA TESTS
     //////////////////////////////////////////////////////
@@ -340,6 +395,14 @@ contract GetOptimalLockerBalance_Test is Test {
         // Gauge balances
         gauge.setBalance(sidecarBoostHolder, 18_029_672e18); // bc: 18.03M
         gauge.setBalance(locker, 8_868_126e18); // bsd: 8.87M
+
+        // Convex reward rate from BaseRewardPool (7-day smoothed actual rate)
+        // This is the actual CRV/second being distributed to Convex depositors
+        // Spreadsheet uses rc = 0.10, so we set that directly
+        baseRewardPool.setRewardRate(0.10e18);
+
+        // Set periodFinish to future (rewards are active)
+        baseRewardPool.setPeriodFinish(block.timestamp + 7 days);
 
         // Gauge parameters
         gauge.setWorkingSupply(23_916_233e18); // W: 23.92M

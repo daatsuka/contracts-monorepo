@@ -10,6 +10,8 @@ import {IAccountant} from "src/interfaces/IAccountant.sol";
 import {IBalanceProvider} from "src/interfaces/IBalanceProvider.sol";
 import {IProtocolController} from "src/interfaces/IProtocolController.sol";
 import {ISidecarFactory} from "src/interfaces/ISidecarFactory.sol";
+import {ConvexSidecar} from "src/integrations/curve/ConvexSidecar.sol";
+import {IBaseRewardPool} from "@interfaces/convex/IBaseRewardPool.sol";
 
 /// @dev Minimal interface for Curve gauge v2.0 calculations
 interface ICurveGauge {
@@ -348,6 +350,7 @@ contract OnlyBoostAllocator is Allocator {
         uint256 vc; // Convex veBoost
         uint256 bc; // Convex gauge balance
         uint256 bsd; // Stake DAO gauge balance
+        uint256 convexRewardRate; // Actual Convex reward rate from BaseRewardPool
         uint256 W; // Working supply
         uint256 R; // Inflation rate
         uint256 B; // Gauge total supply
@@ -370,22 +373,34 @@ contract OnlyBoostAllocator is Allocator {
         uint256 bc = IBalanceProvider(gauge).balanceOf(SIDECAR_BOOST_HOLDER);
         if (bc == 0) return type(uint256).max;
 
-        // 4. Build params struct to avoid stack too deep
+        // 4. Get actual Convex reward rate from BaseRewardPool (7-day smoothed)
+        address sidecar = SIDECAR_FACTORY.getSidecar(gauge);
+        if (sidecar == address(0)) return type(uint256).max;
+
+        // 4a. Check if reward period is active (periodFinish > now means rewards are streaming)
+        IBaseRewardPool baseRewardPool = ConvexSidecar(sidecar).baseRewardPool();
+        if (baseRewardPool.periodFinish() < block.timestamp) return type(uint256).max;
+
+        uint256 convexRewardRate = baseRewardPool.rewardRate();
+        if (convexRewardRate == 0) return type(uint256).max;
+
+        // 5. Build params struct to avoid stack too deep
         OptimalBalanceParams memory p = OptimalBalanceParams({
             vsd: vsd,
             vc: vc,
             bc: bc,
             bsd: IBalanceProvider(gauge).balanceOf(LOCKER),
+            convexRewardRate: convexRewardRate,
             W: ICurveGauge(gauge).working_supply(),
             R: ICurveGauge(gauge).inflation_rate(),
             B: ICurveGauge(gauge).totalSupply(),
             V: IVotingEscrow(VE_CRV).totalSupply()
         });
 
-        // 5. Edge cases for v2.0 formula
+        // 6. Edge cases for v2.0 formula
         if (p.R == 0 || p.W == 0 || p.B == 0 || p.V == 0) return type(uint256).max;
 
-        // 6. Solve quadratic
+        // 7. Solve quadratic
         return _solveOptimalBalance(p);
     }
 
@@ -396,15 +411,11 @@ contract OnlyBoostAllocator is Allocator {
         uint256 rewardTransmission = _getRewardTransmissionFactor();
         if (rewardTransmission == 0) return type(uint256).max;
 
-        // Convex working balance per Curve formula: min(0.4*balance + 0.6*veBoost*totalLP/totalVe, balance)
-        uint256 convexWorkingBal = p.bc.mulDiv(4, 10) + p.vc.mulDiv(p.B, p.V).mulDiv(6, 10);
-        if (convexWorkingBal > p.bc) convexWorkingBal = p.bc;
+        // Use actual Convex reward rate from BaseRewardPool (already validated in caller)
+        uint256 convexRewardRate = p.convexRewardRate;
 
-        // Convex reward rate: inflationRate * workingBalance / workingSupply
-        uint256 convexRewardRate = p.R.mulDiv(convexWorkingBal, p.W);
-
-        // Total balance reference: 2*convexBalance + lockerBalance (appears in quadratic coefficients)
-        uint256 totalBalanceRef = p.bc + p.bsd + p.bc;
+        // Total balance reference: convexBalance + lockerBalance (appears in quadratic coefficients)
+        uint256 totalBalanceRef = p.bc + p.bsd;
 
         // Quadratic coefficient components for: Bsd^2 + b*Bsd + c = 0
         // b = convexEfficiency + lockerBoostAdvantage - totalBalanceRef
