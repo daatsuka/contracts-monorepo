@@ -214,26 +214,6 @@ contract GetOptimalLockerBalance_Test is Test {
     // --- EDGE CASE TESTS
     //////////////////////////////////////////////////////
 
-    function test_EdgeCase_NoVeBoostOnLocker_ReturnsMaxUint() public {
-        // Setup: vsd = 0, vc > 0
-        boostProvider.setBalance(locker, 0);
-        boostProvider.setBalance(sidecarBoostHolder, 1000e18);
-
-        // Expect: returns type(uint256).max (favor locker)
-        uint256 optimal = allocator.getOptimalLockerBalance(address(gauge));
-        assertEq(optimal, type(uint256).max, "Should return max uint when locker has no veBoost");
-    }
-
-    function test_EdgeCase_NoVeBoostOnSidecar_ReturnsMaxUint() public {
-        // Setup: vsd > 0, vc = 0
-        boostProvider.setBalance(locker, 1000e18);
-        boostProvider.setBalance(sidecarBoostHolder, 0);
-
-        // Expect: returns type(uint256).max
-        uint256 optimal = allocator.getOptimalLockerBalance(address(gauge));
-        assertEq(optimal, type(uint256).max, "Should return max uint when sidecar has no veBoost");
-    }
-
     function test_EdgeCase_NoConvexBalance_ReturnsMaxUint() public {
         // Setup: vsd > 0, vc > 0, bc = 0
         boostProvider.setBalance(locker, 1000e18);
@@ -246,7 +226,7 @@ contract GetOptimalLockerBalance_Test is Test {
     }
 
     function test_EdgeCase_ZeroInflationRate_ReturnsMaxUint() public {
-        // Setup: R = 0
+        // Setup: R = 0 (killed gauge)
         _setupNormalState();
         gauge.setInflationRate(0);
 
@@ -255,35 +235,12 @@ contract GetOptimalLockerBalance_Test is Test {
         assertEq(optimal, type(uint256).max, "Should return max uint when inflation rate is zero");
     }
 
-    function test_EdgeCase_ZeroWorkingSupply_ReturnsMaxUint() public {
-        // Setup: W = 0
-        _setupNormalState();
-        gauge.setWorkingSupply(0);
-
-        // Expect: returns type(uint256).max
-        uint256 optimal = allocator.getOptimalLockerBalance(address(gauge));
-        assertEq(optimal, type(uint256).max, "Should return max uint when working supply is zero");
-    }
-
-    function test_EdgeCase_ZeroGaugeTotalSupply_ReturnsMaxUint() public {
-        // Setup: B = 0
-        _setupNormalState();
-        gauge.setTotalSupply(0);
-
-        // Expect: returns type(uint256).max
-        uint256 optimal = allocator.getOptimalLockerBalance(address(gauge));
-        assertEq(optimal, type(uint256).max, "Should return max uint when gauge total supply is zero");
-    }
-
-    function test_EdgeCase_ZeroVeCrvTotalSupply_ReturnsMaxUint() public {
-        // Setup: V = 0
-        _setupNormalState();
-        veCrv.setTotalSupply(0);
-
-        // Expect: returns type(uint256).max
-        uint256 optimal = allocator.getOptimalLockerBalance(address(gauge));
-        assertEq(optimal, type(uint256).max, "Should return max uint when veCRV total supply is zero");
-    }
+    // Note: The following edge cases are removed as they cannot occur in production:
+    // - ZeroWorkingSupply: If bc > 0, working supply cannot be 0
+    // - ZeroGaugeTotalSupply: If bc > 0, gauge total supply >= bc > 0
+    // - ZeroVeCrvTotalSupply: veCRV total supply can never be 0
+    // - NoVeBoostOnLocker: Stake DAO veCRV is perpetually max-locked
+    // - NoVeBoostOnSidecar: Convex always has veCRV
 
     function test_EdgeCase_NoAccountant_UsesFullTransmission() public {
         // Setup: No accountant configured

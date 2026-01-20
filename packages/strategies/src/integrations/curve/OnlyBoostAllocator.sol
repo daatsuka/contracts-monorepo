@@ -347,7 +347,6 @@ contract OnlyBoostAllocator is Allocator {
     /// @dev Parameters for v2.0 optimal balance calculation
     struct OptimalBalanceParams {
         uint256 vsd; // Stake DAO veBoost
-        uint256 vc; // Convex veBoost
         uint256 bc; // Convex gauge balance
         uint256 bsd; // Stake DAO gauge balance
         uint256 convexRewardRate; // Actual Convex reward rate from BaseRewardPool
@@ -362,45 +361,34 @@ contract OnlyBoostAllocator is Allocator {
     /// @param gauge Address of the gauge
     /// @return Optimal amount of LP token for Stake DAO Locker
     function getOptimalLockerBalance(address gauge) public view returns (uint256) {
-        // 1. Fetch veBoost balances
-        uint256 vsd = IBalanceProvider(BOOST_PROVIDER).balanceOf(LOCKER);
-        uint256 vc = IBalanceProvider(BOOST_PROVIDER).balanceOf(SIDECAR_BOOST_HOLDER);
-
-        // 2. Edge cases: No veBoost → favor locker
-        if (vsd == 0 || vc == 0) return type(uint256).max;
-
-        // 3. Fetch gauge balances
+        // 1. Fetch Convex gauge balance - if zero, nothing to optimize
         uint256 bc = IBalanceProvider(gauge).balanceOf(SIDECAR_BOOST_HOLDER);
         if (bc == 0) return type(uint256).max;
 
-        // 4. Get actual Convex reward rate from BaseRewardPool (7-day smoothed)
+        // 2. Check if Convex reward period is active and has rewards streaming
         address sidecar = SIDECAR_FACTORY.getSidecar(gauge);
-        if (sidecar == address(0)) return type(uint256).max;
-
-        // 4a. Check if reward period is active (periodFinish > now means rewards are streaming)
         IBaseRewardPool baseRewardPool = ConvexSidecar(sidecar).baseRewardPool();
         if (baseRewardPool.periodFinish() < block.timestamp) return type(uint256).max;
 
         uint256 convexRewardRate = baseRewardPool.rewardRate();
         if (convexRewardRate == 0) return type(uint256).max;
 
-        // 5. Build params struct to avoid stack too deep
+        // 3. Check gauge inflation rate - if zero, gauge is killed
+        uint256 R = ICurveGauge(gauge).inflation_rate();
+        if (R == 0) return type(uint256).max;
+
+        // 4. Build params struct and solve quadratic
         OptimalBalanceParams memory p = OptimalBalanceParams({
-            vsd: vsd,
-            vc: vc,
+            vsd: IBalanceProvider(BOOST_PROVIDER).balanceOf(LOCKER),
             bc: bc,
             bsd: IBalanceProvider(gauge).balanceOf(LOCKER),
             convexRewardRate: convexRewardRate,
             W: ICurveGauge(gauge).working_supply(),
-            R: ICurveGauge(gauge).inflation_rate(),
+            R: R,
             B: ICurveGauge(gauge).totalSupply(),
             V: IVotingEscrow(VE_CRV).totalSupply()
         });
 
-        // 6. Edge cases for v2.0 formula
-        if (p.R == 0 || p.W == 0 || p.B == 0 || p.V == 0) return type(uint256).max;
-
-        // 7. Solve quadratic
         return _solveOptimalBalance(p);
     }
 
