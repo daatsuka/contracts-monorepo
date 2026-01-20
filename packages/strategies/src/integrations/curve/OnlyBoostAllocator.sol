@@ -25,6 +25,11 @@ interface IVotingEscrow {
     function totalSupply() external view returns (uint256);
 }
 
+/// @dev Minimal interface for Curve gauge controller
+interface IGaugeController {
+    function gauge_relative_weight(address gauge) external view returns (uint256);
+}
+
 /// @title OnlyBoostAllocator.
 /// @author Stake DAO
 /// @custom:github @stake-dao
@@ -57,6 +62,9 @@ contract OnlyBoostAllocator is Allocator {
 
     /// @notice Address of the veCRV contract for total supply lookup
     address public immutable VE_CRV;
+
+    /// @notice Address of the Curve gauge controller for gauge weight lookup
+    address public immutable GAUGE_CONTROLLER;
 
     /// @notice Scaling factor for manual weight configuration (1e18 precision).
     uint256 private constant WEIGHT_SCALE = 1e18;
@@ -100,6 +108,7 @@ contract OnlyBoostAllocator is Allocator {
     /// @param _sidecarBoostHolder Address of the sidecar boost holder (e.g., Convex/Aura Voter Proxy)
     /// @param _protocolId Protocol identifier for fetching accountant
     /// @param _veCrv Address of the veCRV contract
+    /// @param _gaugeController Address of the Curve gauge controller
     constructor(
         address _locker,
         address _gateway,
@@ -108,7 +117,8 @@ contract OnlyBoostAllocator is Allocator {
         address _boostProvider,
         address _sidecarBoostHolder,
         bytes4 _protocolId,
-        address _veCrv
+        address _veCrv,
+        address _gaugeController
     ) Allocator(_locker, _gateway) {
         PROTOCOL_CONTROLLER = IProtocolController(_protocolController);
         BOOST_PROVIDER = _boostProvider;
@@ -116,6 +126,7 @@ contract OnlyBoostAllocator is Allocator {
         SIDECAR_FACTORY = ISidecarFactory(_sidecarFactory);
         PROTOCOL_ID = _protocolId;
         VE_CRV = _veCrv;
+        GAUGE_CONTROLLER = _gaugeController;
     }
 
     /// @notice Enables or disables sidecar allocations for a gauge.
@@ -351,7 +362,7 @@ contract OnlyBoostAllocator is Allocator {
         uint256 bsd; // Stake DAO gauge balance
         uint256 convexRewardRate; // Actual Convex reward rate from BaseRewardPool
         uint256 W; // Working supply
-        uint256 R; // Inflation rate
+        uint256 R; // Actual gauge CRV emission rate (inflation_rate * gauge_weight)
         uint256 B; // Gauge total supply
         uint256 V; // veCRV total supply
     }
@@ -373,9 +384,15 @@ contract OnlyBoostAllocator is Allocator {
         uint256 convexRewardRate = baseRewardPool.rewardRate();
         if (convexRewardRate == 0) return type(uint256).max;
 
-        // 3. Check gauge inflation rate - if zero, gauge is killed
-        uint256 R = ICurveGauge(gauge).inflation_rate();
-        if (R == 0) return type(uint256).max;
+        // 3. Calculate actual gauge CRV emission rate = inflation_rate * gauge_weight
+        // Note: inflation_rate() returns global CRV rate, must multiply by gauge's relative weight
+        uint256 globalInflationRate = ICurveGauge(gauge).inflation_rate();
+        if (globalInflationRate == 0) return type(uint256).max;
+
+        uint256 gaugeWeight = IGaugeController(GAUGE_CONTROLLER).gauge_relative_weight(gauge);
+        if (gaugeWeight == 0) return type(uint256).max;
+
+        uint256 actualGaugeRate = globalInflationRate.mulDiv(gaugeWeight, 1e18);
 
         // 4. Build params struct and solve quadratic
         OptimalBalanceParams memory p = OptimalBalanceParams({
@@ -384,7 +401,7 @@ contract OnlyBoostAllocator is Allocator {
             bsd: IBalanceProvider(gauge).balanceOf(LOCKER),
             convexRewardRate: convexRewardRate,
             W: ICurveGauge(gauge).working_supply(),
-            R: R,
+            R: actualGaugeRate,
             B: ICurveGauge(gauge).totalSupply(),
             V: IVotingEscrow(VE_CRV).totalSupply()
         });

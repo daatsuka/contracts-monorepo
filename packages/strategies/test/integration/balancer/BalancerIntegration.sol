@@ -108,7 +108,8 @@ abstract contract BalancerIntegration is BaseIntegrationTest {
                 _boostProvider: config.base.boostProvider,
                 _sidecarBoostHolder: config.aura.auraBoostHolder,
                 _protocolId: config.base.protocolId,
-                _veCrv: config.base.veCrv
+                _veCrv: config.base.veCrv,
+                _gaugeController: config.base.gaugeController
             });
         }
 

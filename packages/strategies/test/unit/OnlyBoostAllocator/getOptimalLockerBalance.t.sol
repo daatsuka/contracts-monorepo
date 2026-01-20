@@ -148,6 +148,18 @@ contract MockVotingEscrow {
     }
 }
 
+contract MockGaugeController {
+    mapping(address => uint256) public gaugeWeights;
+
+    function setGaugeWeight(address gauge, uint256 weight) external {
+        gaugeWeights[gauge] = weight;
+    }
+
+    function gauge_relative_weight(address gauge) external view returns (uint256) {
+        return gaugeWeights[gauge];
+    }
+}
+
 contract MockGateway {
     address public locker;
 
@@ -167,6 +179,7 @@ contract GetOptimalLockerBalance_Test is Test {
     MockBoostProvider public boostProvider;
     MockGauge public gauge;
     MockVotingEscrow public veCrv;
+    MockGaugeController public gaugeController;
     MockGateway public gateway;
     MockBaseRewardPool public baseRewardPool;
     MockConvexSidecar public sidecar;
@@ -186,6 +199,7 @@ contract GetOptimalLockerBalance_Test is Test {
         boostProvider = new MockBoostProvider();
         gauge = new MockGauge();
         veCrv = new MockVotingEscrow();
+        gaugeController = new MockGaugeController();
         gateway = new MockGateway(locker);
         baseRewardPool = new MockBaseRewardPool();
         sidecar = new MockConvexSidecar(baseRewardPool);
@@ -206,7 +220,8 @@ contract GetOptimalLockerBalance_Test is Test {
             address(boostProvider),
             sidecarBoostHolder,
             PROTOCOL_ID,
-            address(veCrv)
+            address(veCrv),
+            address(gaugeController)
         );
     }
 
@@ -363,14 +378,28 @@ contract GetOptimalLockerBalance_Test is Test {
 
         // Gauge parameters
         gauge.setWorkingSupply(23_916_233e18); // W: 23.92M
-        gauge.setInflationRate(0.18e18); // R: 0.18 CRV/sec (example)
+        gauge.setInflationRate(3.66e18); // Global CRV inflation rate: 3.66 CRV/sec
         gauge.setTotalSupply(27_337_761e18); // B: 27.34M
+
+        // Gauge weight (e.g., 5% of total gauge weight)
+        // Actual gauge rate = 3.66 * 0.05 = 0.183 CRV/sec
+        gaugeController.setGaugeWeight(address(gauge), 0.05e18);
 
         // veCRV total supply
         veCrv.setTotalSupply(794_119_233e18); // V: 794.12M
 
         // Fees: 17% protocol
         accountant.setFees(0.17e18, 0);
+    }
+
+    function test_EdgeCase_ZeroGaugeWeight_ReturnsMaxUint() public {
+        // Setup: gauge weight = 0
+        _setupNormalState();
+        gaugeController.setGaugeWeight(address(gauge), 0);
+
+        // Expect: returns type(uint256).max (no gauge emissions)
+        uint256 optimal = allocator.getOptimalLockerBalance(address(gauge));
+        assertEq(optimal, type(uint256).max, "Should return max uint when gauge weight is zero");
     }
 }
 
