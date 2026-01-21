@@ -49,4 +49,7 @@ library Common {
 
     // Enso Router
     address internal constant ENSO = CommonUniversal.ENSO;
+
+    // Succinct
+    address internal constant SP1_VERIFIER_GATEWAY = 0x3B6041173B80E77f038f3F2C0f9744f04837185e;
 }

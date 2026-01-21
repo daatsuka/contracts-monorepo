@@ -1,3 +1,5 @@
 @solady=node_modules/solady/
 @forge-std=node_modules/forge-std/
 @sp1-contracts/=node_modules/sp1-contracts/contracts/src/
+@address-book=node_modules/@stake-dao/address-book/
+node_modules/@stake-dao/address-book/:src=node_modules/@stake-dao/address-book/src\
