@@ -115,7 +115,9 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
                         address(protocolController),
                         sidecarFactory,
                         config.aura.boostProvider,
-                        config.aura.auraBoostHolder
+                        config.aura.auraBoostHolder,
+                        PROTOCOL_ID,
+                        config.base.gaugeController
                     )
                 )
             )
