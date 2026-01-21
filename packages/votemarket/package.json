@@ -4,6 +4,7 @@
 	"devDependencies": {
 		"@stake-dao/address-book": "workspace:*",
 		"@stake-dao/periphery": "workspace:*",
+		"@stake-dao/shared": "workspace:*",
 		"forge-std": "github:foundry-rs/forge-std#v1.9.5",
 		"solady": "github:vectorized/solady",
 		"sp1-contracts": "github:succinctlabs/sp1-contracts"

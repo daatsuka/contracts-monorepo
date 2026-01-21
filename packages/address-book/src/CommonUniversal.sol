@@ -29,4 +29,7 @@ library CommonUniversal {
 
     // StakeDAO Router
     address internal constant SD_ROUTER_V1 = 0x0f542fA75c871EB1b93Ef881b73e46acF733392f;
+
+    // Succinct
+    address internal constant SP1_VERIFIER_GATEWAY = 0x3B6041173B80E77f038f3F2C0f9744f04837185e;
 }
