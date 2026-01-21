@@ -32,7 +32,6 @@ abstract contract CurveL2Integration is BaseIntegrationTest {
         address boostProvider;
         address oldStrategy;
         address gaugeController;
-        address veCrv;
     }
 
     /// @notice Convex-specific configuration.

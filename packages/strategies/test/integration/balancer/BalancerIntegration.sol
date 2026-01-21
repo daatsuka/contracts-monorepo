@@ -29,7 +29,6 @@ abstract contract BalancerIntegration is BaseIntegrationTest {
         address boostProvider;
         address oldStrategy;
         address gaugeController;
-        address veCrv;
     }
 
     /// @notice Aura-specific configuration.

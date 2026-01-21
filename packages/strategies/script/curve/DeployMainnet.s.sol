@@ -21,8 +21,7 @@ contract DeployMainnet is BaseCurveDeploy {
             minter: CurveProtocol.MINTER,
             boostProvider: CurveProtocol.VE_BOOST,
             gaugeController: CurveProtocol.GAUGE_CONTROLLER,
-            oldStrategy: CurveLocker.STRATEGY,
-            veCrv: CurveProtocol.VECRV
+            oldStrategy: CurveLocker.STRATEGY
         }),
         convex: ConvexConfig({
             isOnlyBoost: true,

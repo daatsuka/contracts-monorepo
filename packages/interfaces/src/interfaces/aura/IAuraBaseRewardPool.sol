@@ -14,4 +14,8 @@ interface IAuraBaseRewardPool {
     function extraRewards(uint256 index) external view returns (address);
     function rewardToken() external view returns (address);
     function stakingToken() external view returns (address);
+
+    // Reward streaming functions (same as Convex - needed for OnlyBoost v2.0 formula)
+    function rewardRate() external view returns (uint256);
+    function periodFinish() external view returns (uint256);
 }

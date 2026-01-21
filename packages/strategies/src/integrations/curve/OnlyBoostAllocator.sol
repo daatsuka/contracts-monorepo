@@ -10,10 +10,14 @@ import {IAccountant} from "src/interfaces/IAccountant.sol";
 import {IBalanceProvider} from "src/interfaces/IBalanceProvider.sol";
 import {IProtocolController} from "src/interfaces/IProtocolController.sol";
 import {ISidecarFactory} from "src/interfaces/ISidecarFactory.sol";
-import {ConvexSidecar} from "src/integrations/curve/ConvexSidecar.sol";
 import {IBaseRewardPool} from "@interfaces/convex/IBaseRewardPool.sol";
 
-/// @dev Minimal interface for Curve gauge v2.0 calculations
+/// @dev Minimal interface for sidecars with reward pool (Convex/Aura)
+interface ISidecarRewardPool {
+    function baseRewardPool() external view returns (address);
+}
+
+/// @dev Minimal interface for Curve/Balancer gauge v2.0 calculations
 interface ICurveGauge {
     function working_supply() external view returns (uint256);
     function inflation_rate() external view returns (uint256);
@@ -30,7 +34,7 @@ interface IGaugeController {
 /// @custom:github @stake-dao
 /// @custom:contact contact@stakedao.org
 
-/// @notice Calculates the optimal LP token allocation for Stake DAO Locker and Convex.
+/// @notice Calculates the optimal LP token allocation for Stake DAO Locker and sidecars (Convex/Aura).
 contract OnlyBoostAllocator is Allocator {
     using Math for uint256;
 
@@ -348,8 +352,8 @@ contract OnlyBoostAllocator is Allocator {
     /// @dev Parameters for v2.0 optimal balance calculation
     struct OptimalBalanceParams {
         uint256 vsd; // Stake DAO veBoost
-        uint256 totalBalanceRef; // Convex + Stake DAO gauge balance
-        uint256 convexRewardRate; // Actual Convex reward rate from BaseRewardPool
+        uint256 totalBalanceRef; // Sidecar (Convex/Aura) + Stake DAO gauge balance
+        uint256 sidecarRewardRate; // Actual sidecar (Convex/Aura) reward rate from BaseRewardPool
         uint256 W; // Working supply
         uint256 R; // Actual gauge CRV emission rate (inflation_rate * gauge_weight)
         uint256 B; // Gauge total supply
@@ -372,16 +376,16 @@ contract OnlyBoostAllocator is Allocator {
         view
         returns (uint256)
     {
-        // 1. Fetch Convex gauge balance - if zero, nothing to optimize
-        uint256 convexBalance = IBalanceProvider(gauge).balanceOf(SIDECAR_BOOST_HOLDER);
-        if (convexBalance == 0) return type(uint256).max;
+        // 1. Fetch sidecar (Convex/Aura) gauge balance - if zero, nothing to optimize
+        uint256 sidecarBalance = IBalanceProvider(gauge).balanceOf(SIDECAR_BOOST_HOLDER);
+        if (sidecarBalance == 0) return type(uint256).max;
 
-        // 2. Check if Convex reward period is active and has rewards streaming
-        IBaseRewardPool baseRewardPool = ConvexSidecar(sidecar).baseRewardPool();
+        // 2. Check if sidecar reward period is active and has rewards streaming
+        IBaseRewardPool baseRewardPool = IBaseRewardPool(ISidecarRewardPool(sidecar).baseRewardPool());
         if (baseRewardPool.periodFinish() < block.timestamp) return type(uint256).max;
 
-        uint256 convexRewardRate = baseRewardPool.rewardRate();
-        if (convexRewardRate == 0) return type(uint256).max;
+        uint256 sidecarRewardRate = baseRewardPool.rewardRate();
+        if (sidecarRewardRate == 0) return type(uint256).max;
 
         // 3. Calculate actual gauge CRV emission rate = inflation_rate * gauge_weight
         uint256 globalInflationRate = ICurveGauge(gauge).inflation_rate();
@@ -395,8 +399,8 @@ contract OnlyBoostAllocator is Allocator {
         // 4. Build params struct and solve quadratic
         OptimalBalanceParams memory p = OptimalBalanceParams({
             vsd: IBalanceProvider(BOOST_PROVIDER).balanceOf(LOCKER),
-            totalBalanceRef: convexBalance + balanceOfLocker,
-            convexRewardRate: convexRewardRate,
+            totalBalanceRef: sidecarBalance + balanceOfLocker,
+            sidecarRewardRate: sidecarRewardRate,
             W: ICurveGauge(gauge).working_supply(),
             R: actualGaugeRate,
             B: ICurveGauge(gauge).totalSupply(),
@@ -414,39 +418,39 @@ contract OnlyBoostAllocator is Allocator {
         if (rewardTransmission == 0) return type(uint256).max;
 
         // Quadratic coefficient components for: Bsd^2 + b*Bsd + c = 0
-        // b = convexEfficiency + lockerBoostAdvantage - totalBalanceRef
-        uint256 convexEfficiency =
-            p.convexRewardRate.mulDiv(p.W * 10, p.R.mulDiv(4 * rewardTransmission, 1e18));
+        // b = sidecarEfficiency + lockerBoostAdvantage - totalBalanceRef
+        uint256 sidecarEfficiency =
+            p.sidecarRewardRate.mulDiv(p.W * 10, p.R.mulDiv(4 * rewardTransmission, 1e18));
         uint256 lockerBoostAdvantage = p.vsd.mulDiv(3 * p.B, 2 * p.V);
 
         // c is negative, so we track |c| for the discriminant: b^2 + 4|c|
         uint256 constantTermAbs = p.totalBalanceRef.mulDiv(3 * p.vsd, 1).mulDiv(p.B, 2 * p.V);
 
-        return _solveQuadratic(convexEfficiency, lockerBoostAdvantage, p.totalBalanceRef, constantTermAbs);
+        return _solveQuadratic(sidecarEfficiency, lockerBoostAdvantage, p.totalBalanceRef, constantTermAbs);
     }
 
     /// @dev Solves quadratic Bsd^2 + b*Bsd + c = 0 where c < 0
-    /// @param convexEfficiency First positive component of b
+    /// @param sidecarEfficiency First positive component of b
     /// @param lockerBoostAdvantage Second positive component of b
     /// @param totalBalanceRef Negative component of b (subtracted)
     /// @param constantTermAbs Absolute value of c (c is negative)
     /// @return Optimal Stake DAO locker balance
     function _solveQuadratic(
-        uint256 convexEfficiency,
+        uint256 sidecarEfficiency,
         uint256 lockerBoostAdvantage,
         uint256 totalBalanceRef,
         uint256 constantTermAbs
     ) private pure returns (uint256) {
-        // b = convexEfficiency + lockerBoostAdvantage - totalBalanceRef
+        // b = sidecarEfficiency + lockerBoostAdvantage - totalBalanceRef
         // Solution: Bsd = (-b + sqrt(b^2 + 4|c|)) / 2
-        if (convexEfficiency + lockerBoostAdvantage >= totalBalanceRef) {
+        if (sidecarEfficiency + lockerBoostAdvantage >= totalBalanceRef) {
             // b >= 0: Bsd = (sqrt(b^2 + 4|c|) - b) / 2
-            uint256 b = convexEfficiency + lockerBoostAdvantage - totalBalanceRef;
+            uint256 b = sidecarEfficiency + lockerBoostAdvantage - totalBalanceRef;
             uint256 discriminant = Math.sqrt(b * b + 4 * constantTermAbs);
             return discriminant > b ? (discriminant - b) / 2 : type(uint256).max;
         } else {
             // b < 0: Bsd = (|b| + sqrt(b^2 + 4|c|)) / 2
-            uint256 bAbs = totalBalanceRef - convexEfficiency - lockerBoostAdvantage;
+            uint256 bAbs = totalBalanceRef - sidecarEfficiency - lockerBoostAdvantage;
             uint256 discriminant = Math.sqrt(bAbs * bAbs + 4 * constantTermAbs);
             return (bAbs + discriminant) / 2;
         }

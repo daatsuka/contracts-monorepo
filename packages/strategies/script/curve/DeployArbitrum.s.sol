@@ -22,8 +22,7 @@ contract DeployArbitrum is BaseCurveDeploy {
             minter: CurveProtocol.FACTORY,
             boostProvider: CurveProtocol.VECRV,
             gaugeController: CurveProtocol.FACTORY,
-            oldStrategy: address(0),
-            veCrv: CurveProtocol.VECRV
+            oldStrategy: address(0)
         }),
         convex: ConvexConfig({
             isOnlyBoost: true,

@@ -32,7 +32,6 @@ abstract contract BaseCurveDeploy is BaseDeploy {
         address boostProvider;
         address oldStrategy;
         address gaugeController;
-        address veCrv;
     }
 
     /// @notice Convex-specific configuration.
@@ -126,7 +125,7 @@ abstract contract BaseCurveDeploy is BaseDeploy {
                             config.base.boostProvider,
                             config.convex.convexBoostHolder,
                             PROTOCOL_ID,
-                            config.base.veCrv
+                            config.base.gaugeController
                         )
                     )
                 )

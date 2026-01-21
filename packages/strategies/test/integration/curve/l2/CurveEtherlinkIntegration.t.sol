@@ -19,8 +19,7 @@ contract CurveEtherlinkIntegration is CurveL2Integration {
             minter: CurveProtocol.FACTORY,
             boostProvider: CurveProtocol.VECRV,
             gaugeController: CurveProtocol.FACTORY,
-            oldStrategy: address(0),
-            veCrv: CurveProtocol.VECRV
+            oldStrategy: address(0)
         }),
         convex: ConvexConfig({isOnlyBoost: false, cvx: address(0), convexBoostHolder: address(0), booster: address(0)})
     });
