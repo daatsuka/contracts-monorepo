@@ -60,9 +60,6 @@ contract OnlyBoostAllocator is Allocator {
     /// @notice Protocol identifier for fetching accountant
     bytes4 public immutable PROTOCOL_ID;
 
-    /// @notice Address of the veCRV contract for total supply lookup
-    address public immutable VE_CRV;
-
     /// @notice Address of the Curve gauge controller for gauge weight lookup
     address public immutable GAUGE_CONTROLLER;
 
@@ -104,10 +101,9 @@ contract OnlyBoostAllocator is Allocator {
     /// @param _gateway Address of the gateway contract
     /// @param _protocolController Address of the protocol controller contract
     /// @param _sidecarFactory Address of the Sidecar Factory contract
-    /// @param _boostProvider Address of the boost provider contract
+    /// @param _boostProvider Address of the boost provider contract (also used for veCRV total supply)
     /// @param _sidecarBoostHolder Address of the sidecar boost holder (e.g., Convex/Aura Voter Proxy)
     /// @param _protocolId Protocol identifier for fetching accountant
-    /// @param _veCrv Address of the veCRV contract
     /// @param _gaugeController Address of the Curve gauge controller
     constructor(
         address _locker,
@@ -117,7 +113,6 @@ contract OnlyBoostAllocator is Allocator {
         address _boostProvider,
         address _sidecarBoostHolder,
         bytes4 _protocolId,
-        address _veCrv,
         address _gaugeController
     ) Allocator(_locker, _gateway) {
         PROTOCOL_CONTROLLER = IProtocolController(_protocolController);
@@ -125,7 +120,6 @@ contract OnlyBoostAllocator is Allocator {
         SIDECAR_BOOST_HOLDER = _sidecarBoostHolder;
         SIDECAR_FACTORY = ISidecarFactory(_sidecarFactory);
         PROTOCOL_ID = _protocolId;
-        VE_CRV = _veCrv;
         GAUGE_CONTROLLER = _gaugeController;
     }
 
@@ -403,7 +397,7 @@ contract OnlyBoostAllocator is Allocator {
             W: ICurveGauge(gauge).working_supply(),
             R: actualGaugeRate,
             B: ICurveGauge(gauge).totalSupply(),
-            V: IVotingEscrow(VE_CRV).totalSupply()
+            V: IVotingEscrow(BOOST_PROVIDER).totalSupply()
         });
 
         return _solveOptimalBalance(p);

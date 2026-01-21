@@ -19,7 +19,6 @@ contract DeployOnlyBoostAllocator is Script {
             CurveProtocol.VE_BOOST,
             CurveProtocol.CONVEX_PROXY,
             bytes4(keccak256("CURVE")),
-            CurveProtocol.VECRV,
             CurveProtocol.GAUGE_CONTROLLER
         );
 

@@ -97,7 +97,6 @@ contract Deploy is Base {
             _boostProvider: CurveProtocol.VE_BOOST,
             _sidecarBoostHolder: CurveProtocol.CONVEX_PROXY,
             _protocolId: PROTOCOL_ID,
-            _veCrv: CurveProtocol.VECRV,
             _gaugeController: CurveProtocol.GAUGE_CONTROLLER
         });
 

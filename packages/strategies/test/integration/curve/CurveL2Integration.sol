@@ -114,7 +114,6 @@ abstract contract CurveL2Integration is BaseIntegrationTest {
                 _boostProvider: config.base.boostProvider,
                 _sidecarBoostHolder: config.convex.convexBoostHolder,
                 _protocolId: config.base.protocolId,
-                _veCrv: config.base.veCrv,
                 _gaugeController: config.base.gaugeController
             });
         }

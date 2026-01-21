@@ -118,7 +118,6 @@ contract RewardReceiverMigrationModuleTest is Test {
             _boostProvider: CP.VE_BOOST,
             _sidecarBoostHolder: CP.CONVEX_PROXY,
             _protocolId: PROTOCOL_ID,
-            _veCrv: CP.VECRV,
             _gaugeController: CP.GAUGE_CONTROLLER
         });
 

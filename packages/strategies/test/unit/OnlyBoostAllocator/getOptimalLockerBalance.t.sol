@@ -87,6 +87,7 @@ contract MockSidecarFactory {
 
 contract MockBoostProvider {
     mapping(address => uint256) public balances;
+    uint256 public totalSupplyValue;
 
     function setBalance(address account, uint256 balance) external {
         balances[account] = balance;
@@ -94,6 +95,14 @@ contract MockBoostProvider {
 
     function balanceOf(address account) external view returns (uint256) {
         return balances[account];
+    }
+
+    function setTotalSupply(uint256 _totalSupply) external {
+        totalSupplyValue = _totalSupply;
+    }
+
+    function totalSupply() external view returns (uint256) {
+        return totalSupplyValue;
     }
 }
 
@@ -136,18 +145,6 @@ contract MockGauge {
     }
 }
 
-contract MockVotingEscrow {
-    uint256 public totalSupplyValue;
-
-    function setTotalSupply(uint256 _totalSupply) external {
-        totalSupplyValue = _totalSupply;
-    }
-
-    function totalSupply() external view returns (uint256) {
-        return totalSupplyValue;
-    }
-}
-
 contract MockGaugeController {
     mapping(address => uint256) public gaugeWeights;
 
@@ -178,7 +175,6 @@ contract GetOptimalLockerBalance_Test is Test {
     MockSidecarFactory public sidecarFactory;
     MockBoostProvider public boostProvider;
     MockGauge public gauge;
-    MockVotingEscrow public veCrv;
     MockGaugeController public gaugeController;
     MockGateway public gateway;
     MockBaseRewardPool public baseRewardPool;
@@ -198,7 +194,6 @@ contract GetOptimalLockerBalance_Test is Test {
         sidecarFactory = new MockSidecarFactory();
         boostProvider = new MockBoostProvider();
         gauge = new MockGauge();
-        veCrv = new MockVotingEscrow();
         gaugeController = new MockGaugeController();
         gateway = new MockGateway(locker);
         baseRewardPool = new MockBaseRewardPool();
@@ -220,7 +215,6 @@ contract GetOptimalLockerBalance_Test is Test {
             address(boostProvider),
             sidecarBoostHolder,
             PROTOCOL_ID,
-            address(veCrv),
             address(gaugeController)
         );
     }
@@ -386,7 +380,7 @@ contract GetOptimalLockerBalance_Test is Test {
         gaugeController.setGaugeWeight(address(gauge), 0.05e18);
 
         // veCRV total supply
-        veCrv.setTotalSupply(794_119_233e18); // V: 794.12M
+        boostProvider.setTotalSupply(794_119_233e18); // V: 794.12M
 
         // Fees: 17% protocol
         accountant.setFees(0.17e18, 0);
