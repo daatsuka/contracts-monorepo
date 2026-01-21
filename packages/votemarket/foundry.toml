@@ -4,6 +4,11 @@ prompt_timeout = 120
 # Enables to use python scripts in forge tests.
 ffi = true
 gas_reports = ["Votemarket"]
+fs_permissions = [
+    { access = "read", path = "test/unit/oracle/data/proofs/metadata.json" },
+    { access = "read", path = "test/unit/oracle/data/proofs/mpt_proof.json" },
+    { access = "read", path = "test/unit/oracle/data/proofs/zk_proof.json" },
+]
 
 [profile.ci]
 extends = "../../foundry-base-config.toml"
