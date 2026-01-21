@@ -62,7 +62,7 @@ importers:
         version: link:../shared
       aladdin-v3-contracts:
         specifier: github:AladdinDAO/aladdin-v3-contracts
-        version: https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/bd1917967ccae6d8b08bb56eaee87d851705d978
+        version: https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/ce1c2fb7b36b9ae4f513a3a81a1b51ddd1ba8b25
       forge-std:
         specifier: github:foundry-rs/forge-std#v1.9.5
         version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66
@@ -116,13 +116,13 @@ importers:
         version: link:../interfaces
       forge-std:
         specifier: github:foundry-rs/forge-std
-        version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/f46d8301cf732f4f83846565aa475628265e51e0
+        version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/f61e4dd133379a4536a54ee57a808c9c00019b60
       murky.git:
         specifier: github:dmfxyz/murky
         version: murky@https://codeload.github.com/dmfxyz/murky/tar.gz/991e371eb1dfa9f86701869eb08ec4e98c3cc0b0
       solady:
         specifier: github:vectorized/solady
-        version: https://codeload.github.com/vectorized/solady/tar.gz/b609a9c79ce541c2beca7a7d247665e7c93942a3
+        version: https://codeload.github.com/vectorized/solady/tar.gz/90db92ce173856605d24a554969f2c67cadbc7e9
       weiroll:
         specifier: github:weiroll/weiroll
         version: '@weiroll/weiroll@https://codeload.github.com/weiroll/weiroll/tar.gz/afe6ba63c505bf9f2c630cd1c1dabad0de81c7e2'
@@ -168,6 +168,9 @@ importers:
 
   packages/votemarket:
     devDependencies:
+      '@stake-dao/address-book':
+        specifier: workspace:*
+        version: link:../address-book
       '@stake-dao/periphery':
         specifier: workspace:*
         version: link:../periphery
@@ -177,6 +180,9 @@ importers:
       solady:
         specifier: github:vectorized/solady
         version: https://codeload.github.com/vectorized/solady/tar.gz/90db92ce173856605d24a554969f2c67cadbc7e9
+      sp1-contracts:
+        specifier: github:succinctlabs/sp1-contracts
+        version: https://codeload.github.com/succinctlabs/sp1-contracts/tar.gz/a6ca9452af7d6175adcef28b634fcae8662ded03
 
 packages:
 
@@ -767,8 +773,8 @@ packages:
   ajv@8.17.1:
     resolution: {integrity: sha512-B/gBuNg5SiMTrPkC+A2+cW0RszwxYmn6VYxB/inlBStS5nx6xHIt/ehKRhIMhqusl7a8LjQoZnjCs5vhwxOQ1g==}
 
-  aladdin-v3-contracts@https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/bd1917967ccae6d8b08bb56eaee87d851705d978:
-    resolution: {tarball: https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/bd1917967ccae6d8b08bb56eaee87d851705d978}
+  aladdin-v3-contracts@https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/ce1c2fb7b36b9ae4f513a3a81a1b51ddd1ba8b25:
+    resolution: {tarball: https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/ce1c2fb7b36b9ae4f513a3a81a1b51ddd1ba8b25}
     version: 1.0.0
     engines: {node: '>=10.4.0'}
 
@@ -1330,9 +1336,9 @@ packages:
     resolution: {tarball: https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66}
     version: 1.9.5
 
-  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/f46d8301cf732f4f83846565aa475628265e51e0:
-    resolution: {tarball: https://codeload.github.com/foundry-rs/forge-std/tar.gz/f46d8301cf732f4f83846565aa475628265e51e0}
-    version: 1.9.7
+  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/f61e4dd133379a4536a54ee57a808c9c00019b60:
+    resolution: {tarball: https://codeload.github.com/foundry-rs/forge-std/tar.gz/f61e4dd133379a4536a54ee57a808c9c00019b60}
+    version: 1.14.0
 
   form-data-encoder@2.1.4:
     resolution: {integrity: sha512-yDYSgNMraqvnxiEXO4hi88+YZxaHC6QKzb5N84iRCTDeRO7ZALpir/lVmf/uXUhnwUr2O4HU8s/n6x+yNjQkHw==}
@@ -2160,10 +2166,6 @@ packages:
     resolution: {tarball: https://codeload.github.com/vectorized/solady/tar.gz/90db92ce173856605d24a554969f2c67cadbc7e9}
     version: 0.1.26
 
-  solady@https://codeload.github.com/vectorized/solady/tar.gz/b609a9c79ce541c2beca7a7d247665e7c93942a3:
-    resolution: {tarball: https://codeload.github.com/vectorized/solady/tar.gz/b609a9c79ce541c2beca7a7d247665e7c93942a3}
-    version: 0.1.19
-
   solc@0.8.26:
     resolution: {integrity: sha512-yiPQNVf5rBFHwN6SIf3TUUvVAFKcQqmSUFeq+fb6pNRCo0ZCgpYOZDi3BVoezCPIAcKrVYd/qXlBLUP9wVrZ9g==}
     engines: {node: '>=10.0.0'}
@@ -2185,6 +2187,10 @@ packages:
   source-map@0.6.1:
     resolution: {integrity: sha512-UjgapumWlbMhkBgzT7Ykc5YXUT46F0iKu8SGXq0bcwP5dz/h0Plj6enJqjz1Zbq2l5WaqYnrVbwWOWMyF3F47g==}
     engines: {node: '>=0.10.0'}
+
+  sp1-contracts@https://codeload.github.com/succinctlabs/sp1-contracts/tar.gz/a6ca9452af7d6175adcef28b634fcae8662ded03:
+    resolution: {tarball: https://codeload.github.com/succinctlabs/sp1-contracts/tar.gz/a6ca9452af7d6175adcef28b634fcae8662ded03}
+    version: 0.0.0
 
   stacktrace-parser@0.1.11:
     resolution: {integrity: sha512-WjlahMgHmCJpqzU8bIBy4qtsZdU9lRlcZE3Lvyej6t4tuOuv1vk57OW3MBrj6hXBFx/nNoC9MPMTcr5YA7NQbg==}
@@ -3376,7 +3382,7 @@ snapshots:
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
 
-  aladdin-v3-contracts@https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/bd1917967ccae6d8b08bb56eaee87d851705d978:
+  aladdin-v3-contracts@https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/ce1c2fb7b36b9ae4f513a3a81a1b51ddd1ba8b25:
     dependencies:
       '@openzeppelin/contracts': 3.4.1-solc-0.7-2
       '@openzeppelin/contracts-upgradeable': 3.4.1-solc-0.7-2
@@ -4034,7 +4040,7 @@ snapshots:
 
   forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66: {}
 
-  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/f46d8301cf732f4f83846565aa475628265e51e0: {}
+  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/f61e4dd133379a4536a54ee57a808c9c00019b60: {}
 
   form-data-encoder@2.1.4: {}
 
@@ -4975,8 +4981,6 @@ snapshots:
 
   solady@https://codeload.github.com/vectorized/solady/tar.gz/90db92ce173856605d24a554969f2c67cadbc7e9: {}
 
-  solady@https://codeload.github.com/vectorized/solady/tar.gz/b609a9c79ce541c2beca7a7d247665e7c93942a3: {}
-
   solc@0.8.26(debug@4.4.1):
     dependencies:
       command-exists: 1.2.9
@@ -5024,6 +5028,8 @@ snapshots:
       source-map: 0.6.1
 
   source-map@0.6.1: {}
+
+  sp1-contracts@https://codeload.github.com/succinctlabs/sp1-contracts/tar.gz/a6ca9452af7d6175adcef28b634fcae8662ded03: {}
 
   stacktrace-parser@0.1.11:
     dependencies:

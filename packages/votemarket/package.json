@@ -2,8 +2,10 @@
 	"name": "@stake-dao/votemarket",
 	"version": "1.0.0",
 	"devDependencies": {
-		"solady": "github:vectorized/solady",
+		"@stake-dao/address-book": "workspace:*",
+		"@stake-dao/periphery": "workspace:*",
 		"forge-std": "github:foundry-rs/forge-std#v1.9.5",
-		"@stake-dao/periphery": "workspace:*"
+		"solady": "github:vectorized/solady",
+		"sp1-contracts": "github:succinctlabs/sp1-contracts"
 	}
 }
