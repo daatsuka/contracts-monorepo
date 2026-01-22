@@ -61,7 +61,7 @@ contract DeployBalancerFactoryTest is Test {
     address public newFactory;
 
     function setUp() public {
-        vm.createSelectFork("mainnet");
+        vm.createSelectFork("mainnet", 24217922);
         controller = ProtocolController(PROTOCOL_CONTROLLER);
     }
 
