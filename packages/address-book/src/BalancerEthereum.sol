@@ -10,6 +10,8 @@ library BalancerProtocol {
     address internal constant FEE_DISTRIBUTOR = 0xD3cf852898b21fc233251427c2DC93d3d604F3BB;
     address internal constant GAUGE_CONTROLLER = 0xC128468b7Ce63eA702C1f104D55A2566b13D3ABD;
     address internal constant MINTER = 0x239e55F427D44C3cc793f49bFB507ebe76638a2b;
+
+    address internal constant AURA_PROXY = 0xaF52695E1bB01A16D33D7194C28C42b10e0Dbec2;
 }
 
 library BalancerLocker {
