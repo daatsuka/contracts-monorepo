@@ -11,6 +11,7 @@ library Common {
     address internal constant WBTC = 0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599;
     address internal constant CBBTC = 0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf;
     address internal constant TBTC = 0x18084fbA666a33d37592fA2633fD49a74DD93a88;
+    address internal constant FRXUSD = 0xCAcd6fd266aF91b8AeD52aCCc382b4e165586E29;
     /// @notice WBTC18 is a wrapper around WBTC with 18 decimals (vs 8 for WBTC)
     /// @dev Required for gauge rewards to avoid precision loss with 8-decimal tokens
     address internal constant WBTC18 = 0xe065Bc161b90C9C4Bba2de7F1E194b70A3267c47;
