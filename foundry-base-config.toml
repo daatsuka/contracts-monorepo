@@ -43,7 +43,7 @@ taiko = { key = "${ETHERSCAN_KEY}", chain = 167000 }
 [rpc_endpoints]
 mainnet = "https://rpc.stakedao.org/main/evm/1"
 base = "https://rpc.stakedao.org/base/evm/8453"
-arbitrum = "https://rpc.stakedao.org/arbitrum/evm/42161"
+arbitrum = "https://arb-mainnet.g.alchemy.com/v2/hZjUHwKqgBr1ycT9KkAh-QQeW6x3R5qt"
 optimism = "https://rpc.stakedao.org/optimism/evm/10"
 frax = "https://rpc.stakedao.org/fraxtal/evm/252"
 sonic = "https://rpc.stakedao.org/sonic/evm/146"

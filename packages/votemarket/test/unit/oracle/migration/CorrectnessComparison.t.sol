@@ -70,7 +70,7 @@ contract CorrectnessComparisonTest is Test {
     // Constants
     //////////////////////////////////////////////////
 
-    string internal constant DATA_PATH = "test/unit/oracle/data/proofs/";
+    string internal constant DATA_PATH = "test/unit/oracle/data/proofs/1730937600/";
 
     /// @notice Curve Gauge Controller address
     address internal constant CURVE_GAUGE_CONTROLLER = CurveProtocol.GAUGE_CONTROLLER;
@@ -475,7 +475,7 @@ contract CorrectnessComparisonTest is Test {
 /// @title DebugPublicValuesHashTest
 /// @notice Diagnostic test to verify public values hash mismatch between serde and abi.encode
 contract DebugPublicValuesHashTest is Test {
-    string internal constant DATA_PATH = "test/unit/oracle/data/proofs/";
+    string internal constant DATA_PATH = "test/unit/oracle/data/proofs/1730937600/";
 
     SP1Verifier internal sp1Verifier;
 
@@ -560,7 +560,7 @@ contract DebugPublicValuesHashTest is Test {
 /// @title ZKOnlyCorrectnessTest
 /// @notice Standalone ZK tests that don't require MPT proof files
 contract ZKOnlyCorrectnessTest is Test {
-    string internal constant DATA_PATH = "test/unit/oracle/data/proofs/";
+    string internal constant DATA_PATH = "test/unit/oracle/data/proofs/1730937600/";
 
     Oracle internal oracle;
     ZKVerifier internal zkVerifier;

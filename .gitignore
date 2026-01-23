@@ -12,3 +12,4 @@ tmp/
 .cursor/
 .venv
 tmp/
+.claude/
