@@ -353,6 +353,7 @@ contract OnlyBoostAllocator is Allocator {
     struct OptimalBalanceParams {
         uint256 vsd; // Stake DAO veBoost
         uint256 totalBalanceRef; // Sidecar (Convex/Aura) + Stake DAO gauge balance
+        uint256 sidecarBalance; // Sidecar (Convex/Aura) gauge balance
         uint256 sidecarRewardRate; // Actual sidecar (Convex/Aura) reward rate from BaseRewardPool
         uint256 W; // Working supply
         uint256 R; // Actual gauge CRV emission rate (inflation_rate * gauge_weight)
@@ -400,6 +401,7 @@ contract OnlyBoostAllocator is Allocator {
         OptimalBalanceParams memory p = OptimalBalanceParams({
             vsd: IBalanceProvider(BOOST_PROVIDER).balanceOf(LOCKER),
             totalBalanceRef: sidecarBalance + balanceOfLocker,
+            sidecarBalance: sidecarBalance,
             sidecarRewardRate: sidecarRewardRate,
             W: ICurveGauge(gauge).working_supply(),
             R: actualGaugeRate,
@@ -419,8 +421,10 @@ contract OnlyBoostAllocator is Allocator {
 
         // Quadratic coefficient components for: Bsd^2 + b*Bsd + c = 0
         // b = sidecarEfficiency + lockerBoostAdvantage - totalBalanceRef
-        uint256 sidecarEfficiency =
-            p.sidecarRewardRate.mulDiv(p.W * 10, p.R.mulDiv(4 * rewardTransmission, 1e18));
+        // sidecarEfficiency uses per-LP rates: (rc/bc) normalized against (R/B)
+        uint256 sidecarEfficiency = p.sidecarRewardRate.mulDiv(p.B, p.sidecarBalance).mulDiv(
+            p.W * 10, p.R.mulDiv(4 * rewardTransmission, 1e18)
+        );
         uint256 lockerBoostAdvantage = p.vsd.mulDiv(3 * p.B, 2 * p.V);
 
         // c is negative, so we track |c| for the discriminant: b^2 + 4|c|
