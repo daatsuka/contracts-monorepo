@@ -43,7 +43,11 @@ library BalancerStrategy {
     address internal constant AURA_SIDECAR_FACTORY = 0x5db4c1A284bf14946CAd63236C98B249D0942505;
 
     address internal constant ALLOCATOR = 0xa1B3d61156d45F3FD293040604dFcB1b0776350a;
-    address internal constant FACTORY = 0x4E787ca515F9c958CE0Ad8e4EF968e5bfD181Ea6;
+    address internal constant FACTORY = 0x1A77424eB212a9C9580653C019Cda7441850D81D;
 
     address internal constant VE_BOOST_DELEGATION = 0xFdA13d04E56Ffcc7D2Aa4Ee93FB59b49afeB1688;
+
+    /// @notice Balancer-specific RewardVault implementation with PROTOCOL_ID = BALANCER
+    /// @dev Deployed via CREATE3 with salt: keccak256("STAKEDAO.STRATEGIES.BALANCER.RewardVault.V1.0.0")
+    address internal constant REWARD_VAULT_IMPLEMENTATION = 0xE83CEaf7e5dBC05b0cC4e5791e93809778E3A8CD;
 }
