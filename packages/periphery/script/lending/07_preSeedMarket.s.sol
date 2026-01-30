@@ -33,12 +33,12 @@ import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
 ///
 /// Command to run the script:
 /// ```
-/// MARKET_ID=0x... INITIAL_LOAN_SUPPLY=... forge script PreSeedMorphoMarket \
-/// --rpc-url $RPC_URL --account $ACCOUNT --broadcast -vvv
+/// MARKET_ID=0x... INITIAL_LOAN_SUPPLY=... forge script PreSeedMorphoMarket --sender 0x... --rpc-url ... \
+/// [--account ...] [--private-key 0x...] [--broadcast]
 /// ```
 contract PreSeedMorphoMarket is Script {
-    IMorpho constant MORPHO = IMorpho(0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb);
-    address constant DEAD_ADDRESS = 0x000000000000000000000000000000000000dEaD;
+    IMorpho private constant MORPHO = IMorpho(0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb);
+    address private constant DEAD_ADDRESS = 0x000000000000000000000000000000000000dEaD;
 
     function run() external {
         bytes32 marketId = vm.envBytes32("MARKET_ID");
@@ -85,20 +85,10 @@ contract PreSeedMorphoMarket is Script {
         // ---------------------------------------------------------
         IERC20Metadata vault = IStrategyWrapper(marketParams.collateralToken).REWARD_VAULT();
 
-        // A. Approve Wrapper to spend Vault Shares
-        vault.approve(marketParams.collateralToken, collateralToSupply);
-
-        // B. Deposit Vault Shares into Wrapper -> Mints Wrapper Token (Collateral)
+        // Deposit Vault Shares into Wrapper -> Mints Wrapper Token (Collateral)
         // Note: depositShares sends the Wrapper Token to address(this)
-        IStrategyWrapper(marketParams.collateralToken).depositShares(collateralToSupply, address(this));
-
-        // C. Approve Morpho to spend Wrapper Token (Collateral)
-        IERC20Metadata(marketParams.collateralToken).approve(address(MORPHO), collateralToSupply);
-
-        // D. Supply Wrapper Token as Collateral in Morpho
-        MORPHO.supplyCollateral({
-            marketParams: marketParams, assets: collateralToSupply, onBehalf: msg.sender, data: hex""
-        });
+        vault.approve(marketParams.collateralToken, collateralToSupply);
+        IStrategyWrapper(marketParams.collateralToken).depositShares(collateralToSupply, msg.sender);
 
         // ---------------------------------------------------------
         // 4. Borrow (Create Utilization)
