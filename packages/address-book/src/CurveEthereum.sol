@@ -56,7 +56,7 @@ library CurveStrategy {
 
     address internal constant FEE_RECEIVER = 0x60136fefE23D269aF41aB72DE483D186dC4318D6;
 
-    address internal constant STRATEGY = 0x9306EB2C5210085dba34d61F0A911Fa9876962e7;
+    address internal constant STRATEGY = 0xb010C392F9572aEb5Ea3817e94DC6745421b2bb5;
 
     address internal constant CONVEX_SIDECAR_IMPLEMENTATION = 0xef7cfFDeF21538B63Cc541bf206BB382d922A216;
     address internal constant CONVEX_SIDECAR_FACTORY = 0x6DFA6232eC23E029d4322115f491a912De9cF9E7;
