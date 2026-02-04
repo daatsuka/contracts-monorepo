@@ -5,10 +5,11 @@ pragma solidity 0.8.28;
 /// @dev To be implemented separately. Marketplace depends on this.
 interface IBoostRegistry {
     /// @notice Create a boost delegation.
+    /// @param delegator Address delegating the boost (must have approved caller as operator).
     /// @param amount Amount of vlSDT boost to delegate.
     /// @param endtime End timestamp (must be week-aligned).
     /// @param recipient Address receiving the boost.
-    function boost(uint256 amount, uint256 endtime, address recipient) external;
+    function boost(address delegator, uint256 amount, uint256 endtime, address recipient) external;
 
     /// @notice Get delegable balance for an account.
     /// @param account The account to check.

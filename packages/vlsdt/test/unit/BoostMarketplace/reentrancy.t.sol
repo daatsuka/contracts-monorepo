@@ -53,7 +53,7 @@ contract ReentrantBoostRegistry is IBoostRegistry {
         attacked = false;
     }
 
-    function boost(uint256, uint256, address) external override {
+    function boost(address, uint256, uint256, address) external override {
         if (attacked) return;
         attacked = true;
 
@@ -65,10 +65,10 @@ contract ReentrantBoostRegistry is IBoostRegistry {
             marketplace.cancelListing(targetId);
         } else if (attackType == AttackType.UpdateListing) {
             marketplace.updateListing(targetId, 5e18, 50e6);
-        } else if (attackType == AttackType.CreateListing) {
-            marketplace.createListing(1e18, 100e6, 1, address(0x1), 0);
         } else if (attackType == AttackType.CancelOffer) {
             marketplace.cancelOffer(targetId);
+        } else if (attackType == AttackType.CreateListing) {
+            marketplace.createListing(1e18, 100e6, 1, address(0x1), 0);
         }
     }
 

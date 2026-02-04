@@ -374,21 +374,18 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         // Update listing
         listing.filled += fillAmount;
 
-        // Transfer payment from buyer
-        IERC20(listing.paymentToken).safeTransferFrom(msg.sender, address(this), totalPayment);
+        // Pay seller directly from buyer
+        IERC20(listing.paymentToken).safeTransferFrom(msg.sender, listing.seller, sellerPayment);
 
-        // Pay seller
-        IERC20(listing.paymentToken).safeTransfer(listing.seller, sellerPayment);
-
-        // Collect fee
+        // Collect fee directly from buyer
         if (fee > 0 && feeCollector != address(0)) {
-            IERC20(listing.paymentToken).safeTransfer(feeCollector, fee);
+            IERC20(listing.paymentToken).safeTransferFrom(msg.sender, feeCollector, fee);
             emit FeeCollected(listing.paymentToken, fee);
         }
 
-        // Create delegation
+        // Create delegation from seller to buyer
         uint256 endtime = _calculateEndtime(duration);
-        BOOST_REGISTRY.boost(fillAmount, endtime, msg.sender);
+        BOOST_REGISTRY.boost(listing.seller, fillAmount, endtime, msg.sender);
 
         emit ListingFilled(listingId, msg.sender, fillAmount, duration, totalPayment);
     }
@@ -428,9 +425,9 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
             emit FeeCollected(offer.paymentToken, fee);
         }
 
-        // Create delegation
+        // Create delegation from seller to buyer
         uint256 endtime = _calculateEndtime(offer.duration);
-        BOOST_REGISTRY.boost(fillAmount, endtime, offer.buyer);
+        BOOST_REGISTRY.boost(msg.sender, fillAmount, endtime, offer.buyer);
 
         emit OfferAccepted(offerId, msg.sender, fillAmount, totalPayment);
     }

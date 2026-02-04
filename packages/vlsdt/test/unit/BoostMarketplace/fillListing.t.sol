@@ -119,9 +119,10 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         assertEq(paymentToken.balanceOf(feeCollector), feeCollectorBalanceBefore + fee);
         assertEq(paymentToken.balanceOf(buyer), 0);
 
-        // Check boost was called
+        // Check boost was called with correct delegator
         assertEq(boostRegistry.getBoostCallCount(), 1);
         MockBoostRegistry.BoostCall memory boostCall = boostRegistry.getLastBoostCall();
+        assertEq(boostCall.delegator, seller);
         assertEq(boostCall.amount, fillAmount);
         assertEq(boostCall.recipient, buyer);
     }
@@ -207,6 +208,8 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         uint256 fillAmount = 5e18;
         uint256 duration = 2;
         uint256 totalPayment = fillAmount * PRICE * duration;
+        uint256 fee = (totalPayment * 100) / 10000;
+        uint256 sellerPayment = totalPayment - fee;
 
         _setupBuyer(buyer, totalPayment);
 
@@ -216,14 +219,13 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         vm.prank(buyer);
         marketplace.fillListing(listingId, fillAmount, duration);
 
-        // Seller should receive full payment (no fee deducted from transfer, but fee calculation still happens)
-        // Actually with feeBps still set, sellerPayment = totalPayment - fee
-        // The fee just stays in the contract since feeCollector is 0
-        uint256 fee = (totalPayment * 100) / 10000;
-        uint256 sellerPayment = totalPayment - fee;
+        // Seller receives sellerPayment (totalPayment - fee)
         assertEq(paymentToken.balanceOf(seller), sellerBalanceBefore + sellerPayment);
 
-        // Fee stays in contract (not transferred to feeCollector)
-        assertEq(paymentToken.balanceOf(address(marketplace)), fee);
+        // Buyer keeps the fee (only sellerPayment was transferred)
+        assertEq(paymentToken.balanceOf(buyer), fee);
+
+        // Contract has no balance
+        assertEq(paymentToken.balanceOf(address(marketplace)), 0);
     }
 }

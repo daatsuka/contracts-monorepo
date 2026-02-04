@@ -89,9 +89,10 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         assertEq(paymentToken.balanceOf(seller), sellerBalanceBefore + sellerPayment);
         assertEq(paymentToken.balanceOf(feeCollector), feeCollectorBalanceBefore + fee);
 
-        // Check boost was called
+        // Check boost was called with correct delegator
         assertEq(boostRegistry.getBoostCallCount(), 1);
         MockBoostRegistry.BoostCall memory boostCall = boostRegistry.getLastBoostCall();
+        assertEq(boostCall.delegator, seller);
         assertEq(boostCall.amount, fillAmount);
         assertEq(boostCall.recipient, buyer);
     }

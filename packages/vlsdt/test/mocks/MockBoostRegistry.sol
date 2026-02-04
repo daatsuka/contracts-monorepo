@@ -10,6 +10,7 @@ contract MockBoostRegistry is IBoostRegistry {
     // Track boost calls for verification
     struct BoostCall {
         address caller;
+        address delegator;
         uint256 amount;
         uint256 endtime;
         address recipient;
@@ -24,9 +25,10 @@ contract MockBoostRegistry is IBoostRegistry {
         operators[delegator][operator] = approved;
     }
 
-    function boost(uint256 amount, uint256 endtime, address recipient) external override {
+    function boost(address delegator, uint256 amount, uint256 endtime, address recipient) external override {
         boostCalls.push(BoostCall({
             caller: msg.sender,
+            delegator: delegator,
             amount: amount,
             endtime: endtime,
             recipient: recipient
