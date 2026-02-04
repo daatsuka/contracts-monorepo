@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: BUSL-1.1
+pragma solidity 0.8.28;
+
+/// @notice Sell listing for boost capacity.
+struct SellListing {
+    address seller;
+    uint256 amount;          // vlSDT boost amount available
+    uint256 filled;          // amount already sold
+    uint256 pricePerWeek;    // price per vlSDT per week (in payment token decimals)
+    uint256 maxDuration;     // max weeks buyer can purchase
+    address paymentToken;
+    uint256 expiry;          // 0 = no expiry
+}
+
+/// @notice Buy offer for boost.
+struct BuyOffer {
+    address buyer;
+    uint256 amount;          // vlSDT boost amount wanted
+    uint256 filled;          // amount already filled
+    uint256 pricePerWeek;    // price per vlSDT per week
+    uint256 duration;        // weeks of boost wanted
+    address paymentToken;
+    uint256 expiry;          // required, funds locked until then
+    uint256 escrowed;        // total payment token escrowed
+}
+
+interface IBoostMarketplace {
+    ////////////////////////////////////////////////////////////////
+    /// --- EVENTS
+    ///////////////////////////////////////////////////////////////
+
+    event ListingCreated(
+        uint256 indexed listingId,
+        address indexed seller,
+        uint256 amount,
+        uint256 pricePerWeek,
+        uint256 maxDuration,
+        address paymentToken
+    );
+
+    event ListingCancelled(uint256 indexed listingId);
+
+    event ListingUpdated(uint256 indexed listingId, uint256 newAmount, uint256 newPricePerWeek);
+
+    event ListingFilled(
+        uint256 indexed listingId,
+        address indexed buyer,
+        uint256 amount,
+        uint256 duration,
+        uint256 totalPaid
+    );
+
+    event OfferCreated(
+        uint256 indexed offerId,
+        address indexed buyer,
+        uint256 amount,
+        uint256 pricePerWeek,
+        uint256 duration,
+        address paymentToken
+    );
+
+    event OfferCancelled(uint256 indexed offerId, uint256 refunded);
+
+    event OfferAccepted(
+        uint256 indexed offerId,
+        address indexed seller,
+        uint256 amount,
+        uint256 totalPaid
+    );
+
+    event FeeCollected(address indexed token, uint256 amount);
+
+    ////////////////////////////////////////////////////////////////
+    /// --- ERRORS
+    ///////////////////////////////////////////////////////////////
+
+    error ZERO_AMOUNT();
+    error ZERO_ADDRESS();
+    error ZERO_PRICE();
+    error INVALID_DURATION();
+    error INVALID_EXPIRY();
+    error INVALID_TOKEN();
+    error LISTING_NOT_FOUND();
+    error LISTING_EXPIRED();
+    error OFFER_NOT_FOUND();
+    error OFFER_EXPIRED();
+    error INSUFFICIENT_AMOUNT();
+    error BELOW_MINIMUM();
+    error NOT_OWNER();
+    error NOT_OPERATOR();
+    error AUTH_GOVERNANCE_ONLY();
+    error TOKEN_NOT_ALLOWED();
+
+    ////////////////////////////////////////////////////////////////
+    /// --- VIEW FUNCTIONS
+    ///////////////////////////////////////////////////////////////
+
+    function getListing(uint256 listingId) external view returns (SellListing memory);
+    function getOffer(uint256 offerId) external view returns (BuyOffer memory);
+    function getListingRemaining(uint256 listingId) external view returns (uint256);
+    function getOfferRemaining(uint256 offerId) external view returns (uint256);
+}

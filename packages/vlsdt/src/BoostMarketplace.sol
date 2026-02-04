@@ -1,0 +1,450 @@
+// SPDX-License-Identifier: BUSL-1.1
+pragma solidity 0.8.28;
+
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+
+import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {SellListing, BuyOffer, IBoostMarketplace} from "src/interfaces/IBoostMarketplace.sol";
+
+/// @title BoostMarketplace
+/// @notice On-chain order book for vlSDT boost delegation trading.
+/// @custom:contact contact@stakedao.org
+contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
+    using SafeERC20 for IERC20;
+
+    ////////////////////////////////////////////////////////////////
+    /// --- CONSTANTS
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Seconds in a week.
+    uint256 public constant WEEK = 7 days;
+
+    /// @notice Boost registry for creating delegations.
+    IBoostRegistry public immutable BOOST_REGISTRY;
+
+    ////////////////////////////////////////////////////////////////
+    /// --- STORAGE
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Governance address.
+    address public governance;
+
+    /// @notice Future governance for 2-step transfer.
+    address public futureGovernance;
+
+    /// @notice Fee collector address.
+    address public feeCollector;
+
+    /// @notice Fee in basis points (10000 = 100%).
+    uint256 public feeBps;
+
+    /// @notice Minimum order size in vlSDT.
+    uint256 public minOrderAmount;
+
+    /// @notice Minimum fill size in vlSDT.
+    uint256 public minFillAmount;
+
+    /// @notice Maximum duration in weeks.
+    uint256 public maxDurationWeeks;
+
+    /// @notice Allowed payment tokens (address => allowed).
+    mapping(address => bool) public allowedTokens;
+
+    /// @notice Sell listings by ID.
+    mapping(uint256 => SellListing) internal _listings;
+
+    /// @notice Buy offers by ID.
+    mapping(uint256 => BuyOffer) internal _offers;
+
+    /// @notice Next listing ID.
+    uint256 public nextListingId;
+
+    /// @notice Next offer ID.
+    uint256 public nextOfferId;
+
+    ////////////////////////////////////////////////////////////////
+    /// --- MODIFIERS
+    ///////////////////////////////////////////////////////////////
+
+    modifier onlyGovernance() {
+        if (msg.sender != governance) revert AUTH_GOVERNANCE_ONLY();
+        _;
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- CONSTRUCTOR
+    ///////////////////////////////////////////////////////////////
+
+    constructor(
+        address _boostRegistry,
+        address _governance,
+        address _feeCollector,
+        uint256 _minOrderAmount,
+        uint256 _minFillAmount,
+        uint256 _maxDurationWeeks
+    ) {
+        if (_boostRegistry == address(0)) revert ZERO_ADDRESS();
+        if (_governance == address(0)) revert ZERO_ADDRESS();
+
+        BOOST_REGISTRY = IBoostRegistry(_boostRegistry);
+        governance = _governance;
+        feeCollector = _feeCollector;
+        minOrderAmount = _minOrderAmount;
+        minFillAmount = _minFillAmount;
+        maxDurationWeeks = _maxDurationWeeks;
+
+        // Start IDs at 1 so 0 means "not found"
+        nextListingId = 1;
+        nextOfferId = 1;
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- GOVERNANCE
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Transfer governance (2-step).
+    function transferGovernance(address _futureGovernance) external onlyGovernance {
+        futureGovernance = _futureGovernance;
+    }
+
+    /// @notice Accept governance transfer.
+    function acceptGovernance() external {
+        if (msg.sender != futureGovernance) revert AUTH_GOVERNANCE_ONLY();
+        governance = futureGovernance;
+        futureGovernance = address(0);
+    }
+
+    /// @notice Set fee in basis points.
+    function setFee(uint256 _feeBps) external onlyGovernance {
+        feeBps = _feeBps;
+    }
+
+    /// @notice Set fee collector.
+    function setFeeCollector(address _feeCollector) external onlyGovernance {
+        feeCollector = _feeCollector;
+    }
+
+    /// @notice Set minimum order amount.
+    function setMinOrderAmount(uint256 _minOrderAmount) external onlyGovernance {
+        minOrderAmount = _minOrderAmount;
+    }
+
+    /// @notice Set minimum fill amount.
+    function setMinFillAmount(uint256 _minFillAmount) external onlyGovernance {
+        minFillAmount = _minFillAmount;
+    }
+
+    /// @notice Set maximum duration in weeks.
+    function setMaxDurationWeeks(uint256 _maxDurationWeeks) external onlyGovernance {
+        maxDurationWeeks = _maxDurationWeeks;
+    }
+
+    /// @notice Set allowed payment token.
+    function setAllowedToken(address _token, bool _allowed) external onlyGovernance {
+        allowedTokens[_token] = _allowed;
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- VIEW FUNCTIONS
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Get a sell listing by ID.
+    /// @param listingId The listing ID.
+    /// @return The sell listing struct.
+    function getListing(uint256 listingId) external view returns (SellListing memory) {
+        return _listings[listingId];
+    }
+
+    /// @notice Get a buy offer by ID.
+    /// @param offerId The offer ID.
+    /// @return The buy offer struct.
+    function getOffer(uint256 offerId) external view returns (BuyOffer memory) {
+        return _offers[offerId];
+    }
+
+    /// @notice Get remaining unfilled amount for a listing.
+    /// @param listingId The listing ID.
+    /// @return Remaining amount available to fill.
+    function getListingRemaining(uint256 listingId) external view returns (uint256) {
+        SellListing storage listing = _listings[listingId];
+        return listing.amount - listing.filled;
+    }
+
+    /// @notice Get remaining unfilled amount for an offer.
+    /// @param offerId The offer ID.
+    /// @return Remaining amount available to fill.
+    function getOfferRemaining(uint256 offerId) external view returns (uint256) {
+        BuyOffer storage offer = _offers[offerId];
+        return offer.amount - offer.filled;
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- SELL LISTINGS
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Create a sell listing.
+    /// @param amount vlSDT boost amount to sell.
+    /// @param pricePerWeek Price per vlSDT per week.
+    /// @param maxDuration Maximum weeks buyer can purchase.
+    /// @param paymentToken Token to receive payment in.
+    /// @param expiry Expiry timestamp (0 for no expiry).
+    /// @return listingId The ID of the created listing.
+    function createListing(
+        uint256 amount,
+        uint256 pricePerWeek,
+        uint256 maxDuration,
+        address paymentToken,
+        uint256 expiry
+    ) external nonReentrant returns (uint256 listingId) {
+        // Validations
+        if (amount == 0) revert ZERO_AMOUNT();
+        if (amount < minOrderAmount) revert BELOW_MINIMUM();
+        if (pricePerWeek == 0) revert ZERO_PRICE();
+        if (maxDuration == 0 || maxDuration > maxDurationWeeks) revert INVALID_DURATION();
+        if (paymentToken == address(0)) revert ZERO_ADDRESS();
+        if (!allowedTokens[paymentToken]) revert TOKEN_NOT_ALLOWED();
+        if (expiry != 0 && expiry <= block.timestamp) revert INVALID_EXPIRY();
+
+        // Check seller is operator-approved on boost registry
+        if (!BOOST_REGISTRY.isOperator(msg.sender, address(this))) revert NOT_OPERATOR();
+
+        // Check seller has sufficient delegable balance
+        if (BOOST_REGISTRY.delegableBalance(msg.sender) < amount) revert INSUFFICIENT_AMOUNT();
+
+        // Create listing
+        listingId = nextListingId++;
+
+        _listings[listingId] = SellListing({
+            seller: msg.sender,
+            amount: amount,
+            filled: 0,
+            pricePerWeek: pricePerWeek,
+            maxDuration: maxDuration,
+            paymentToken: paymentToken,
+            expiry: expiry
+        });
+
+        emit ListingCreated(listingId, msg.sender, amount, pricePerWeek, maxDuration, paymentToken);
+    }
+
+    /// @notice Cancel a sell listing.
+    /// @param listingId The listing to cancel.
+    function cancelListing(uint256 listingId) external nonReentrant {
+        SellListing storage listing = _listings[listingId];
+
+        if (listing.seller == address(0)) revert LISTING_NOT_FOUND();
+        if (listing.seller != msg.sender) revert NOT_OWNER();
+
+        delete _listings[listingId];
+
+        emit ListingCancelled(listingId);
+    }
+
+    /// @notice Update a sell listing (unfilled portion only).
+    /// @param listingId The listing to update.
+    /// @param newAmount New total amount (must be >= filled).
+    /// @param newPricePerWeek New price per week.
+    function updateListing(
+        uint256 listingId,
+        uint256 newAmount,
+        uint256 newPricePerWeek
+    ) external nonReentrant {
+        SellListing storage listing = _listings[listingId];
+
+        if (listing.seller == address(0)) revert LISTING_NOT_FOUND();
+        if (listing.seller != msg.sender) revert NOT_OWNER();
+        if (newAmount < listing.filled) revert INSUFFICIENT_AMOUNT();
+        if (newPricePerWeek == 0) revert ZERO_PRICE();
+
+        listing.amount = newAmount;
+        listing.pricePerWeek = newPricePerWeek;
+
+        emit ListingUpdated(listingId, newAmount, newPricePerWeek);
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- BUY OFFERS
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Create a buy offer with escrowed funds.
+    /// @param amount vlSDT boost amount wanted.
+    /// @param pricePerWeek Price per vlSDT per week willing to pay.
+    /// @param duration Weeks of boost wanted.
+    /// @param paymentToken Token to pay with.
+    /// @param expiry Expiry timestamp (required).
+    /// @return offerId The ID of the created offer.
+    function createOffer(
+        uint256 amount,
+        uint256 pricePerWeek,
+        uint256 duration,
+        address paymentToken,
+        uint256 expiry
+    ) external nonReentrant returns (uint256 offerId) {
+        // Validations
+        if (amount == 0) revert ZERO_AMOUNT();
+        if (amount < minOrderAmount) revert BELOW_MINIMUM();
+        if (pricePerWeek == 0) revert ZERO_PRICE();
+        if (duration == 0 || duration > maxDurationWeeks) revert INVALID_DURATION();
+        if (paymentToken == address(0)) revert ZERO_ADDRESS();
+        if (!allowedTokens[paymentToken]) revert TOKEN_NOT_ALLOWED();
+        if (expiry <= block.timestamp) revert INVALID_EXPIRY();
+
+        // Calculate total escrow needed
+        uint256 totalEscrow = amount * pricePerWeek * duration;
+
+        // Transfer payment token to escrow
+        IERC20(paymentToken).safeTransferFrom(msg.sender, address(this), totalEscrow);
+
+        // Create offer
+        offerId = nextOfferId++;
+
+        _offers[offerId] = BuyOffer({
+            buyer: msg.sender,
+            amount: amount,
+            filled: 0,
+            pricePerWeek: pricePerWeek,
+            duration: duration,
+            paymentToken: paymentToken,
+            expiry: expiry,
+            escrowed: totalEscrow
+        });
+
+        emit OfferCreated(offerId, msg.sender, amount, pricePerWeek, duration, paymentToken);
+    }
+
+    /// @notice Cancel a buy offer and reclaim escrowed funds.
+    /// @param offerId The offer to cancel.
+    function cancelOffer(uint256 offerId) external nonReentrant {
+        BuyOffer storage offer = _offers[offerId];
+
+        if (offer.buyer == address(0)) revert OFFER_NOT_FOUND();
+        if (offer.buyer != msg.sender) revert NOT_OWNER();
+
+        // Calculate refund (escrowed minus what was used for fills)
+        uint256 usedEscrow = offer.filled * offer.pricePerWeek * offer.duration;
+        uint256 refund = offer.escrowed - usedEscrow;
+
+        // Clear offer
+        address paymentToken = offer.paymentToken;
+        delete _offers[offerId];
+
+        // Refund remaining escrow
+        if (refund > 0) {
+            IERC20(paymentToken).safeTransfer(msg.sender, refund);
+        }
+
+        emit OfferCancelled(offerId, refund);
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- ORDER MATCHING
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Fill a sell listing (buyer action).
+    /// @param listingId The listing to fill.
+    /// @param fillAmount Amount of vlSDT boost to buy.
+    /// @param duration Weeks of boost to purchase.
+    function fillListing(
+        uint256 listingId,
+        uint256 fillAmount,
+        uint256 duration
+    ) external nonReentrant {
+        SellListing storage listing = _listings[listingId];
+
+        // Validations
+        if (listing.seller == address(0)) revert LISTING_NOT_FOUND();
+        if (listing.expiry != 0 && listing.expiry <= block.timestamp) revert LISTING_EXPIRED();
+        if (fillAmount < minFillAmount) revert BELOW_MINIMUM();
+        if (duration == 0 || duration > listing.maxDuration) revert INVALID_DURATION();
+
+        uint256 remaining = listing.amount - listing.filled;
+        if (fillAmount > remaining) revert INSUFFICIENT_AMOUNT();
+
+        // Check seller still has operator approval and balance
+        if (!BOOST_REGISTRY.isOperator(listing.seller, address(this))) revert NOT_OPERATOR();
+        if (BOOST_REGISTRY.delegableBalance(listing.seller) < fillAmount) revert INSUFFICIENT_AMOUNT();
+
+        // Calculate payment
+        uint256 totalPayment = fillAmount * listing.pricePerWeek * duration;
+        uint256 fee = (totalPayment * feeBps) / 10000;
+        uint256 sellerPayment = totalPayment - fee;
+
+        // Update listing
+        listing.filled += fillAmount;
+
+        // Transfer payment from buyer
+        IERC20(listing.paymentToken).safeTransferFrom(msg.sender, address(this), totalPayment);
+
+        // Pay seller
+        IERC20(listing.paymentToken).safeTransfer(listing.seller, sellerPayment);
+
+        // Collect fee
+        if (fee > 0 && feeCollector != address(0)) {
+            IERC20(listing.paymentToken).safeTransfer(feeCollector, fee);
+            emit FeeCollected(listing.paymentToken, fee);
+        }
+
+        // Create delegation
+        uint256 endtime = _calculateEndtime(duration);
+        BOOST_REGISTRY.boost(fillAmount, endtime, msg.sender);
+
+        emit ListingFilled(listingId, msg.sender, fillAmount, duration, totalPayment);
+    }
+
+    /// @notice Accept a buy offer (seller action).
+    /// @param offerId The offer to accept.
+    /// @param fillAmount Amount of vlSDT boost to sell.
+    function acceptOffer(uint256 offerId, uint256 fillAmount) external nonReentrant {
+        BuyOffer storage offer = _offers[offerId];
+
+        // Validations
+        if (offer.buyer == address(0)) revert OFFER_NOT_FOUND();
+        if (offer.expiry <= block.timestamp) revert OFFER_EXPIRED();
+        if (fillAmount < minFillAmount) revert BELOW_MINIMUM();
+
+        uint256 remaining = offer.amount - offer.filled;
+        if (fillAmount > remaining) revert INSUFFICIENT_AMOUNT();
+
+        // Check seller has operator approval and balance
+        if (!BOOST_REGISTRY.isOperator(msg.sender, address(this))) revert NOT_OPERATOR();
+        if (BOOST_REGISTRY.delegableBalance(msg.sender) < fillAmount) revert INSUFFICIENT_AMOUNT();
+
+        // Calculate payment from escrow
+        uint256 totalPayment = fillAmount * offer.pricePerWeek * offer.duration;
+        uint256 fee = (totalPayment * feeBps) / 10000;
+        uint256 sellerPayment = totalPayment - fee;
+
+        // Update offer
+        offer.filled += fillAmount;
+
+        // Pay seller from escrow
+        IERC20(offer.paymentToken).safeTransfer(msg.sender, sellerPayment);
+
+        // Collect fee
+        if (fee > 0 && feeCollector != address(0)) {
+            IERC20(offer.paymentToken).safeTransfer(feeCollector, fee);
+            emit FeeCollected(offer.paymentToken, fee);
+        }
+
+        // Create delegation
+        uint256 endtime = _calculateEndtime(offer.duration);
+        BOOST_REGISTRY.boost(fillAmount, endtime, offer.buyer);
+
+        emit OfferAccepted(offerId, msg.sender, fillAmount, totalPayment);
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- INTERNAL FUNCTIONS
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Calculate week-aligned endtime for delegation.
+    /// @param durationWeeks Number of weeks.
+    /// @return endtime Week-aligned end timestamp.
+    function _calculateEndtime(uint256 durationWeeks) internal view returns (uint256 endtime) {
+        // Round current time up to next week boundary, then add duration
+        uint256 nextWeek = ((block.timestamp + WEEK - 1) / WEEK) * WEEK;
+        endtime = nextWeek + (durationWeeks * WEEK);
+    }
+}
