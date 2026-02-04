@@ -1,0 +1,5 @@
+[profile.default]
+extends = "../../foundry-base-config.toml"
+
+[profile.ci]
+extends = "../../foundry-base-config.toml"
