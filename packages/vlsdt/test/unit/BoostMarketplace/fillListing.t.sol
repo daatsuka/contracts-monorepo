@@ -165,4 +165,65 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
 
         assertEq(marketplace.getListingRemaining(listingId), 0);
     }
+
+    function test_RevertGiven_OverfillAfterPartialFill() external {
+        // First fill: 4e18 of 10e18
+        uint256 firstFill = 4e18;
+        uint256 duration = 1;
+        _setupBuyer(buyer, firstFill * PRICE * duration);
+        vm.prank(buyer);
+        marketplace.fillListing(listingId, firstFill, duration);
+
+        // Remaining is 6e18, try to fill 8e18
+        uint256 overFill = 8e18;
+        address buyer2 = makeAddr("buyer2");
+        _setupBuyer(buyer2, overFill * PRICE * duration);
+
+        vm.prank(buyer2);
+        vm.expectRevert(IBoostMarketplace.INSUFFICIENT_AMOUNT.selector);
+        marketplace.fillListing(listingId, overFill, duration);
+    }
+
+    function test_EmitsFeeCollectedEvent() external {
+        uint256 fillAmount = 5e18;
+        uint256 duration = 2;
+        uint256 totalPayment = fillAmount * PRICE * duration;
+        uint256 fee = (totalPayment * 100) / 10000; // 1%
+
+        _setupBuyer(buyer, totalPayment);
+
+        vm.expectEmit(true, true, true, true);
+        emit IBoostMarketplace.FeeCollected(address(paymentToken), fee);
+
+        vm.prank(buyer);
+        marketplace.fillListing(listingId, fillAmount, duration);
+    }
+
+    function test_NoFeeTransferWhen_FeeCollectorIsZero() external {
+        // Set feeCollector to address(0) - fee should not be transferred
+        vm.prank(governance);
+        marketplace.setFeeCollector(address(0));
+
+        uint256 fillAmount = 5e18;
+        uint256 duration = 2;
+        uint256 totalPayment = fillAmount * PRICE * duration;
+
+        _setupBuyer(buyer, totalPayment);
+
+        uint256 sellerBalanceBefore = paymentToken.balanceOf(seller);
+
+        // This should succeed - fee is not transferred when feeCollector is address(0)
+        vm.prank(buyer);
+        marketplace.fillListing(listingId, fillAmount, duration);
+
+        // Seller should receive full payment (no fee deducted from transfer, but fee calculation still happens)
+        // Actually with feeBps still set, sellerPayment = totalPayment - fee
+        // The fee just stays in the contract since feeCollector is 0
+        uint256 fee = (totalPayment * 100) / 10000;
+        uint256 sellerPayment = totalPayment - fee;
+        assertEq(paymentToken.balanceOf(seller), sellerBalanceBefore + sellerPayment);
+
+        // Fee stays in contract (not transferred to feeCollector)
+        assertEq(paymentToken.balanceOf(address(marketplace)), fee);
+    }
 }
