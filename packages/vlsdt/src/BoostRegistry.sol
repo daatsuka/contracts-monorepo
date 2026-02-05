@@ -20,6 +20,9 @@ contract BoostRegistry is IBoostRegistry {
     /// @notice Maximum delegation duration in weeks.
     uint256 public constant MAX_DURATION_WEEKS = 52;
 
+    /// @notice Boost source contract (vlSDT).
+    IVotingPower public immutable vlSDT;
+
     ////////////////////////////////////////////////////////////////
     /// --- STORAGE
     ///////////////////////////////////////////////////////////////
@@ -29,9 +32,6 @@ contract BoostRegistry is IBoostRegistry {
 
     /// @notice Future governance for 2-step transfer.
     address public futureGovernance;
-
-    /// @notice Voting power source contract (vlSDT).
-    IVotingPower public votingPowerSource;
 
     /// @notice Operator approvals: delegator => operator => approved.
     mapping(address => mapping(address => bool)) internal _operators;
@@ -67,15 +67,15 @@ contract BoostRegistry is IBoostRegistry {
     /// --- CONSTRUCTOR
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Initialize the registry with governance and voting power source.
+    /// @notice Initialize the registry with governance and boost source.
     /// @param _governance Governance address.
-    /// @param _votingPowerSource Voting power source contract (vlSDT).
-    constructor(address _governance, address _votingPowerSource) {
+    /// @param _vlSDT Boost source contract (vlSDT).
+    constructor(address _governance, address _vlSDT) {
         if (_governance == address(0)) revert ZERO_ADDRESS();
-        if (_votingPowerSource == address(0)) revert ZERO_ADDRESS();
+        if (_vlSDT == address(0)) revert ZERO_ADDRESS();
 
         governance = _governance;
-        votingPowerSource = IVotingPower(_votingPowerSource);
+        vlSDT = IVotingPower(_vlSDT);
     }
 
     ////////////////////////////////////////////////////////////////
@@ -93,13 +93,6 @@ contract BoostRegistry is IBoostRegistry {
         if (msg.sender != futureGovernance) revert AUTH_GOVERNANCE_ONLY();
         governance = futureGovernance;
         futureGovernance = address(0);
-    }
-
-    /// @notice Set a new voting power source contract.
-    /// @param _votingPowerSource New voting power source address.
-    function setVotingPowerSource(address _votingPowerSource) external onlyGovernance {
-        if (_votingPowerSource == address(0)) revert ZERO_ADDRESS();
-        votingPowerSource = IVotingPower(_votingPowerSource);
     }
 
     ////////////////////////////////////////////////////////////////
@@ -185,10 +178,10 @@ contract BoostRegistry is IBoostRegistry {
 
     /// @notice Create a boost delegation from delegator to recipient.
     /// @dev Flat boost model: exact amount delegated, expires at week-aligned endtime.
-    /// @param delegator Address delegating voting power (must be msg.sender or approved operator).
-    /// @param amount Amount of voting power to delegate.
+    /// @param delegator Address delegating boost (must be msg.sender or approved operator).
+    /// @param amount Amount of boost to delegate.
     /// @param endtime Expiry timestamp (will be rounded down to week boundary).
-    /// @param recipient Address receiving the delegated voting power.
+    /// @param recipient Address receiving the delegated boost.
     function boost(address delegator, uint256 amount, uint256 endtime, address recipient)
         external
         override
@@ -212,7 +205,7 @@ contract BoostRegistry is IBoostRegistry {
 
         // Checkpoint delegator and check available balance
         uint256 currentDelegated = _checkpointWrite(delegator, true);
-        uint256 votingPwr = votingPowerSource.balanceOf(delegator);
+        uint256 votingPwr = vlSDT.balanceOf(delegator);
         if (currentDelegated > votingPwr) currentDelegated = votingPwr;
 
         uint256 available = votingPwr - currentDelegated;
@@ -234,11 +227,11 @@ contract BoostRegistry is IBoostRegistry {
     /// --- VIEW FUNCTIONS
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Get delegable balance (voting power minus active delegations).
+    /// @notice Get delegable balance (boost minus active delegations).
     /// @param account The account to check.
-    /// @return Available voting power that can be delegated.
+    /// @return Available boost that can be delegated.
     function delegableBalance(address account) external view override returns (uint256) {
-        uint256 votingPwr = votingPowerSource.balanceOf(account);
+        uint256 votingPwr = vlSDT.balanceOf(account);
         (uint256 currentDelegated,) = _checkpointRead(account, true);
         if (currentDelegated >= votingPwr) return 0;
         return votingPwr - currentDelegated;
@@ -260,12 +253,12 @@ contract BoostRegistry is IBoostRegistry {
         return balance;
     }
 
-    /// @notice Get adjusted balance (voting power - delegated out + delegated in).
-    /// @dev Useful for calculating effective voting power after delegations.
+    /// @notice Get adjusted balance (boost - delegated out + delegated in).
+    /// @dev Useful for calculating effective boost after delegations.
     /// @param user The user address.
-    /// @return Adjusted voting power balance.
+    /// @return Adjusted boost balance.
     function adjustedBalance(address user) external view returns (uint256) {
-        uint256 votingPwr = votingPowerSource.balanceOf(user);
+        uint256 votingPwr = vlSDT.balanceOf(user);
         (uint256 delegatedAmt,) = _checkpointRead(user, true);
         (uint256 receivedAmt,) = _checkpointRead(user, false);
 

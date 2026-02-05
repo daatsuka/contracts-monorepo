@@ -18,7 +18,7 @@ contract BoostRegistry__Constructor is Test {
         new BoostRegistry(address(0), address(votingPower));
     }
 
-    function test_RevertGiven_VotingPowerSourceIsZero() external {
+    function test_RevertGiven_VlSDTIsZero() external {
         vm.expectRevert(IBoostRegistry.ZERO_ADDRESS.selector);
         new BoostRegistry(makeAddr("governance"), address(0));
     }
@@ -30,11 +30,11 @@ contract BoostRegistry__Constructor is Test {
         assertEq(registry.governance(), gov);
     }
 
-    function test_InitializesVotingPowerSourceCorrectly() external {
+    function test_InitializesVlSDTCorrectly() external {
         address gov = makeAddr("governance");
         BoostRegistry registry = new BoostRegistry(gov, address(votingPower));
 
-        assertEq(address(registry.votingPowerSource()), address(votingPower));
+        assertEq(address(registry.vlSDT()), address(votingPower));
     }
 
     function test_InitializesPointsAtZero() external {

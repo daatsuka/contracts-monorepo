@@ -9,7 +9,6 @@ import {MockVotingPower} from "test/mocks/MockVotingPower.sol";
 contract BoostRegistry__Governance is Test {
     BoostRegistry public registry;
     MockVotingPower public votingPower;
-    MockVotingPower public newVotingPower;
 
     address public governance = makeAddr("governance");
     address public newGovernance = makeAddr("newGovernance");
@@ -17,7 +16,6 @@ contract BoostRegistry__Governance is Test {
 
     function setUp() public {
         votingPower = new MockVotingPower();
-        newVotingPower = new MockVotingPower();
         registry = new BoostRegistry(governance, address(votingPower));
     }
 
@@ -70,41 +68,5 @@ contract BoostRegistry__Governance is Test {
         vm.prank(governance);
         vm.expectRevert(IBoostRegistry.AUTH_GOVERNANCE_ONLY.selector);
         registry.transferGovernance(stranger);
-    }
-
-    // --- setVotingPowerSource tests ---
-
-    function test_SetVotingPowerSource_OnlyCallableByGovernance() external {
-        vm.prank(stranger);
-        vm.expectRevert(IBoostRegistry.AUTH_GOVERNANCE_ONLY.selector);
-        registry.setVotingPowerSource(address(newVotingPower));
-    }
-
-    function test_SetVotingPowerSource_RevertsOnZeroAddress() external {
-        vm.prank(governance);
-        vm.expectRevert(IBoostRegistry.ZERO_ADDRESS.selector);
-        registry.setVotingPowerSource(address(0));
-    }
-
-    function test_SetVotingPowerSource_UpdatesVotingPowerSource() external {
-        vm.prank(governance);
-        registry.setVotingPowerSource(address(newVotingPower));
-
-        assertEq(address(registry.votingPowerSource()), address(newVotingPower));
-    }
-
-    function test_SetVotingPowerSource_AffectsDelegableBalance() external {
-        address user = makeAddr("user");
-
-        // Set voting power on old source
-        votingPower.setVotingPower(user, 1000e18);
-        assertEq(registry.delegableBalance(user), 1000e18);
-
-        // Update to new source with different balance
-        newVotingPower.setVotingPower(user, 500e18);
-        vm.prank(governance);
-        registry.setVotingPowerSource(address(newVotingPower));
-
-        assertEq(registry.delegableBalance(user), 500e18);
     }
 }
