@@ -56,7 +56,8 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
     }
 
     function test_RevertGiven_SellerInsufficientBalance() external {
-        boostRegistry.setOperator(seller, address(marketplace), true);
+        vm.prank(seller);
+        boostRegistry.setOperator(address(marketplace), true);
         boostRegistry.setDelegableBalance(seller, 0);
         vm.prank(seller);
         vm.expectRevert(IBoostMarketplace.INSUFFICIENT_AMOUNT.selector);

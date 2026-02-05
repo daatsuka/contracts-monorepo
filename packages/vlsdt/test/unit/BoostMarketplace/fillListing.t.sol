@@ -71,7 +71,8 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
 
     function test_RevertGiven_SellerNoLongerOperator() external {
         // Remove operator approval
-        boostRegistry.setOperator(seller, address(marketplace), false);
+        vm.prank(seller);
+        boostRegistry.setOperator(address(marketplace), false);
 
         uint256 totalPayment = 1e18 * PRICE * 1;
         _setupBuyer(buyer, totalPayment);

@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {BoostMarketplace} from "src/BoostMarketplace.sol";
 import {IBoostMarketplace} from "src/interfaces/IBoostMarketplace.sol";
-import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {Delegation, IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
@@ -38,8 +38,9 @@ contract ReentrantBoostRegistry is IBoostRegistry {
         delegableBalances[account] = balance;
     }
 
-    function setOperator(address delegator, address operator, bool approved) external {
-        operators[delegator][operator] = approved;
+    /// @notice IBoostRegistry: Set operator approval for msg.sender
+    function setOperator(address operator, bool approved) external override {
+        operators[msg.sender][operator] = approved;
     }
 
     function armAttack(AttackType _attackType, uint256 _targetId) external {
@@ -78,6 +79,27 @@ contract ReentrantBoostRegistry is IBoostRegistry {
 
     function isOperator(address delegator, address operator) external view override returns (bool) {
         return operators[delegator][operator];
+    }
+
+    // New interface functions - return empty/zero for mock purposes
+    function delegatedOut(address) external pure override returns (uint256) {
+        return 0;
+    }
+
+    function delegatedIn(address) external pure override returns (uint256) {
+        return 0;
+    }
+
+    function getDelegation(uint256) external pure override returns (Delegation memory) {
+        return Delegation(address(0), address(0), 0, 0);
+    }
+
+    function getDelegationsFrom(address) external pure override returns (uint256[] memory) {
+        return new uint256[](0);
+    }
+
+    function getDelegationsTo(address) external pure override returns (uint256[] memory) {
+        return new uint256[](0);
     }
 }
 
@@ -181,7 +203,8 @@ contract BoostMarketplace__Reentrancy is Test {
     }
 
     function _setupSeller(address _seller, uint256 balance) internal {
-        maliciousRegistry.setOperator(_seller, address(marketplace), true);
+        vm.prank(_seller);
+        maliciousRegistry.setOperator(address(marketplace), true);
         maliciousRegistry.setDelegableBalance(_seller, balance);
     }
 

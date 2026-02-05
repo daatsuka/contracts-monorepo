@@ -53,7 +53,8 @@ abstract contract BaseMarketplaceTest is Test {
 
     // Helper: Setup seller with operator approval and balance
     function _setupSeller(address _seller, uint256 balance) internal {
-        boostRegistry.setOperator(_seller, address(marketplace), true);
+        vm.prank(_seller);
+        boostRegistry.setOperator(address(marketplace), true);
         boostRegistry.setDelegableBalance(_seller, balance);
     }
 
