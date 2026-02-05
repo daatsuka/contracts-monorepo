@@ -37,10 +37,12 @@ contract BoostRegistry__Constructor is Test {
         assertEq(address(registry.votingPowerSource()), address(votingPower));
     }
 
-    function test_StartsNextDelegationIdAt1() external {
+    function test_InitializesTotalsAtZero() external {
         address gov = makeAddr("governance");
+        address user = makeAddr("user");
         BoostRegistry registry = new BoostRegistry(gov, address(votingPower));
 
-        assertEq(registry.nextDelegationId(), 1);
+        assertEq(registry.totalDelegatedOut(user), 0);
+        assertEq(registry.totalReceivedIn(user), 0);
     }
 }

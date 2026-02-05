@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {BoostRegistry} from "src/BoostRegistry.sol";
-import {Delegation, IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
 import {MockVotingPower} from "test/mocks/MockVotingPower.sol";
 
 contract BoostRegistry__Boost is Test {
@@ -102,18 +102,18 @@ contract BoostRegistry__Boost is Test {
         registry.boost(delegator, excessAmount, endtime, recipient);
     }
 
-    function test_CreatesDelegationWithCorrectValues() external {
+    function test_UpdatesAggregatedTotalsCorrectly() external {
         uint256 endtime = block.timestamp + 2 * WEEK;
         uint256 alignedEndtime = (endtime / WEEK) * WEEK;
 
         vm.prank(delegator);
         registry.boost(delegator, AMOUNT, endtime, recipient);
 
-        Delegation memory d = registry.getDelegation(1);
-        assertEq(d.delegator, delegator);
-        assertEq(d.delegatee, recipient);
-        assertEq(d.amount, AMOUNT);
-        assertEq(d.expiry, alignedEndtime);
+        // Check aggregated totals
+        assertEq(registry.totalDelegatedOut(delegator), AMOUNT);
+        assertEq(registry.expiringOut(delegator, alignedEndtime), AMOUNT);
+        assertEq(registry.totalReceivedIn(recipient), AMOUNT);
+        assertEq(registry.expiringIn(recipient, alignedEndtime), AMOUNT);
     }
 
     function test_RoundsEndtimeDownToWeekBoundary() external {
@@ -124,17 +124,17 @@ contract BoostRegistry__Boost is Test {
         vm.prank(delegator);
         registry.boost(delegator, AMOUNT, endtime, recipient);
 
-        Delegation memory d = registry.getDelegation(1);
-        assertEq(d.expiry, expectedAligned);
+        // Check expiring amount is at the aligned week
+        assertEq(registry.expiringOut(delegator, expectedAligned), AMOUNT);
     }
 
-    function test_EmitsDelegationCreatedEvent() external {
+    function test_EmitsBoostEvent() external {
         uint256 endtime = block.timestamp + 2 * WEEK;
         uint256 alignedEndtime = (endtime / WEEK) * WEEK;
 
         vm.prank(delegator);
         vm.expectEmit(true, true, true, true);
-        emit IBoostRegistry.DelegationCreated(1, delegator, recipient, AMOUNT, alignedEndtime);
+        emit IBoostRegistry.Boost(delegator, recipient, AMOUNT, alignedEndtime);
         registry.boost(delegator, AMOUNT, endtime, recipient);
     }
 
@@ -149,10 +149,8 @@ contract BoostRegistry__Boost is Test {
         vm.prank(operator);
         registry.boost(delegator, AMOUNT, endtime, recipient);
 
-        Delegation memory d = registry.getDelegation(1);
-        assertEq(d.delegator, delegator);
-        assertEq(d.delegatee, recipient);
-        assertEq(d.amount, AMOUNT);
+        assertEq(registry.delegatedOut(delegator), AMOUNT);
+        assertEq(registry.delegatedIn(recipient), AMOUNT);
     }
 
     function test_MultipleDelegationsReduceDelegableBalance() external {
@@ -177,13 +175,14 @@ contract BoostRegistry__Boost is Test {
         vm.prank(delegator);
         registry.boost(delegator, AMOUNT, endtime, delegator);
 
-        Delegation memory d = registry.getDelegation(1);
-        assertEq(d.delegator, delegator);
-        assertEq(d.delegatee, delegator);
+        // Self-delegation: delegatedOut and delegatedIn both increase
+        assertEq(registry.delegatedOut(delegator), AMOUNT);
+        assertEq(registry.delegatedIn(delegator), AMOUNT);
     }
 
-    function test_DelegationIdIncrementsCorrectly() external {
+    function test_MultipleDelegationsAggregateToSameExpiry() external {
         uint256 endtime = block.timestamp + 2 * WEEK;
+        uint256 alignedEndtime = (endtime / WEEK) * WEEK;
 
         vm.startPrank(delegator);
         registry.boost(delegator, 100e18, endtime, recipient);
@@ -191,15 +190,9 @@ contract BoostRegistry__Boost is Test {
         registry.boost(delegator, 100e18, endtime, recipient);
         vm.stopPrank();
 
-        assertEq(registry.nextDelegationId(), 4);
-
-        Delegation memory d1 = registry.getDelegation(1);
-        Delegation memory d2 = registry.getDelegation(2);
-        Delegation memory d3 = registry.getDelegation(3);
-
-        assertEq(d1.amount, 100e18);
-        assertEq(d2.amount, 100e18);
-        assertEq(d3.amount, 100e18);
+        // All three delegations aggregate into the same expiry bucket
+        assertEq(registry.totalDelegatedOut(delegator), 300e18);
+        assertEq(registry.expiringOut(delegator, alignedEndtime), 300e18);
     }
 
     function test_DelegationAtMinDuration() external {
@@ -209,8 +202,7 @@ contract BoostRegistry__Boost is Test {
         vm.prank(delegator);
         registry.boost(delegator, AMOUNT, endtime, recipient);
 
-        Delegation memory d = registry.getDelegation(1);
-        assertEq(d.amount, AMOUNT);
+        assertEq(registry.delegatedOut(delegator), AMOUNT);
     }
 
     function test_DelegationAtMaxDuration() external {
@@ -220,7 +212,22 @@ contract BoostRegistry__Boost is Test {
         vm.prank(delegator);
         registry.boost(delegator, AMOUNT, endtime, recipient);
 
-        Delegation memory d = registry.getDelegation(1);
-        assertEq(d.amount, AMOUNT);
+        assertEq(registry.delegatedOut(delegator), AMOUNT);
+    }
+
+    function test_DifferentExpiriesStoredSeparately() external {
+        uint256 endtime1 = block.timestamp + 2 * WEEK;
+        uint256 endtime2 = block.timestamp + 4 * WEEK;
+        uint256 aligned1 = (endtime1 / WEEK) * WEEK;
+        uint256 aligned2 = (endtime2 / WEEK) * WEEK;
+
+        vm.startPrank(delegator);
+        registry.boost(delegator, 100e18, endtime1, recipient);
+        registry.boost(delegator, 200e18, endtime2, recipient);
+        vm.stopPrank();
+
+        assertEq(registry.expiringOut(delegator, aligned1), 100e18);
+        assertEq(registry.expiringOut(delegator, aligned2), 200e18);
+        assertEq(registry.totalDelegatedOut(delegator), 300e18);
     }
 }

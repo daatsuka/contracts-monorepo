@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {BoostRegistry} from "src/BoostRegistry.sol";
-import {Delegation, IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
 import {MockVotingPower} from "test/mocks/MockVotingPower.sol";
 
 contract BoostRegistry__Queries is Test {
@@ -94,23 +94,6 @@ contract BoostRegistry__Queries is Test {
         assertEq(registry.delegatedOut(delegator), 200e18);
     }
 
-    function test_DelegatedOutCleansUpExpiredDelegations() external {
-        uint256 shortEndtime = block.timestamp + WEEK;
-
-        vm.prank(delegator);
-        registry.boost(delegator, 100e18, shortEndtime, recipient);
-
-        // Warp past expiry
-        vm.warp(shortEndtime + WEEK);
-
-        // Call delegatedOut which triggers cleanup
-        registry.delegatedOut(delegator);
-
-        // getDelegationsFrom should return empty array after cleanup
-        uint256[] memory ids = registry.getDelegationsFrom(delegator);
-        assertEq(ids.length, 0);
-    }
-
     // --- delegatedIn tests ---
 
     function test_DelegatedInReturnsSumOfReceivedDelegations() external {
@@ -143,101 +126,25 @@ contract BoostRegistry__Queries is Test {
         assertEq(registry.delegatedIn(recipient), 200e18);
     }
 
-    // --- getDelegationsFrom tests ---
+    // --- adjustedBalance tests ---
 
-    function test_GetDelegationsFromReturnsActiveDelegationIds() external {
+    function test_AdjustedBalanceReturnsVotingPowerMinusDelegatedPlusReceived() external {
         uint256 endtime = block.timestamp + 2 * WEEK;
 
-        vm.startPrank(delegator);
-        registry.boost(delegator, 100e18, endtime, recipient);
-        registry.boost(delegator, 200e18, endtime, recipient2);
-        vm.stopPrank();
-
-        uint256[] memory ids = registry.getDelegationsFrom(delegator);
-        assertEq(ids.length, 2);
-        assertEq(ids[0], 1);
-        assertEq(ids[1], 2);
-    }
-
-    function test_GetDelegationsFromCleansUpExpired() external {
-        uint256 shortEndtime = block.timestamp + WEEK;
-        uint256 longEndtime = block.timestamp + 4 * WEEK;
-
-        vm.startPrank(delegator);
-        registry.boost(delegator, 100e18, shortEndtime, recipient);
-        registry.boost(delegator, 200e18, longEndtime, recipient2);
-        vm.stopPrank();
-
-        // Warp past short delegation expiry
-        vm.warp(shortEndtime + WEEK);
-
-        uint256[] memory ids = registry.getDelegationsFrom(delegator);
-        assertEq(ids.length, 1);
-        assertEq(ids[0], 2); // Only the long delegation remains
-    }
-
-    // --- getDelegationsTo tests ---
-
-    function test_GetDelegationsToReturnsActiveDelegationIds() external {
-        uint256 endtime = block.timestamp + 2 * WEEK;
-
+        // delegator delegates 300 to recipient
         vm.prank(delegator);
-        registry.boost(delegator, 100e18, endtime, recipient);
+        registry.boost(delegator, 300e18, endtime, recipient);
 
-        vm.prank(delegator2);
-        registry.boost(delegator2, 150e18, endtime, recipient);
+        // delegator: 1000 - 300 + 0 = 700
+        assertEq(registry.adjustedBalance(delegator), 700e18);
 
-        uint256[] memory ids = registry.getDelegationsTo(recipient);
-        assertEq(ids.length, 2);
-        assertEq(ids[0], 1);
-        assertEq(ids[1], 2);
-    }
-
-    function test_GetDelegationsToCleansUpExpired() external {
-        uint256 shortEndtime = block.timestamp + WEEK;
-        uint256 longEndtime = block.timestamp + 4 * WEEK;
-
-        vm.prank(delegator);
-        registry.boost(delegator, 100e18, shortEndtime, recipient);
-
-        vm.prank(delegator2);
-        registry.boost(delegator2, 200e18, longEndtime, recipient);
-
-        // Warp past short delegation expiry
-        vm.warp(shortEndtime + WEEK);
-
-        uint256[] memory ids = registry.getDelegationsTo(recipient);
-        assertEq(ids.length, 1);
-        assertEq(ids[0], 2); // Only the long delegation remains
-    }
-
-    // --- getDelegation tests ---
-
-    function test_GetDelegationReturnsCorrectData() external {
-        uint256 endtime = block.timestamp + 2 * WEEK;
-        uint256 alignedEndtime = (endtime / WEEK) * WEEK;
-
-        vm.prank(delegator);
-        registry.boost(delegator, 100e18, endtime, recipient);
-
-        Delegation memory d = registry.getDelegation(1);
-        assertEq(d.delegator, delegator);
-        assertEq(d.delegatee, recipient);
-        assertEq(d.amount, 100e18);
-        assertEq(d.expiry, alignedEndtime);
-    }
-
-    function test_GetDelegationReturnsEmptyForNonexistent() external view {
-        Delegation memory d = registry.getDelegation(999);
-        assertEq(d.delegator, address(0));
-        assertEq(d.delegatee, address(0));
-        assertEq(d.amount, 0);
-        assertEq(d.expiry, 0);
+        // recipient has 0 voting power, but received 300
+        assertEq(registry.adjustedBalance(recipient), 300e18);
     }
 
     // --- Edge cases ---
 
-    function test_MultipleExpiredDelegationsCleanedUp() external {
+    function test_MultipleExpiredDelegationsDecreaseCorrectly() external {
         uint256 shortEndtime = block.timestamp + WEEK;
 
         vm.startPrank(delegator);
@@ -246,13 +153,13 @@ contract BoostRegistry__Queries is Test {
         registry.boost(delegator, 100e18, shortEndtime, recipient);
         vm.stopPrank();
 
-        // Warp past expiry
-        vm.warp(shortEndtime + WEEK);
+        // Before expiry
+        assertEq(registry.delegatedOut(delegator), 300e18);
 
-        // All should be cleaned up
-        uint256[] memory ids = registry.getDelegationsFrom(delegator);
-        assertEq(ids.length, 0);
+        // After expiry
+        vm.warp(shortEndtime + WEEK);
         assertEq(registry.delegatedOut(delegator), 0);
+        assertEq(registry.delegableBalance(delegator), 1000e18);
     }
 
     function test_MixedActiveAndExpiredDelegations() external {
@@ -272,5 +179,19 @@ contract BoostRegistry__Queries is Test {
         // Only long delegation should remain
         assertEq(registry.delegatedOut(delegator), 300e18);
         assertEq(registry.delegableBalance(delegator), 700e18);
+    }
+
+    function test_DelegationsToSameWeekAggregated() external {
+        uint256 endtime = block.timestamp + 2 * WEEK;
+
+        vm.startPrank(delegator);
+        registry.boost(delegator, 100e18, endtime, recipient);
+        registry.boost(delegator, 100e18, endtime, recipient);
+        registry.boost(delegator, 100e18, endtime, recipient);
+        vm.stopPrank();
+
+        // All aggregated in the same expiry bucket
+        assertEq(registry.delegatedOut(delegator), 300e18);
+        assertEq(registry.expiringOut(delegator, (endtime / WEEK) * WEEK), 300e18);
     }
 }

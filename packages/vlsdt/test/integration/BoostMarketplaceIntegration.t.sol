@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {BoostRegistry} from "src/BoostRegistry.sol";
 import {BoostMarketplace} from "src/BoostMarketplace.sol";
-import {Delegation, IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
 import {MockVotingPower} from "test/mocks/MockVotingPower.sol";
 import {MockERC20} from "test/mocks/MockERC20.sol";
 
@@ -109,15 +109,17 @@ contract BoostMarketplaceIntegration is Test {
         vm.prank(buyer);
         marketplace.fillListing(listingId, fillAmount, fillDuration);
 
-        // Step 5: Verify delegation was created in BoostRegistry
-        Delegation memory d = boostRegistry.getDelegation(1);
-        assertEq(d.delegator, seller, "delegator should be seller");
-        assertEq(d.delegatee, buyer, "delegatee should be buyer");
-        assertEq(d.amount, fillAmount, "amount should match fill amount");
+        // Step 5: Verify delegation amounts in BoostRegistry (aggregated model)
+        assertEq(boostRegistry.delegatedOut(seller), fillAmount, "seller delegatedOut should match fill amount");
+        assertEq(boostRegistry.delegatedIn(buyer), fillAmount, "buyer delegatedIn should match fill amount");
 
-        // Verify expiry is correct (rounded down to week boundary)
+        // Verify expiry bucket is correct
         uint256 expectedEndtime = ((block.timestamp / WEEK) * WEEK) + (fillDuration * WEEK);
-        assertEq(d.expiry, expectedEndtime, "expiry should be week-aligned");
+        assertEq(
+            boostRegistry.expiringOut(seller, expectedEndtime),
+            fillAmount,
+            "expiring amount should be at correct week"
+        );
 
         // Step 6: Verify seller's delegable balance reduced
         uint256 delegableBalanceAfter = boostRegistry.delegableBalance(seller);
@@ -126,16 +128,10 @@ contract BoostMarketplaceIntegration is Test {
             SELLER_VOTING_POWER - fillAmount,
             "delegable balance should decrease by fill amount"
         );
-
-        // Verify delegatedOut
-        assertEq(boostRegistry.delegatedOut(seller), fillAmount);
-
-        // Verify delegatedIn for buyer
-        assertEq(boostRegistry.delegatedIn(buyer), fillAmount);
     }
 
-    /// @notice Multiple fills create multiple delegations
-    function test_MultipleFillsCreateMultipleDelegations() external {
+    /// @notice Multiple fills aggregate in the registry
+    function test_MultipleFillsAggregateInRegistry() external {
         uint256 listingAmount = 200e18;
         uint256 pricePerWeek = 10e6;
         uint256 maxDuration = 4;
@@ -145,13 +141,7 @@ contract BoostMarketplaceIntegration is Test {
         boostRegistry.setOperator(address(marketplace), true);
 
         vm.prank(seller);
-        uint256 listingId = marketplace.createListing(
-            listingAmount,
-            pricePerWeek,
-            maxDuration,
-            address(paymentToken),
-            0
-        );
+        uint256 listingId = marketplace.createListing(listingAmount, pricePerWeek, maxDuration, address(paymentToken), 0);
 
         // First fill by buyer
         address buyer2 = makeAddr("buyer2");
@@ -175,26 +165,15 @@ contract BoostMarketplaceIntegration is Test {
         vm.prank(buyer2);
         marketplace.fillListing(listingId, fillAmount2, 3);
 
-        // Verify two delegations created
-        Delegation memory d1 = boostRegistry.getDelegation(1);
-        Delegation memory d2 = boostRegistry.getDelegation(2);
-
-        assertEq(d1.delegator, seller);
-        assertEq(d1.delegatee, buyer);
-        assertEq(d1.amount, fillAmount1);
-
-        assertEq(d2.delegator, seller);
-        assertEq(d2.delegatee, buyer2);
-        assertEq(d2.amount, fillAmount2);
-
-        // Verify total delegated out
+        // Verify total delegated out (aggregated)
         assertEq(boostRegistry.delegatedOut(seller), fillAmount1 + fillAmount2);
 
+        // Verify delegated in for each buyer
+        assertEq(boostRegistry.delegatedIn(buyer), fillAmount1);
+        assertEq(boostRegistry.delegatedIn(buyer2), fillAmount2);
+
         // Verify delegable balance
-        assertEq(
-            boostRegistry.delegableBalance(seller),
-            SELLER_VOTING_POWER - fillAmount1 - fillAmount2
-        );
+        assertEq(boostRegistry.delegableBalance(seller), SELLER_VOTING_POWER - fillAmount1 - fillAmount2);
     }
 
     /// @notice Accept offer creates delegation
@@ -211,13 +190,8 @@ contract BoostMarketplaceIntegration is Test {
 
         // Buyer creates offer
         vm.prank(buyer);
-        uint256 offerId = marketplace.createOffer(
-            offerAmount,
-            pricePerWeek,
-            duration,
-            address(paymentToken),
-            block.timestamp + 7 days
-        );
+        uint256 offerId =
+            marketplace.createOffer(offerAmount, pricePerWeek, duration, address(paymentToken), block.timestamp + 7 days);
 
         // Setup seller
         vm.prank(seller);
@@ -227,12 +201,6 @@ contract BoostMarketplaceIntegration is Test {
         uint256 fillAmount = 50e18;
         vm.prank(seller);
         marketplace.acceptOffer(offerId, fillAmount);
-
-        // Verify delegation created
-        Delegation memory d = boostRegistry.getDelegation(1);
-        assertEq(d.delegator, seller);
-        assertEq(d.delegatee, buyer);
-        assertEq(d.amount, fillAmount);
 
         // Verify delegated amounts
         assertEq(boostRegistry.delegatedOut(seller), fillAmount);
@@ -270,13 +238,7 @@ contract BoostMarketplaceIntegration is Test {
         // Try to create another listing - should fail
         vm.prank(seller);
         vm.expectRevert(abi.encodeWithSignature("INSUFFICIENT_AMOUNT()"));
-        marketplace.createListing(
-            1e18,
-            10e6,
-            4,
-            address(paymentToken),
-            0
-        );
+        marketplace.createListing(1e18, 10e6, 4, address(paymentToken), 0);
     }
 
     /// @notice Delegation expiry frees up delegable balance
@@ -289,13 +251,7 @@ contract BoostMarketplaceIntegration is Test {
         boostRegistry.setOperator(address(marketplace), true);
 
         vm.prank(seller);
-        uint256 listingId = marketplace.createListing(
-            fillAmount,
-            10e6,
-            4,
-            address(paymentToken),
-            0
-        );
+        uint256 listingId = marketplace.createListing(fillAmount, 10e6, 4, address(paymentToken), 0);
 
         // Setup buyer and fill
         uint256 totalPayment = fillAmount * 10e6 * duration;
@@ -317,12 +273,38 @@ contract BoostMarketplaceIntegration is Test {
 
         // Seller can now create another full listing
         vm.prank(seller);
-        marketplace.createListing(
-            SELLER_VOTING_POWER,
-            10e6,
-            4,
-            address(paymentToken),
-            0
-        );
+        marketplace.createListing(SELLER_VOTING_POWER, 10e6, 4, address(paymentToken), 0);
+    }
+
+    /// @notice Verify Boost event is emitted when delegation is created
+    function test_BoostEventEmittedOnFill() external {
+        uint256 fillAmount = 50e18;
+        uint256 fillDuration = 2;
+
+        // Setup seller
+        vm.prank(seller);
+        boostRegistry.setOperator(address(marketplace), true);
+
+        vm.prank(seller);
+        uint256 listingId = marketplace.createListing(100e18, 10e6, 4, address(paymentToken), 0);
+
+        // Setup buyer
+        uint256 totalPayment = fillAmount * 10e6 * fillDuration;
+        paymentToken.mint(buyer, totalPayment);
+        vm.prank(buyer);
+        paymentToken.approve(address(marketplace), type(uint256).max);
+
+        // Calculate expected endtime
+        uint256 nextWeek = ((block.timestamp + WEEK - 1) / WEEK) * WEEK;
+        uint256 expectedEndtime = nextWeek + (fillDuration * WEEK);
+        // Align to week boundary
+        expectedEndtime = (expectedEndtime / WEEK) * WEEK;
+
+        // Expect Boost event from BoostRegistry
+        vm.expectEmit(true, true, true, true, address(boostRegistry));
+        emit IBoostRegistry.Boost(seller, buyer, fillAmount, expectedEndtime);
+
+        vm.prank(buyer);
+        marketplace.fillListing(listingId, fillAmount, fillDuration);
     }
 }

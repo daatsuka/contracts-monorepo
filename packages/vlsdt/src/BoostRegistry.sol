@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {Delegation, IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
 import {IVotingPower} from "src/interfaces/IVotingPower.sol";
 
 /// @title BoostRegistry
-/// @notice Source of truth for vlSDT boost delegations. Accounting only (no payments).
+/// @notice Source of truth for vlSDT boost delegations. Aggregated accounting (no individual delegation storage).
+/// @dev Uses Curve veBoost V2 pattern - stores totals + expiry buckets instead of individual delegations.
 /// @custom:contact contact@stakedao.org
 contract BoostRegistry is IBoostRegistry {
     ////////////////////////////////////////////////////////////////
@@ -34,20 +35,20 @@ contract BoostRegistry is IBoostRegistry {
     /// @notice Voting power source.
     IVotingPower public votingPowerSource;
 
-    /// @notice Delegations by ID.
-    mapping(uint256 => Delegation) internal _delegations;
-
-    /// @notice Next delegation ID.
-    uint256 public nextDelegationId;
-
     /// @notice Operator approvals: delegator => operator => approved.
     mapping(address => mapping(address => bool)) internal _operators;
 
-    /// @notice Delegation IDs where user is delegator.
-    mapping(address => uint256[]) internal _delegationsFrom;
+    /// @notice Total delegated out per user (includes expired, use _activeDelegatedOut for accurate value).
+    mapping(address => uint256) public totalDelegatedOut;
 
-    /// @notice Delegation IDs where user is delegatee.
-    mapping(address => uint256[]) internal _delegationsTo;
+    /// @notice Amount expiring at each week boundary (delegator => week => amount).
+    mapping(address => mapping(uint256 => uint256)) public expiringOut;
+
+    /// @notice Total received per user (includes expired, use _activeReceivedIn for accurate value).
+    mapping(address => uint256) public totalReceivedIn;
+
+    /// @notice Amount expiring at each week boundary (recipient => week => amount).
+    mapping(address => mapping(uint256 => uint256)) public expiringIn;
 
     ////////////////////////////////////////////////////////////////
     /// --- MODIFIERS
@@ -68,7 +69,6 @@ contract BoostRegistry is IBoostRegistry {
 
         governance = _governance;
         votingPowerSource = IVotingPower(_votingPowerSource);
-        nextDelegationId = 1; // Start at 1 so 0 means "not found"
     }
 
     ////////////////////////////////////////////////////////////////
@@ -118,12 +118,7 @@ contract BoostRegistry is IBoostRegistry {
     /// @param amount Amount of boost to delegate.
     /// @param endtime End timestamp (will be rounded down to week boundary).
     /// @param recipient Address receiving the boost.
-    function boost(
-        address delegator,
-        uint256 amount,
-        uint256 endtime,
-        address recipient
-    ) external override {
+    function boost(address delegator, uint256 amount, uint256 endtime, address recipient) external override {
         // Caller must be delegator or approved operator
         if (msg.sender != delegator && !_operators[delegator][msg.sender]) {
             revert NOT_OPERATOR();
@@ -144,33 +139,23 @@ contract BoostRegistry is IBoostRegistry {
             revert INVALID_EXPIRY();
         }
 
-        // Check delegable balance (voting power - delegated out)
+        // Check delegable balance (voting power - active delegated out)
         uint256 available = _delegableBalance(delegator);
         if (amount > available) revert INSUFFICIENT_BALANCE();
 
-        // Create delegation
-        uint256 id = nextDelegationId++;
-        _delegations[id] = Delegation({
-            delegator: delegator,
-            delegatee: recipient,
-            amount: amount,
-            expiry: alignedEndtime
-        });
+        // Update aggregated totals - O(1) storage writes
+        totalDelegatedOut[delegator] += amount;
+        expiringOut[delegator][alignedEndtime] += amount;
 
-        _delegationsFrom[delegator].push(id);
-        _delegationsTo[recipient].push(id);
+        totalReceivedIn[recipient] += amount;
+        expiringIn[recipient][alignedEndtime] += amount;
 
-        emit DelegationCreated(id, delegator, recipient, amount, alignedEndtime);
+        emit Boost(delegator, recipient, amount, alignedEndtime);
     }
 
     ////////////////////////////////////////////////////////////////
     /// --- VIEW FUNCTIONS
     ///////////////////////////////////////////////////////////////
-
-    /// @notice Get delegation by ID.
-    function getDelegation(uint256 id) external view override returns (Delegation memory) {
-        return _delegations[id];
-    }
 
     /// @notice Get delegable balance (voting power - active delegated out).
     function delegableBalance(address account) external view override returns (uint256) {
@@ -180,117 +165,71 @@ contract BoostRegistry is IBoostRegistry {
     /// @notice Internal delegable balance calculation.
     function _delegableBalance(address account) internal view returns (uint256) {
         uint256 votingPwr = votingPowerSource.votingPower(account);
-        uint256 delegatedOutAmt = _calculateDelegatedOut(account);
-        if (delegatedOutAmt >= votingPwr) return 0;
-        return votingPwr - delegatedOutAmt;
+        uint256 active = _activeDelegatedOut(account);
+        if (active >= votingPwr) return 0;
+        return votingPwr - active;
     }
 
-    /// @notice Calculate total delegated out (view, no cleanup).
-    function _calculateDelegatedOut(address user) internal view returns (uint256 total) {
-        uint256[] storage ids = _delegationsFrom[user];
+    /// @notice Get total active delegated out (excludes expired).
+    function delegatedOut(address user) external view override returns (uint256) {
+        return _activeDelegatedOut(user);
+    }
+
+    /// @notice Get total active received (excludes expired).
+    function delegatedIn(address user) external view override returns (uint256) {
+        return _activeReceivedIn(user);
+    }
+
+    /// @notice Calculate active delegated out by subtracting expired amounts.
+    /// @dev O(MAX_DURATION_WEEKS) worst case, but typically much less.
+    function _activeDelegatedOut(address user) internal view returns (uint256 active) {
+        active = totalDelegatedOut[user];
+        if (active == 0) return 0;
+
         uint256 currentWeek = (block.timestamp / WEEK) * WEEK;
 
-        for (uint256 i = 0; i < ids.length; i++) {
-            Delegation storage d = _delegations[ids[i]];
-            if (d.expiry > currentWeek) {
-                total += d.amount;
+        // Subtract all expired amounts (walk back MAX_DURATION_WEEKS)
+        // We check weeks that could have had delegations expire
+        uint256 oldestPossible = currentWeek > (MAX_DURATION_WEEKS * WEEK)
+            ? currentWeek - (MAX_DURATION_WEEKS * WEEK)
+            : 0;
+
+        for (uint256 w = oldestPossible; w <= currentWeek; w += WEEK) {
+            uint256 expiring = expiringOut[user][w];
+            if (expiring > 0 && active >= expiring) {
+                active -= expiring;
             }
         }
     }
 
-    /// @notice Get total delegated out with cleanup.
-    function delegatedOut(address user) external override returns (uint256 total) {
-        total = _cleanupAndSumDelegationsFrom(user);
-    }
+    /// @notice Calculate active received by subtracting expired amounts.
+    function _activeReceivedIn(address user) internal view returns (uint256 active) {
+        active = totalReceivedIn[user];
+        if (active == 0) return 0;
 
-    /// @notice Get total delegated in with cleanup.
-    function delegatedIn(address user) external override returns (uint256 total) {
-        total = _cleanupAndSumDelegationsTo(user);
-    }
-
-    /// @notice Get active delegation IDs from user (with cleanup).
-    function getDelegationsFrom(address user) external override returns (uint256[] memory) {
-        _cleanupDelegationsFrom(user);
-        return _delegationsFrom[user];
-    }
-
-    /// @notice Get active delegation IDs to user (with cleanup).
-    function getDelegationsTo(address user) external override returns (uint256[] memory) {
-        _cleanupDelegationsTo(user);
-        return _delegationsTo[user];
-    }
-
-    ////////////////////////////////////////////////////////////////
-    /// --- CLEANUP FUNCTIONS
-    ///////////////////////////////////////////////////////////////
-
-    /// @notice Cleanup expired delegations from user's "from" array and return sum.
-    function _cleanupAndSumDelegationsFrom(address user) internal returns (uint256 total) {
-        uint256[] storage ids = _delegationsFrom[user];
         uint256 currentWeek = (block.timestamp / WEEK) * WEEK;
-        uint256 i = 0;
 
-        while (i < ids.length) {
-            Delegation storage d = _delegations[ids[i]];
-            if (d.expiry <= currentWeek) {
-                // Expired: swap with last and pop
-                ids[i] = ids[ids.length - 1];
-                ids.pop();
-            } else {
-                total += d.amount;
-                i++;
+        uint256 oldestPossible = currentWeek > (MAX_DURATION_WEEKS * WEEK)
+            ? currentWeek - (MAX_DURATION_WEEKS * WEEK)
+            : 0;
+
+        for (uint256 w = oldestPossible; w <= currentWeek; w += WEEK) {
+            uint256 expiring = expiringIn[user][w];
+            if (expiring > 0 && active >= expiring) {
+                active -= expiring;
             }
         }
     }
 
-    /// @notice Cleanup expired delegations from user's "to" array and return sum.
-    function _cleanupAndSumDelegationsTo(address user) internal returns (uint256 total) {
-        uint256[] storage ids = _delegationsTo[user];
-        uint256 currentWeek = (block.timestamp / WEEK) * WEEK;
-        uint256 i = 0;
+    /// @notice Get the adjusted balance (voting power + received - delegated out).
+    /// @dev Useful for checking effective voting power after delegations.
+    function adjustedBalance(address user) external view returns (uint256) {
+        uint256 votingPwr = votingPowerSource.votingPower(user);
+        uint256 delegatedOutAmt = _activeDelegatedOut(user);
+        uint256 receivedAmt = _activeReceivedIn(user);
 
-        while (i < ids.length) {
-            Delegation storage d = _delegations[ids[i]];
-            if (d.expiry <= currentWeek) {
-                // Expired: swap with last and pop
-                ids[i] = ids[ids.length - 1];
-                ids.pop();
-            } else {
-                total += d.amount;
-                i++;
-            }
-        }
-    }
-
-    /// @notice Cleanup only (no sum) for delegations from user.
-    function _cleanupDelegationsFrom(address user) internal {
-        uint256[] storage ids = _delegationsFrom[user];
-        uint256 currentWeek = (block.timestamp / WEEK) * WEEK;
-        uint256 i = 0;
-
-        while (i < ids.length) {
-            if (_delegations[ids[i]].expiry <= currentWeek) {
-                ids[i] = ids[ids.length - 1];
-                ids.pop();
-            } else {
-                i++;
-            }
-        }
-    }
-
-    /// @notice Cleanup only (no sum) for delegations to user.
-    function _cleanupDelegationsTo(address user) internal {
-        uint256[] storage ids = _delegationsTo[user];
-        uint256 currentWeek = (block.timestamp / WEEK) * WEEK;
-        uint256 i = 0;
-
-        while (i < ids.length) {
-            if (_delegations[ids[i]].expiry <= currentWeek) {
-                ids[i] = ids[ids.length - 1];
-                ids.pop();
-            } else {
-                i++;
-            }
-        }
+        // voting power - delegated out + received
+        uint256 base = delegatedOutAmt >= votingPwr ? 0 : votingPwr - delegatedOutAmt;
+        return base + receivedAmt;
     }
 }

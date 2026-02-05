@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {BoostMarketplace} from "src/BoostMarketplace.sol";
 import {IBoostMarketplace} from "src/interfaces/IBoostMarketplace.sol";
-import {Delegation, IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
@@ -81,25 +81,12 @@ contract ReentrantBoostRegistry is IBoostRegistry {
         return operators[delegator][operator];
     }
 
-    // New interface functions - return empty/zero for mock purposes
     function delegatedOut(address) external pure override returns (uint256) {
         return 0;
     }
 
     function delegatedIn(address) external pure override returns (uint256) {
         return 0;
-    }
-
-    function getDelegation(uint256) external pure override returns (Delegation memory) {
-        return Delegation(address(0), address(0), 0, 0);
-    }
-
-    function getDelegationsFrom(address) external pure override returns (uint256[] memory) {
-        return new uint256[](0);
-    }
-
-    function getDelegationsTo(address) external pure override returns (uint256[] memory) {
-        return new uint256[](0);
     }
 }
 
@@ -179,12 +166,7 @@ contract BoostMarketplace__Reentrancy is Test {
 
         // Deploy marketplace with malicious registry
         marketplace = new BoostMarketplace(
-            address(maliciousRegistry),
-            governance,
-            feeCollector,
-            MIN_ORDER_AMOUNT,
-            MIN_FILL_AMOUNT,
-            MAX_DURATION_WEEKS
+            address(maliciousRegistry), governance, feeCollector, MIN_ORDER_AMOUNT, MIN_FILL_AMOUNT, MAX_DURATION_WEEKS
         );
 
         maliciousRegistry.setMarketplace(address(marketplace));
@@ -220,9 +202,7 @@ contract BoostMarketplace__Reentrancy is Test {
         // Create a listing
         _setupSeller(seller, 10e18);
         vm.prank(seller);
-        uint256 listingId = marketplace.createListing(
-            10e18, 100e6, 4, address(maliciousToken), 0
-        );
+        uint256 listingId = marketplace.createListing(10e18, 100e6, 4, address(maliciousToken), 0);
 
         // Arm the attack - when boost() is called, it will try to re-enter fillListing
         maliciousRegistry.armAttack(AttackType.FillListing, listingId);
@@ -244,9 +224,7 @@ contract BoostMarketplace__Reentrancy is Test {
         uint256 totalEscrow = 10e18 * 100e6 * 4;
         _setupBuyer(buyer, totalEscrow);
         vm.prank(buyer);
-        uint256 offerId = marketplace.createOffer(
-            10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days
-        );
+        uint256 offerId = marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days);
 
         // Arm the attack - when boost() is called, it will try to re-enter acceptOffer
         maliciousRegistry.armAttack(AttackType.AcceptOffer, offerId);
@@ -266,9 +244,7 @@ contract BoostMarketplace__Reentrancy is Test {
         // Create a listing
         _setupSeller(seller, 10e18);
         vm.prank(seller);
-        uint256 listingId = marketplace.createListing(
-            10e18, 100e6, 4, address(maliciousToken), 0
-        );
+        uint256 listingId = marketplace.createListing(10e18, 100e6, 4, address(maliciousToken), 0);
 
         // Arm attack: during fillListing's boost() call, try to cancel the listing
         maliciousRegistry.armAttack(AttackType.CancelListing, listingId);
@@ -289,9 +265,7 @@ contract BoostMarketplace__Reentrancy is Test {
         // Create a listing
         _setupSeller(seller, 10e18);
         vm.prank(seller);
-        uint256 listingId = marketplace.createListing(
-            10e18, 100e6, 4, address(maliciousToken), 0
-        );
+        uint256 listingId = marketplace.createListing(10e18, 100e6, 4, address(maliciousToken), 0);
 
         // Arm attack: during fillListing's boost() call, try to update the listing
         maliciousRegistry.armAttack(AttackType.UpdateListing, listingId);
@@ -313,9 +287,7 @@ contract BoostMarketplace__Reentrancy is Test {
         uint256 totalEscrow = 10e18 * 100e6 * 4;
         _setupBuyer(buyer, totalEscrow);
         vm.prank(buyer);
-        uint256 offerId = marketplace.createOffer(
-            10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days
-        );
+        uint256 offerId = marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days);
 
         // Arm attack: during acceptOffer's boost() call, try to cancel the offer
         maliciousRegistry.armAttack(AttackType.CancelOffer, offerId);
@@ -337,14 +309,10 @@ contract BoostMarketplace__Reentrancy is Test {
         _setupBuyer(buyer, totalEscrow * 2);
 
         vm.prank(buyer);
-        uint256 offerId1 = marketplace.createOffer(
-            10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days
-        );
+        uint256 offerId1 = marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days);
 
         vm.prank(buyer);
-        uint256 offerId2 = marketplace.createOffer(
-            10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days
-        );
+        uint256 offerId2 = marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days);
 
         // Arm the attack - when the refund transfer happens, try to cancel another offer
         maliciousToken.armTransferAttack(offerId2);
@@ -368,8 +336,6 @@ contract BoostMarketplace__Reentrancy is Test {
         // The createOffer should revert due to reentrancy guard
         vm.prank(buyer);
         vm.expectRevert(ReentrancyGuard.ReentrancyGuardReentrantCall.selector);
-        marketplace.createOffer(
-            10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days
-        );
+        marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days);
     }
 }
