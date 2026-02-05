@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {Delegation, IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
 
 contract MockBoostRegistry is IBoostRegistry {
     mapping(address => uint256) public delegableBalances;
@@ -21,8 +21,10 @@ contract MockBoostRegistry is IBoostRegistry {
         delegableBalances[account] = balance;
     }
 
-    function setOperator(address delegator, address operator, bool approved) external {
-        operators[delegator][operator] = approved;
+    /// @notice IBoostRegistry: Set operator approval for msg.sender
+    function setOperator(address operator, bool approved) external override {
+        operators[msg.sender][operator] = approved;
+        emit OperatorSet(msg.sender, operator, approved);
     }
 
     function boost(address delegator, uint256 amount, uint256 endtime, address recipient) external override {
@@ -50,5 +52,26 @@ contract MockBoostRegistry is IBoostRegistry {
     function getLastBoostCall() external view returns (BoostCall memory) {
         require(boostCalls.length > 0, "No boost calls");
         return boostCalls[boostCalls.length - 1];
+    }
+
+    // New interface functions - return empty/zero for mock purposes
+    function delegatedOut(address) external pure override returns (uint256) {
+        return 0;
+    }
+
+    function delegatedIn(address) external pure override returns (uint256) {
+        return 0;
+    }
+
+    function getDelegation(uint256) external pure override returns (Delegation memory) {
+        return Delegation(address(0), address(0), 0, 0);
+    }
+
+    function getDelegationsFrom(address) external pure override returns (uint256[] memory) {
+        return new uint256[](0);
+    }
+
+    function getDelegationsTo(address) external pure override returns (uint256[] memory) {
+        return new uint256[](0);
     }
 }
