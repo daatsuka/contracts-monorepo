@@ -186,7 +186,7 @@ contract BoostRegistry is IBoostRegistry {
 
         // Checkpoint and check balance
         uint256 currentDelegated = _checkpointWrite(delegator, true);
-        uint256 votingPwr = votingPowerSource.votingPower(delegator);
+        uint256 votingPwr = votingPowerSource.balanceOf(delegator);
         if (currentDelegated > votingPwr) currentDelegated = votingPwr;
 
         uint256 available = votingPwr - currentDelegated;
@@ -209,7 +209,7 @@ contract BoostRegistry is IBoostRegistry {
     ///////////////////////////////////////////////////////////////
 
     function delegableBalance(address account) external view override returns (uint256) {
-        uint256 votingPwr = votingPowerSource.votingPower(account);
+        uint256 votingPwr = votingPowerSource.balanceOf(account);
         (uint256 currentDelegated,) = _checkpointRead(account, true);
         if (currentDelegated >= votingPwr) return 0;
         return votingPwr - currentDelegated;
@@ -227,7 +227,7 @@ contract BoostRegistry is IBoostRegistry {
 
     /// @notice Get adjusted balance (voting power - delegated + received).
     function adjustedBalance(address user) external view returns (uint256) {
-        uint256 votingPwr = votingPowerSource.votingPower(user);
+        uint256 votingPwr = votingPowerSource.balanceOf(user);
         (uint256 delegatedAmt,) = _checkpointRead(user, true);
         (uint256 receivedAmt,) = _checkpointRead(user, false);
 

@@ -6,5 +6,5 @@ interface IVotingPower {
     /// @notice Get voting power for an account.
     /// @param account The account to check.
     /// @return Voting power amount.
-    function votingPower(address account) external view returns (uint256);
+    function balanceOf(address account) external view returns (uint256);
 }

@@ -10,7 +10,7 @@ contract MockVotingPower is IVotingPower {
         balances[account] = amount;
     }
 
-    function votingPower(address account) external view override returns (uint256) {
+    function balanceOf(address account) external view override returns (uint256) {
         return balances[account];
     }
 }
