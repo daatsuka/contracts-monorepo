@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {IBoostRegistry, Point} from "src/interfaces/IBoostRegistry.sol";
+import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
 import {IVotingPower} from "src/interfaces/IVotingPower.sol";
 
 /// @title BoostRegistry
-/// @notice Source of truth for vlSDT boost delegations using linear decay model.
-/// @dev Based on Curve veBoost V2 - uses slope/bias Points with lazy checkpointing.
+/// @notice Source of truth for vlSDT boost delegations using flat boost model.
+/// @dev Flat boost: amount stays constant until week-aligned expiry, then drops to zero.
 contract BoostRegistry is IBoostRegistry {
     ////////////////////////////////////////////////////////////////
     /// --- CONSTANTS
@@ -34,17 +34,23 @@ contract BoostRegistry is IBoostRegistry {
     /// @notice Operator approvals: delegator => operator => approved.
     mapping(address => mapping(address => bool)) internal _operators;
 
-    /// @notice Delegated boost tracking per user.
-    mapping(address => Point) public delegated;
+    /// @notice Total delegated out per user.
+    mapping(address => uint256) public delegatedTotal;
 
-    /// @notice Slope changes for delegated amounts (user => week => slope_delta).
-    mapping(address => mapping(uint256 => uint256)) public delegatedSlopeChanges;
+    /// @notice Last update timestamp for delegated tracking.
+    mapping(address => uint256) public delegatedLastUpdate;
 
-    /// @notice Received boost tracking per user.
-    mapping(address => Point) public received;
+    /// @notice Amount expiring per week for delegated (user => week => amount).
+    mapping(address => mapping(uint256 => uint256)) public delegatedExpiring;
 
-    /// @notice Slope changes for received amounts (user => week => slope_delta).
-    mapping(address => mapping(uint256 => uint256)) public receivedSlopeChanges;
+    /// @notice Total received per user.
+    mapping(address => uint256) public receivedTotal;
+
+    /// @notice Last update timestamp for received tracking.
+    mapping(address => uint256) public receivedLastUpdate;
+
+    /// @notice Amount expiring per week for received (user => week => amount).
+    mapping(address => mapping(uint256 => uint256)) public receivedExpiring;
 
     ////////////////////////////////////////////////////////////////
     /// --- MODIFIERS
@@ -107,59 +113,43 @@ contract BoostRegistry is IBoostRegistry {
     /// @notice Read checkpoint without writing to storage.
     /// @param user The user address.
     /// @param isDelegated True for delegated, false for received.
-    /// @return point The current Point with updated values.
-    function _checkpointRead(address user, bool isDelegated) internal view returns (Point memory point) {
-        point = isDelegated ? delegated[user] : received[user];
+    /// @return balance The current balance after expired amounts.
+    /// @return newTs The new timestamp.
+    function _checkpointRead(address user, bool isDelegated)
+        internal
+        view
+        returns (uint256 balance, uint256 newTs)
+    {
+        balance = isDelegated ? delegatedTotal[user] : receivedTotal[user];
+        uint256 lastTs = isDelegated ? delegatedLastUpdate[user] : receivedLastUpdate[user];
 
-        // If point is completely uninitialized (never had any delegation), return with current timestamp
-        // We check all three fields because ts=0 could be a valid checkpoint time at epoch
-        if (point.ts == 0 && point.bias == 0 && point.slope == 0) {
-            point.ts = block.timestamp;
-            return point;
-        }
-
-        if (point.ts == block.timestamp) {
-            return point;
-        }
-
-        // Walk through weeks to catch up slope changes
-        uint256 ts = (point.ts / WEEK) * WEEK;
+        // Walk weeks, subtract expired amounts (no slope math)
+        uint256 week = (lastTs / WEEK) * WEEK;
         for (uint256 i = 0; i < 255; i++) {
-            ts += WEEK;
+            week += WEEK;
+            if (week > block.timestamp) break;
 
-            uint256 dslope = 0;
-            if (block.timestamp < ts) {
-                ts = block.timestamp;
-            } else {
-                dslope = isDelegated
-                    ? delegatedSlopeChanges[user][ts]
-                    : receivedSlopeChanges[user][ts];
-            }
-
-            // Decay bias by slope * time_delta
-            uint256 elapsed = ts - point.ts;
-            uint256 decay = point.slope * elapsed;
-            point.bias = decay >= point.bias ? 0 : point.bias - decay;
-            point.slope = dslope >= point.slope ? 0 : point.slope - dslope;
-            point.ts = ts;
-
-            if (ts == block.timestamp) {
-                break;
-            }
+            uint256 expiring =
+                isDelegated ? delegatedExpiring[user][week] : receivedExpiring[user][week];
+            balance = balance > expiring ? balance - expiring : 0;
         }
+        newTs = block.timestamp;
     }
 
-    /// @notice Write checkpoint to storage, returns updated Point.
+    /// @notice Write checkpoint to storage, returns updated balance.
     /// @param user The user address.
     /// @param isDelegated True for delegated, false for received.
-    /// @return point The updated Point (also written to storage).
-    function _checkpointWrite(address user, bool isDelegated) internal returns (Point memory point) {
-        point = _checkpointRead(user, isDelegated);
+    /// @return balance The updated balance (also written to storage).
+    function _checkpointWrite(address user, bool isDelegated) internal returns (uint256 balance) {
+        uint256 newTs;
+        (balance, newTs) = _checkpointRead(user, isDelegated);
 
         if (isDelegated) {
-            delegated[user] = point;
+            delegatedTotal[user] = balance;
+            delegatedLastUpdate[user] = newTs;
         } else {
-            received[user] = point;
+            receivedTotal[user] = balance;
+            receivedLastUpdate[user] = newTs;
         }
     }
 
@@ -173,7 +163,10 @@ contract BoostRegistry is IBoostRegistry {
     /// --- DELEGATION CREATION
     ///////////////////////////////////////////////////////////////
 
-    function boost(address delegator, uint256 amount, uint256 endtime, address recipient) external override {
+    function boost(address delegator, uint256 amount, uint256 endtime, address recipient)
+        external
+        override
+    {
         // Auth check
         if (msg.sender != delegator && !_operators[delegator][msg.sender]) {
             revert NOT_OPERATOR();
@@ -188,42 +181,27 @@ contract BoostRegistry is IBoostRegistry {
         // Validate timing
         if (alignedEndtime <= block.timestamp) revert INVALID_EXPIRY();
 
-        uint256 duration = alignedEndtime - block.timestamp;
-        uint256 durationWeeks = duration / WEEK;
+        uint256 durationWeeks = (alignedEndtime - block.timestamp) / WEEK;
         if (durationWeeks > MAX_DURATION_WEEKS) revert INVALID_EXPIRY();
 
-        // Checkpoint delegator's delegated amount
-        Point memory point = _checkpointWrite(delegator, true);
-
-        // Check available balance (voting power - currently delegated)
+        // Checkpoint and check balance
+        uint256 currentDelegated = _checkpointWrite(delegator, true);
         uint256 votingPwr = votingPowerSource.votingPower(delegator);
-        uint256 currentDelegated = point.bias;
-        if (currentDelegated > votingPwr) {
-            currentDelegated = votingPwr;
-        }
+        if (currentDelegated > votingPwr) currentDelegated = votingPwr;
+
         uint256 available = votingPwr - currentDelegated;
         if (amount > available) revert INSUFFICIENT_BALANCE();
 
-        // Calculate slope and bias for this delegation
-        // slope = amount / duration (amount that decays per second)
-        // bias = slope * duration = amount (initial value)
-        uint256 slope = amount / duration;
-        uint256 bias = slope * duration;
+        // Update delegator (exact amount, no precision loss)
+        delegatedTotal[delegator] = currentDelegated + amount;
+        delegatedExpiring[delegator][alignedEndtime] += amount;
 
-        // Update delegator's delegated point
-        point.bias += bias;
-        point.slope += slope;
-        delegated[delegator] = point;
-        delegatedSlopeChanges[delegator][alignedEndtime] += slope;
+        // Update recipient
+        uint256 currentReceived = _checkpointWrite(recipient, false);
+        receivedTotal[recipient] = currentReceived + amount;
+        receivedExpiring[recipient][alignedEndtime] += amount;
 
-        // Update recipient's received point
-        point = _checkpointWrite(recipient, false);
-        point.bias += bias;
-        point.slope += slope;
-        received[recipient] = point;
-        receivedSlopeChanges[recipient][alignedEndtime] += slope;
-
-        emit Boost(delegator, recipient, bias, slope, block.timestamp);
+        emit Boost(delegator, recipient, amount, alignedEndtime);
     }
 
     ////////////////////////////////////////////////////////////////
@@ -232,36 +210,28 @@ contract BoostRegistry is IBoostRegistry {
 
     function delegableBalance(address account) external view override returns (uint256) {
         uint256 votingPwr = votingPowerSource.votingPower(account);
-        uint256 currentDelegated = _delegatedBalance(account);
+        (uint256 currentDelegated,) = _checkpointRead(account, true);
         if (currentDelegated >= votingPwr) return 0;
         return votingPwr - currentDelegated;
     }
 
     function delegatedOut(address user) external view override returns (uint256) {
-        return _delegatedBalance(user);
+        (uint256 balance,) = _checkpointRead(user, true);
+        return balance;
     }
 
     function delegatedIn(address user) external view override returns (uint256) {
-        return _receivedBalance(user);
+        (uint256 balance,) = _checkpointRead(user, false);
+        return balance;
     }
 
     /// @notice Get adjusted balance (voting power - delegated + received).
     function adjustedBalance(address user) external view returns (uint256) {
         uint256 votingPwr = votingPowerSource.votingPower(user);
-        uint256 delegatedAmt = _delegatedBalance(user);
-        uint256 receivedAmt = _receivedBalance(user);
+        (uint256 delegatedAmt,) = _checkpointRead(user, true);
+        (uint256 receivedAmt,) = _checkpointRead(user, false);
 
         uint256 base = delegatedAmt >= votingPwr ? 0 : votingPwr - delegatedAmt;
         return base + receivedAmt;
-    }
-
-    function _delegatedBalance(address user) internal view returns (uint256) {
-        Point memory point = _checkpointRead(user, true);
-        return point.bias;
-    }
-
-    function _receivedBalance(address user) internal view returns (uint256) {
-        Point memory point = _checkpointRead(user, false);
-        return point.bias;
     }
 }

@@ -1,23 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-/// @notice Point struct for linear decay tracking.
-struct Point {
-    uint256 bias;   // Value at last checkpoint
-    uint256 slope;  // Decay rate (per second)
-    uint256 ts;     // Last checkpoint timestamp
-}
-
 /// @notice Interface for vlSDT boost delegation registry.
 interface IBoostRegistry {
-    // Events - updated to include slope/bias
-    event Boost(
-        address indexed delegator,
-        address indexed recipient,
-        uint256 bias,
-        uint256 slope,
-        uint256 start
-    );
+    // Events
+    event Boost(address indexed delegator, address indexed recipient, uint256 amount, uint256 expiry);
     event OperatorSet(address indexed delegator, address indexed operator, bool approved);
 
     // Errors
