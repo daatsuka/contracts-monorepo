@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
-import {IVotingPower} from "src/interfaces/IVotingPower.sol";
+import {IVlSDT} from "src/interfaces/IVlSDT.sol";
 
 /// @title BoostRegistry
 /// @notice Source of truth for vlSDT boost delegations using flat boost model.
@@ -21,7 +21,7 @@ contract BoostRegistry is IBoostRegistry {
     uint256 public constant MAX_DURATION_WEEKS = 52;
 
     /// @notice Boost source contract (vlSDT).
-    IVotingPower public immutable vlSDT;
+    IVlSDT public immutable vlSDT;
 
     ////////////////////////////////////////////////////////////////
     /// --- STORAGE
@@ -75,7 +75,7 @@ contract BoostRegistry is IBoostRegistry {
         if (_vlSDT == address(0)) revert ZERO_ADDRESS();
 
         governance = _governance;
-        vlSDT = IVotingPower(_vlSDT);
+        vlSDT = IVlSDT(_vlSDT);
     }
 
     ////////////////////////////////////////////////////////////////
