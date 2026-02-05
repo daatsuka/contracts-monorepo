@@ -56,4 +56,8 @@ contract MockBoostRegistry is IBoostRegistry {
     function delegatedIn(address) external pure override returns (uint256) {
         return 0;
     }
+
+    function checkpointUser(address) external override {
+        // No-op in mock
+    }
 }

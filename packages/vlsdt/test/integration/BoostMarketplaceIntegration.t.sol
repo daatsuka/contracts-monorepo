@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {BoostRegistry} from "src/BoostRegistry.sol";
 import {BoostMarketplace} from "src/BoostMarketplace.sol";
-import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {IBoostRegistry, Point} from "src/interfaces/IBoostRegistry.sol";
 import {MockVotingPower} from "test/mocks/MockVotingPower.sol";
 import {MockERC20} from "test/mocks/MockERC20.sol";
 
@@ -68,6 +68,12 @@ contract BoostMarketplaceIntegration is Test {
         vm.label(address(votingPower), "VotingPower");
     }
 
+    // Helper to calculate expected bias
+    function _expectedBias(uint256 amount, uint256 duration) internal pure returns (uint256) {
+        uint256 slope = amount / duration;
+        return slope * duration;
+    }
+
     /// @notice Full flow: seller lists, buyer fills, delegation created
     function test_FullFlow_ListingFillCreatesDelegation() external {
         uint256 listingAmount = 100e18;
@@ -109,24 +115,23 @@ contract BoostMarketplaceIntegration is Test {
         vm.prank(buyer);
         marketplace.fillListing(listingId, fillAmount, fillDuration);
 
-        // Step 5: Verify delegation amounts in BoostRegistry (aggregated model)
-        assertEq(boostRegistry.delegatedOut(seller), fillAmount, "seller delegatedOut should match fill amount");
-        assertEq(boostRegistry.delegatedIn(buyer), fillAmount, "buyer delegatedIn should match fill amount");
+        // Calculate expected values based on linear decay model
+        uint256 nextWeek = ((block.timestamp + WEEK - 1) / WEEK) * WEEK;
+        uint256 expectedEndtime = nextWeek + (fillDuration * WEEK);
+        expectedEndtime = (expectedEndtime / WEEK) * WEEK;
+        uint256 duration = expectedEndtime - block.timestamp;
+        uint256 expectedBias = _expectedBias(fillAmount, duration);
 
-        // Verify expiry bucket is correct
-        uint256 expectedEndtime = ((block.timestamp / WEEK) * WEEK) + (fillDuration * WEEK);
-        assertEq(
-            boostRegistry.expiringOut(seller, expectedEndtime),
-            fillAmount,
-            "expiring amount should be at correct week"
-        );
+        // Step 5: Verify delegation amounts in BoostRegistry (linear decay model)
+        assertEq(boostRegistry.delegatedOut(seller), expectedBias, "seller delegatedOut should match expected bias");
+        assertEq(boostRegistry.delegatedIn(buyer), expectedBias, "buyer delegatedIn should match expected bias");
 
         // Step 6: Verify seller's delegable balance reduced
         uint256 delegableBalanceAfter = boostRegistry.delegableBalance(seller);
         assertEq(
             delegableBalanceAfter,
-            SELLER_VOTING_POWER - fillAmount,
-            "delegable balance should decrease by fill amount"
+            SELLER_VOTING_POWER - expectedBias,
+            "delegable balance should decrease by bias"
         );
     }
 
@@ -165,15 +170,26 @@ contract BoostMarketplaceIntegration is Test {
         vm.prank(buyer2);
         marketplace.fillListing(listingId, fillAmount2, 3);
 
+        // Calculate expected values
+        uint256 nextWeek = ((block.timestamp + WEEK - 1) / WEEK) * WEEK;
+        uint256 endtime1 = nextWeek + (2 * WEEK);
+        uint256 endtime2 = nextWeek + (3 * WEEK);
+        endtime1 = (endtime1 / WEEK) * WEEK;
+        endtime2 = (endtime2 / WEEK) * WEEK;
+        uint256 duration1 = endtime1 - block.timestamp;
+        uint256 duration2 = endtime2 - block.timestamp;
+        uint256 bias1 = _expectedBias(fillAmount1, duration1);
+        uint256 bias2 = _expectedBias(fillAmount2, duration2);
+
         // Verify total delegated out (aggregated)
-        assertEq(boostRegistry.delegatedOut(seller), fillAmount1 + fillAmount2);
+        assertEq(boostRegistry.delegatedOut(seller), bias1 + bias2);
 
         // Verify delegated in for each buyer
-        assertEq(boostRegistry.delegatedIn(buyer), fillAmount1);
-        assertEq(boostRegistry.delegatedIn(buyer2), fillAmount2);
+        assertEq(boostRegistry.delegatedIn(buyer), bias1);
+        assertEq(boostRegistry.delegatedIn(buyer2), bias2);
 
         // Verify delegable balance
-        assertEq(boostRegistry.delegableBalance(seller), SELLER_VOTING_POWER - fillAmount1 - fillAmount2);
+        assertEq(boostRegistry.delegableBalance(seller), SELLER_VOTING_POWER - bias1 - bias2);
     }
 
     /// @notice Accept offer creates delegation
@@ -202,9 +218,16 @@ contract BoostMarketplaceIntegration is Test {
         vm.prank(seller);
         marketplace.acceptOffer(offerId, fillAmount);
 
+        // Calculate expected values
+        uint256 nextWeek = ((block.timestamp + WEEK - 1) / WEEK) * WEEK;
+        uint256 endtime = nextWeek + (duration * WEEK);
+        endtime = (endtime / WEEK) * WEEK;
+        uint256 durationSeconds = endtime - block.timestamp;
+        uint256 expectedBias = _expectedBias(fillAmount, durationSeconds);
+
         // Verify delegated amounts
-        assertEq(boostRegistry.delegatedOut(seller), fillAmount);
-        assertEq(boostRegistry.delegatedIn(buyer), fillAmount);
+        assertEq(boostRegistry.delegatedOut(seller), expectedBias);
+        assertEq(boostRegistry.delegatedIn(buyer), expectedBias);
     }
 
     /// @notice Listing fails if seller has insufficient delegable balance (due to existing delegations)
@@ -232,8 +255,8 @@ contract BoostMarketplaceIntegration is Test {
         vm.prank(buyer);
         marketplace.fillListing(listingId, SELLER_VOTING_POWER, 2);
 
-        // Verify seller has no more delegable balance
-        assertEq(boostRegistry.delegableBalance(seller), 0);
+        // Verify seller has very little delegable balance (due to rounding)
+        assertLt(boostRegistry.delegableBalance(seller), 1e18);
 
         // Try to create another listing - should fail
         vm.prank(seller);
@@ -241,10 +264,10 @@ contract BoostMarketplaceIntegration is Test {
         marketplace.createListing(1e18, 10e6, 4, address(paymentToken), 0);
     }
 
-    /// @notice Delegation expiry frees up delegable balance
-    function test_ExpiredDelegationFreesBalance() external {
+    /// @notice Delegation decay frees up delegable balance over time
+    function test_DelegationDecayFreesBalance() external {
         uint256 fillAmount = 500e18;
-        uint256 duration = 1; // 1 week
+        uint256 durationWeeks = 2; // 2 weeks
 
         // Setup seller
         vm.prank(seller);
@@ -254,21 +277,32 @@ contract BoostMarketplaceIntegration is Test {
         uint256 listingId = marketplace.createListing(fillAmount, 10e6, 4, address(paymentToken), 0);
 
         // Setup buyer and fill
-        uint256 totalPayment = fillAmount * 10e6 * duration;
+        uint256 totalPayment = fillAmount * 10e6 * durationWeeks;
         paymentToken.mint(buyer, totalPayment);
         vm.prank(buyer);
         paymentToken.approve(address(marketplace), type(uint256).max);
 
         vm.prank(buyer);
-        marketplace.fillListing(listingId, fillAmount, duration);
+        marketplace.fillListing(listingId, fillAmount, durationWeeks);
 
-        // Verify reduced balance
-        assertEq(boostRegistry.delegableBalance(seller), SELLER_VOTING_POWER - fillAmount);
+        // Calculate expected values
+        uint256 nextWeek = ((block.timestamp + WEEK - 1) / WEEK) * WEEK;
+        uint256 endtime = nextWeek + (durationWeeks * WEEK);
+        endtime = (endtime / WEEK) * WEEK;
+        uint256 duration = endtime - block.timestamp;
+        uint256 expectedBias = _expectedBias(fillAmount, duration);
 
-        // Warp past expiry (duration weeks + some buffer)
-        vm.warp(block.timestamp + (duration + 1) * WEEK);
+        // Verify reduced balance initially
+        assertEq(boostRegistry.delegableBalance(seller), SELLER_VOTING_POWER - expectedBias);
 
-        // Balance should be restored
+        // Warp to halfway point - balance should be partially restored
+        vm.warp(block.timestamp + duration / 2);
+        uint256 halfwayBalance = boostRegistry.delegableBalance(seller);
+        assertGt(halfwayBalance, SELLER_VOTING_POWER - expectedBias);
+        assertLt(halfwayBalance, SELLER_VOTING_POWER);
+
+        // Warp past full expiry - balance should be fully restored
+        vm.warp(endtime + WEEK);
         assertEq(boostRegistry.delegableBalance(seller), SELLER_VOTING_POWER);
 
         // Seller can now create another full listing
@@ -294,15 +328,17 @@ contract BoostMarketplaceIntegration is Test {
         vm.prank(buyer);
         paymentToken.approve(address(marketplace), type(uint256).max);
 
-        // Calculate expected endtime
+        // Calculate expected event parameters
         uint256 nextWeek = ((block.timestamp + WEEK - 1) / WEEK) * WEEK;
         uint256 expectedEndtime = nextWeek + (fillDuration * WEEK);
-        // Align to week boundary
         expectedEndtime = (expectedEndtime / WEEK) * WEEK;
+        uint256 duration = expectedEndtime - block.timestamp;
+        uint256 expectedSlope = fillAmount / duration;
+        uint256 expectedBias = expectedSlope * duration;
 
-        // Expect Boost event from BoostRegistry
+        // Expect Boost event from BoostRegistry with new signature (bias, slope, start)
         vm.expectEmit(true, true, true, true, address(boostRegistry));
-        emit IBoostRegistry.Boost(seller, buyer, fillAmount, expectedEndtime);
+        emit IBoostRegistry.Boost(seller, buyer, expectedBias, expectedSlope, block.timestamp);
 
         vm.prank(buyer);
         marketplace.fillListing(listingId, fillAmount, fillDuration);

@@ -37,12 +37,13 @@ contract BoostRegistry__Constructor is Test {
         assertEq(address(registry.votingPowerSource()), address(votingPower));
     }
 
-    function test_InitializesTotalsAtZero() external {
+    function test_InitializesPointsAtZero() external {
         address gov = makeAddr("governance");
         address user = makeAddr("user");
         BoostRegistry registry = new BoostRegistry(gov, address(votingPower));
 
-        assertEq(registry.totalDelegatedOut(user), 0);
-        assertEq(registry.totalReceivedIn(user), 0);
+        // New model uses Points, but delegatedOut/delegatedIn views return 0 initially
+        assertEq(registry.delegatedOut(user), 0);
+        assertEq(registry.delegatedIn(user), 0);
     }
 }
