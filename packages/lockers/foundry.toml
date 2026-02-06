@@ -4,6 +4,7 @@ allow_paths = [
     "node_modules/@openzeppelin/contracts-v4",
     "node_modules/@openzeppelin/contracts-upgradeable-v4",
 ]
+skip = ["src/vlSDT/veSDT.vy"] # legacy implementation, outdated vyper version
 fs_permissions = [
     { access = "read", path = "./out/PreLaunchLockerHarness.t.sol" },
 ]
