@@ -9,6 +9,11 @@ fs_permissions = [
     { access = "read", path = "./out/PreLaunchLockerHarness.t.sol" },
     { access = "read", path = "./src/vlSDT/veSDT.json" },
 ]
+no_match_path = "test/invariant/*" # only run invariant tests on specific schedule
+extra_output = ["storageLayout"]
+
+[profile.default.invariant]
+runs = 64
 
 [vyper]
 version = "0.3.10"

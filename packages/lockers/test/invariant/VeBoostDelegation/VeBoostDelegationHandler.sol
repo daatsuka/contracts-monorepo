@@ -3,8 +3,8 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {MockERC20} from "forge-std/src/mocks/MockERC20.sol";
-import {VeBoostDelegationHarness} from "../utils/VeBoostDelegationHarness.sol";
-import {MockVeBoost} from "../utils/MockVeBoost.sol";
+import {VeBoostDelegationHarness} from "test/unit/VeBoostDelegation/utils/VeBoostDelegationHarness.sol";
+import {MockVeBoost} from "test/unit/VeBoostDelegation/utils/MockVeBoost.sol";
 
 contract VeBoostDelegationHandler is Test {
     uint256 internal constant WEEK = 86400 * 7;

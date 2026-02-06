@@ -4,8 +4,8 @@ pragma solidity 0.8.28;
 import {StdInvariant} from "forge-std/src/StdInvariant.sol";
 import {Test} from "forge-std/src/Test.sol";
 import {MockERC20} from "forge-std/src/mocks/MockERC20.sol";
-import {VeBoostDelegationHarness} from "../utils/VeBoostDelegationHarness.sol";
-import {MockVeBoost} from "../utils/MockVeBoost.sol";
+import {VeBoostDelegationHarness} from "test/unit/VeBoostDelegation/utils/VeBoostDelegationHarness.sol";
+import {MockVeBoost} from "test/unit/VeBoostDelegation/utils/MockVeBoost.sol";
 import {VeBoostDelegationHandler} from "./VeBoostDelegationHandler.sol";
 
 contract VeBoostDelegationInvariant is StdInvariant, Test {
@@ -37,12 +37,7 @@ contract VeBoostDelegationInvariant is StdInvariant, Test {
             startTimestamp
         );
 
-        handler = new VeBoostDelegationHandler(
-            delegation,
-            veBoost,
-            rewardToken1,
-            rewardToken2
-        );
+        handler = new VeBoostDelegationHandler(delegation, veBoost, rewardToken1, rewardToken2);
 
         targetContract(address(handler));
 
