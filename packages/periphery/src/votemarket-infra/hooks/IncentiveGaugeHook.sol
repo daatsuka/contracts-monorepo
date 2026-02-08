@@ -270,9 +270,6 @@ contract IncentiveGaugeHook {
             payload: abi.encode(crossChainIncentives) // Encoded array of incentive data
         });
 
-        // Execute bridge call (requires ETH for bridge fees)
-        ILaPoste(laPoste).sendMessage{value: msg.value}(messageParams, additionalGasLimit, msg.sender);
-
         // Emit batch event
         emit IncentivesBridged(votemarket, epoch, batchSize);
 
@@ -280,6 +277,9 @@ contract IncentiveGaugeHook {
         for (uint256 i = from; i < to; i++) {
             delete incentives[i];
         }
+
+        // Execute bridge call (requires ETH for bridge fees)
+        ILaPoste(laPoste).sendMessage{value: msg.value}(messageParams, additionalGasLimit, msg.sender);
     }
 
     /// @notice Internal function to populate the token and incentive arrays
