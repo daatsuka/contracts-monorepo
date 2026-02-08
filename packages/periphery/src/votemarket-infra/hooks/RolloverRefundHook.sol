@@ -16,6 +16,8 @@ import "@votemarket/src/interfaces/IVotemarket.sol";
 interface IVotemarketV2 {
     function getRemainingPeriods(uint256 campaignId, uint256 epoch) external view returns (uint256);
     function increaseTotalRewardAmount(uint256 campaignId, uint256 totalRewardAmount) external;
+    function isClosedCampaign(uint256 campaignId) external view returns (bool);
+    function currentEpoch() external view returns (uint256);
 }
 
 /// @custom:contact contact@stakedao.org
@@ -169,20 +171,32 @@ contract RolloverRefundHook {
     function executeRollovers(address _votemarket, uint256[] calldata _campaignIds) external {
         if (!votemarkets[_votemarket]) revert UNAUTHORIZED_VOTEMARKET();
 
+        uint256 epoch = IVotemarketV2(_votemarket).currentEpoch();
+
         for (uint256 i; i < _campaignIds.length; ++i) {
             uint256 campaignId = _campaignIds[i];
             uint256 amount = pendingRollovers[_votemarket][campaignId];
             if (amount == 0) continue;
 
-            // Clear before external calls
+            // Clear before external calls (CEI pattern)
             pendingRollovers[_votemarket][campaignId] = 0;
 
-            address rewardToken = IVotemarket(_votemarket).getCampaign(campaignId).rewardToken;
+            Campaign memory campaign = IVotemarket(_votemarket).getCampaign(campaignId);
 
-            SafeTransferLib.safeApprove(rewardToken, _votemarket, amount);
-            IVotemarketV2(_votemarket).increaseTotalRewardAmount(campaignId, amount);
+            // Check if campaign can still accept a rollover
+            bool isClosed = IVotemarketV2(_votemarket).isClosedCampaign(campaignId);
+            uint256 remainingPeriods = IVotemarketV2(_votemarket).getRemainingPeriods(campaignId, epoch);
 
-            emit RolloverExecuted(_votemarket, campaignId, amount);
+            if (isClosed || remainingPeriods <= 1) {
+                // Campaign ended -> refund to manager
+                SafeTransferLib.safeTransfer(campaign.rewardToken, campaign.manager, amount);
+                emit RefundExecuted(_votemarket, campaignId, campaign.manager, amount);
+            } else {
+                // Campaign active -> rollover
+                SafeTransferLib.safeApprove(campaign.rewardToken, _votemarket, amount);
+                IVotemarketV2(_votemarket).increaseTotalRewardAmount(campaignId, amount);
+                emit RolloverExecuted(_votemarket, campaignId, amount);
+            }
         }
     }
 
