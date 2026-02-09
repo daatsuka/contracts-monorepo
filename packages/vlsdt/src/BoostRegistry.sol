@@ -202,8 +202,7 @@ contract BoostRegistry is IBoostRegistry {
         // Validate timing
         if (alignedEndtime <= block.timestamp) revert INVALID_EXPIRY();
 
-        uint256 durationWeeks = (alignedEndtime - block.timestamp) / WEEK;
-        if (durationWeeks > MAX_DURATION_WEEKS) revert INVALID_EXPIRY();
+        if (alignedEndtime > block.timestamp + MAX_DURATION_WEEKS * WEEK) revert INVALID_EXPIRY();
 
         // Checkpoint delegator and check available balance
         uint256 currentDelegated = _checkpointWrite(delegator, true);
