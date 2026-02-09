@@ -52,9 +52,6 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     /// @notice Maximum duration in weeks.
     uint256 public maxDurationWeeks;
 
-    /// @notice Allowed payment tokens (address => allowed).
-    mapping(address => bool) public allowedTokens;
-
     /// @notice Sell listings by ID.
     mapping(uint256 => SellListing) internal _listings;
 
@@ -159,12 +156,6 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         maxDurationWeeks = _maxDurationWeeks;
     }
 
-    /// @notice Set allowed payment token.
-    function setAllowedToken(address _token, bool _allowed) external onlyGovernance {
-        allowedTokens[_token] = _allowed;
-        emit AllowedTokenUpdated(_token, _allowed);
-    }
-
     ////////////////////////////////////////////////////////////////
     /// --- VIEW FUNCTIONS
     ///////////////////////////////////////////////////////////////
@@ -223,7 +214,6 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (pricePerWeek == 0) revert ZERO_PRICE();
         if (maxDuration == 0 || maxDuration > maxDurationWeeks) revert INVALID_DURATION();
         if (paymentToken == address(0)) revert ZERO_ADDRESS();
-        if (!allowedTokens[paymentToken]) revert TOKEN_NOT_ALLOWED();
         if (expiry != 0 && expiry <= block.timestamp) revert INVALID_EXPIRY();
         if (amount > type(uint128).max) revert VALUE_TOO_LARGE();
         if (pricePerWeek > type(uint128).max) revert VALUE_TOO_LARGE();
@@ -317,6 +307,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     ///////////////////////////////////////////////////////////////
 
     /// @notice Create a buy offer with escrowed funds.
+    /// @dev Assumes payment token transfers exact amounts (standard ERC20 behavior).
     /// @param amount vlSDT boost amount wanted.
     /// @param pricePerWeek Price per vlSDT per week willing to pay.
     /// @param duration Weeks of boost wanted.
@@ -336,7 +327,6 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (pricePerWeek == 0) revert ZERO_PRICE();
         if (duration == 0 || duration > maxDurationWeeks) revert INVALID_DURATION();
         if (paymentToken == address(0)) revert ZERO_ADDRESS();
-        if (!allowedTokens[paymentToken]) revert TOKEN_NOT_ALLOWED();
         if (expiry <= block.timestamp) revert INVALID_EXPIRY();
         if (amount > type(uint128).max) revert VALUE_TOO_LARGE();
         if (pricePerWeek > type(uint128).max) revert VALUE_TOO_LARGE();

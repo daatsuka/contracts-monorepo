@@ -127,23 +127,4 @@ contract BoostMarketplace__Governance is BaseMarketplaceTest {
         marketplace.setMaxDurationWeeks(53);
     }
 
-    // --- setAllowedToken ---
-
-    function test_setAllowedToken_RevertGiven_NotGovernance() external {
-        vm.prank(seller);
-        vm.expectRevert(IBoostMarketplace.AUTH_GOVERNANCE_ONLY.selector);
-        marketplace.setAllowedToken(address(paymentToken), false);
-    }
-
-    function test_setAllowedToken_UpdatesAllowance() external {
-        address newToken = makeAddr("newToken");
-
-        vm.prank(governance);
-        marketplace.setAllowedToken(newToken, true);
-        assertTrue(marketplace.allowedTokens(newToken));
-
-        vm.prank(governance);
-        marketplace.setAllowedToken(newToken, false);
-        assertFalse(marketplace.allowedTokens(newToken));
-    }
 }

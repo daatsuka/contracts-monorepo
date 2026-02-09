@@ -45,13 +45,6 @@ contract BoostMarketplace__CreateOffer is BaseMarketplaceTest {
         marketplace.createOffer(AMOUNT, PRICE, DURATION, address(0), block.timestamp + 7 days);
     }
 
-    function test_RevertGiven_TokenNotAllowed() external {
-        address disallowedToken = makeAddr("disallowed");
-        vm.prank(buyer);
-        vm.expectRevert(IBoostMarketplace.TOKEN_NOT_ALLOWED.selector);
-        marketplace.createOffer(AMOUNT, PRICE, DURATION, disallowedToken, block.timestamp + 7 days);
-    }
-
     function test_RevertGiven_ExpiryInPast() external {
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.INVALID_EXPIRY.selector);

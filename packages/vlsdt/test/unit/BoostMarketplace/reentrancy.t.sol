@@ -193,10 +193,6 @@ contract BoostMarketplace__Reentrancy is Test {
         maliciousToken = new ReentrantERC20();
         maliciousToken.setMarketplace(address(marketplace));
 
-        // Setup: whitelist malicious token
-        vm.prank(governance);
-        marketplace.setAllowedToken(address(maliciousToken), true);
-
         // Setup: set fee
         vm.prank(governance);
         marketplace.setFee(100);

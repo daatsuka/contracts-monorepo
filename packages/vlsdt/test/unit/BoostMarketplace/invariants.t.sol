@@ -212,8 +212,6 @@ contract BoostMarketplace__Invariants is Test {
         );
 
         vm.prank(governance);
-        marketplace.setAllowedToken(address(token), true);
-        vm.prank(governance);
         marketplace.setFee(100);
 
         // Setup seller operator approval once
@@ -299,8 +297,6 @@ contract BoostMarketplace__DurationCapInvariant is Test {
         marketplace = new BoostMarketplace(
             address(registry), governance, makeAddr("feeCollector"), 1e18, 0.1e18, 52
         );
-        vm.prank(governance);
-        marketplace.setAllowedToken(address(token), true);
     }
 
     /// @notice Governance cannot set maxDurationWeeks above registry cap

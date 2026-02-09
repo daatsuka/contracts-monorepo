@@ -50,10 +50,6 @@ contract BoostMarketplaceIntegration is Test {
             MAX_DURATION_WEEKS
         );
 
-        // Setup: whitelist payment token
-        vm.prank(governance);
-        marketplace.setAllowedToken(address(paymentToken), true);
-
         // Setup: set fee (1% = 100 bps)
         vm.prank(governance);
         marketplace.setFee(100);

@@ -78,7 +78,6 @@ interface IBoostMarketplace {
     event MinOrderAmountUpdated(uint256 oldMinOrderAmount, uint256 newMinOrderAmount);
     event MinFillAmountUpdated(uint256 oldMinFillAmount, uint256 newMinFillAmount);
     event MaxDurationWeeksUpdated(uint256 oldMaxDurationWeeks, uint256 newMaxDurationWeeks);
-    event AllowedTokenUpdated(address indexed token, bool allowed);
     event GovernanceTransferred(address indexed oldGovernance, address indexed newGovernance);
 
     /// @notice Emitted when a seller's committed balance changes.
@@ -112,7 +111,6 @@ interface IBoostMarketplace {
     error ZERO_PRICE();
     error INVALID_DURATION();
     error INVALID_EXPIRY();
-    error INVALID_TOKEN();
     error LISTING_NOT_FOUND();
     error LISTING_EXPIRED();
     error OFFER_NOT_FOUND();
@@ -122,7 +120,6 @@ interface IBoostMarketplace {
     error NOT_OWNER();
     error NOT_OPERATOR();
     error AUTH_GOVERNANCE_ONLY();
-    error TOKEN_NOT_ALLOWED();
     error INVALID_FEE();
     error MAX_PAYMENT_EXCEEDED();
     error EXCEEDS_AVAILABLE_CAPACITY();
