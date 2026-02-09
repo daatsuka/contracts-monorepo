@@ -348,6 +348,46 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         emit OfferCancelled(offerId, refund);
     }
 
+    /// @notice Update a buy offer (unfilled portion only).
+    /// @dev Adjusts escrow: collects additional deposit or refunds excess.
+    /// @param offerId The offer to update.
+    /// @param newAmount New total amount (must be >= filled).
+    /// @param newPricePerWeek New price per week.
+    function updateOffer(
+        uint256 offerId,
+        uint256 newAmount,
+        uint256 newPricePerWeek
+    ) external nonReentrant {
+        BuyOffer storage offer = _offers[offerId];
+
+        if (offer.buyer == address(0)) revert OFFER_NOT_FOUND();
+        if (offer.buyer != msg.sender) revert NOT_OWNER();
+        if (newAmount < offer.filled) revert INSUFFICIENT_AMOUNT();
+        if (newAmount < minOrderAmount) revert BELOW_MINIMUM();
+        if (newPricePerWeek == 0) revert ZERO_PRICE();
+
+        // Actual funds remaining in contract for this offer
+        uint256 actualFunds = offer.escrowed - (offer.filled * offer.pricePerWeek * offer.duration);
+
+        // Funds needed for remaining fills at new price
+        uint256 neededFunds = (newAmount - offer.filled) * newPricePerWeek * offer.duration;
+
+        address paymentToken = offer.paymentToken;
+
+        if (neededFunds > actualFunds) {
+            IERC20(paymentToken).safeTransferFrom(msg.sender, address(this), neededFunds - actualFunds);
+        } else if (neededFunds < actualFunds) {
+            IERC20(paymentToken).safeTransfer(msg.sender, actualFunds - neededFunds);
+        }
+
+        // Reset escrowed so cancelOffer formula stays correct
+        offer.amount = newAmount;
+        offer.pricePerWeek = newPricePerWeek;
+        offer.escrowed = newAmount * newPricePerWeek * offer.duration;
+
+        emit OfferUpdated(offerId, newAmount, newPricePerWeek);
+    }
+
     ////////////////////////////////////////////////////////////////
     /// --- ORDER MATCHING
     ///////////////////////////////////////////////////////////////

@@ -59,6 +59,8 @@ interface IBoostMarketplace {
         address paymentToken
     );
 
+    event OfferUpdated(uint256 indexed offerId, uint256 newAmount, uint256 newPricePerWeek);
+
     event OfferCancelled(uint256 indexed offerId, uint256 refunded);
 
     event OfferAccepted(
