@@ -226,11 +226,9 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (!allowedTokens[paymentToken]) revert TOKEN_NOT_ALLOWED();
         if (expiry != 0 && expiry <= block.timestamp) revert INVALID_EXPIRY();
 
-        // Check seller is operator-approved on boost registry
-        if (!BOOST_REGISTRY.isOperator(msg.sender, address(this))) revert NOT_OPERATOR();
-
-        // Check seller has sufficient uncommitted delegable balance
-        uint256 available = BOOST_REGISTRY.delegableBalance(msg.sender);
+        // Check seller is operator-approved and has delegable balance
+        (bool approved, uint256 available) = BOOST_REGISTRY.operatorAndDelegableBalance(msg.sender, address(this));
+        if (!approved) revert NOT_OPERATOR();
         if (available < committedBalance[msg.sender] + amount) revert EXCEEDS_AVAILABLE_CAPACITY();
 
         // Track commitment
@@ -454,8 +452,10 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (fillAmount > remaining) revert INSUFFICIENT_AMOUNT();
 
         // Check seller still has operator approval and balance
-        if (!BOOST_REGISTRY.isOperator(listing.seller, address(this))) revert NOT_OPERATOR();
-        if (BOOST_REGISTRY.delegableBalance(listing.seller) < fillAmount) revert INSUFFICIENT_AMOUNT();
+        (bool approved, uint256 available) =
+            BOOST_REGISTRY.operatorAndDelegableBalance(listing.seller, address(this));
+        if (!approved) revert NOT_OPERATOR();
+        if (available < fillAmount) revert INSUFFICIENT_AMOUNT();
 
         // Calculate payment
         uint256 totalPayment = fillAmount * listing.pricePerWeek * duration / PRECISION;
@@ -501,8 +501,9 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (fillAmount > remaining) revert INSUFFICIENT_AMOUNT();
 
         // Check seller has operator approval and balance
-        if (!BOOST_REGISTRY.isOperator(msg.sender, address(this))) revert NOT_OPERATOR();
-        if (BOOST_REGISTRY.delegableBalance(msg.sender) < fillAmount) revert INSUFFICIENT_AMOUNT();
+        (bool approved, uint256 available) = BOOST_REGISTRY.operatorAndDelegableBalance(msg.sender, address(this));
+        if (!approved) revert NOT_OPERATOR();
+        if (available < fillAmount) revert INSUFFICIENT_AMOUNT();
 
         // Calculate payment from escrow (floor rounding: buyer pays at most what was escrowed)
         uint256 totalPayment = fillAmount * offer.pricePerWeek * offer.duration / PRECISION;

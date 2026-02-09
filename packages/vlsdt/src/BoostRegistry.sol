@@ -238,6 +238,25 @@ contract BoostRegistry is IBoostRegistry {
         return votingPwr - currentDelegated;
     }
 
+    /// @notice Get operator approval and delegable balance in one call.
+    /// @param delegator The delegator address.
+    /// @param operator The operator address.
+    /// @return approved True if operator is approved for delegator.
+    /// @return available Delegable balance for delegator.
+    function operatorAndDelegableBalance(address delegator, address operator)
+        external
+        view
+        override
+        returns (bool approved, uint256 available)
+    {
+        approved = _operators[delegator][operator];
+
+        uint256 votingPwr = vlSDT.balanceOf(delegator);
+        (uint256 currentDelegated,) = _checkpointRead(delegator, true);
+        if (currentDelegated >= votingPwr) return (approved, 0);
+        available = votingPwr - currentDelegated;
+    }
+
     /// @notice Get total active delegated out amount for a user.
     /// @param user The user address.
     /// @return Active delegated amount (after processing expirations).

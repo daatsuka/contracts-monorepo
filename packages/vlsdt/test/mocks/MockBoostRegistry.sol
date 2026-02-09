@@ -37,6 +37,16 @@ contract MockBoostRegistry is IBoostRegistry {
         return delegableBalances[account];
     }
 
+    function operatorAndDelegableBalance(address delegator, address operator)
+        external
+        view
+        override
+        returns (bool approved, uint256 available)
+    {
+        approved = operators[delegator][operator];
+        available = delegableBalances[delegator];
+    }
+
     function isOperator(address delegator, address operator) external view override returns (bool) {
         return operators[delegator][operator];
     }
