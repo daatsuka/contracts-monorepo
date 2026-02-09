@@ -13,7 +13,6 @@ interface IBoostRegistry {
     error INVALID_EXPIRY();
     error INSUFFICIENT_BALANCE();
     error NOT_OPERATOR();
-    error AUTH_GOVERNANCE_ONLY();
 
     /// @notice Create a boost delegation.
     function boost(address delegator, uint256 amount, uint256 endtime, address recipient) external;

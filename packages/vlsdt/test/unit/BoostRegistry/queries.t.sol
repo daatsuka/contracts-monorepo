@@ -10,7 +10,6 @@ contract BoostRegistry__Queries is Test {
     BoostRegistry public registry;
     MockVotingPower public votingPower;
 
-    address public governance = makeAddr("governance");
     address public delegator = makeAddr("delegator");
     address public delegator2 = makeAddr("delegator2");
     address public recipient = makeAddr("recipient");
@@ -20,7 +19,7 @@ contract BoostRegistry__Queries is Test {
 
     function setUp() public {
         votingPower = new MockVotingPower();
-        registry = new BoostRegistry(governance, address(votingPower));
+        registry = new BoostRegistry(address(votingPower));
 
         // Set voting power
         votingPower.setVotingPower(delegator, 1000e18);

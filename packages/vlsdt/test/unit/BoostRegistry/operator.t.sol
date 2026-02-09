@@ -10,13 +10,12 @@ contract BoostRegistry__Operator is Test {
     BoostRegistry public registry;
     MockVotingPower public votingPower;
 
-    address public governance = makeAddr("governance");
     address public user = makeAddr("user");
     address public operator = makeAddr("operator");
 
     function setUp() public {
         votingPower = new MockVotingPower();
-        registry = new BoostRegistry(governance, address(votingPower));
+        registry = new BoostRegistry(address(votingPower));
     }
 
     function test_RevertGiven_OperatorIsZeroAddress() external {

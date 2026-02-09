@@ -27,12 +27,6 @@ contract BoostRegistry is IBoostRegistry {
     /// --- STORAGE
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Governance address.
-    address public governance;
-
-    /// @notice Future governance for 2-step transfer.
-    address public futureGovernance;
-
     /// @notice Operator approvals: delegator => operator => approved.
     mapping(address => mapping(address => bool)) internal _operators;
 
@@ -55,44 +49,14 @@ contract BoostRegistry is IBoostRegistry {
     mapping(address => mapping(uint256 => uint256)) public receivedExpiring;
 
     ////////////////////////////////////////////////////////////////
-    /// --- MODIFIERS
-    ///////////////////////////////////////////////////////////////
-
-    modifier onlyGovernance() {
-        require(msg.sender == governance, AUTH_GOVERNANCE_ONLY());
-        _;
-    }
-
-    ////////////////////////////////////////////////////////////////
     /// --- CONSTRUCTOR
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Initialize the registry with governance and boost source.
-    /// @param _governance Governance address.
+    /// @notice Initialize the registry with boost source.
     /// @param _vlSDT Boost source contract (vlSDT).
-    constructor(address _governance, address _vlSDT) {
+    constructor(address _vlSDT) {
         require(_vlSDT != address(0), ZERO_ADDRESS());
-        require(_governance != address(0), ZERO_ADDRESS());
-
-        governance = _governance;
         vlSDT = IVlSDT(_vlSDT);
-    }
-
-    ////////////////////////////////////////////////////////////////
-    /// --- GOVERNANCE
-    ///////////////////////////////////////////////////////////////
-
-    /// @notice Transfer governance (2-step process).
-    /// @param _futureGovernance Address of the future governance.
-    function transferGovernance(address _futureGovernance) external onlyGovernance {
-        futureGovernance = _futureGovernance;
-    }
-
-    /// @notice Accept governance transfer.
-    function acceptGovernance() external {
-        require(msg.sender == futureGovernance, AUTH_GOVERNANCE_ONLY());
-        governance = futureGovernance;
-        futureGovernance = address(0);
     }
 
     ////////////////////////////////////////////////////////////////

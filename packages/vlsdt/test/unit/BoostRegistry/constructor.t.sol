@@ -13,34 +13,20 @@ contract BoostRegistry__Constructor is Test {
         votingPower = new MockVotingPower();
     }
 
-    function test_RevertGiven_GovernanceIsZero() external {
-        vm.expectRevert(IBoostRegistry.ZERO_ADDRESS.selector);
-        new BoostRegistry(address(0), address(votingPower));
-    }
-
     function test_RevertGiven_VlSDTIsZero() external {
         vm.expectRevert(IBoostRegistry.ZERO_ADDRESS.selector);
-        new BoostRegistry(makeAddr("governance"), address(0));
-    }
-
-    function test_InitializesGovernanceCorrectly() external {
-        address gov = makeAddr("governance");
-        BoostRegistry registry = new BoostRegistry(gov, address(votingPower));
-
-        assertEq(registry.governance(), gov);
+        new BoostRegistry(address(0));
     }
 
     function test_InitializesVlSDTCorrectly() external {
-        address gov = makeAddr("governance");
-        BoostRegistry registry = new BoostRegistry(gov, address(votingPower));
+        BoostRegistry registry = new BoostRegistry(address(votingPower));
 
         assertEq(address(registry.vlSDT()), address(votingPower));
     }
 
     function test_InitializesPointsAtZero() external {
-        address gov = makeAddr("governance");
         address user = makeAddr("user");
-        BoostRegistry registry = new BoostRegistry(gov, address(votingPower));
+        BoostRegistry registry = new BoostRegistry(address(votingPower));
 
         // New model uses Points, but delegatedOut/delegatedIn views return 0 initially
         assertEq(registry.delegatedOut(user), 0);

@@ -35,7 +35,7 @@ contract BoostMarketplaceIntegration is Test {
         votingPower = new MockVotingPower();
 
         // Deploy real BoostRegistry
-        boostRegistry = new BoostRegistry(governance, address(votingPower));
+        boostRegistry = new BoostRegistry(address(votingPower));
 
         // Deploy payment token
         paymentToken = new MockERC20("USDC", "USDC", 6);
