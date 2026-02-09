@@ -59,7 +59,7 @@ contract BoostRegistry is IBoostRegistry {
     ///////////////////////////////////////////////////////////////
 
     modifier onlyGovernance() {
-        if (msg.sender != governance) revert AUTH_GOVERNANCE_ONLY();
+        require(msg.sender == governance, AUTH_GOVERNANCE_ONLY());
         _;
     }
 
@@ -71,8 +71,8 @@ contract BoostRegistry is IBoostRegistry {
     /// @param _governance Governance address.
     /// @param _vlSDT Boost source contract (vlSDT).
     constructor(address _governance, address _vlSDT) {
-        if (_governance == address(0)) revert ZERO_ADDRESS();
-        if (_vlSDT == address(0)) revert ZERO_ADDRESS();
+        require(_governance != address(0), ZERO_ADDRESS());
+        require(_vlSDT != address(0), ZERO_ADDRESS());
 
         governance = _governance;
         vlSDT = IVlSDT(_vlSDT);
@@ -90,7 +90,7 @@ contract BoostRegistry is IBoostRegistry {
 
     /// @notice Accept governance transfer.
     function acceptGovernance() external {
-        if (msg.sender != futureGovernance) revert AUTH_GOVERNANCE_ONLY();
+        require(msg.sender == futureGovernance, AUTH_GOVERNANCE_ONLY());
         governance = futureGovernance;
         futureGovernance = address(0);
     }
@@ -103,7 +103,7 @@ contract BoostRegistry is IBoostRegistry {
     /// @param operator Address to approve/revoke.
     /// @param approved True to approve, false to revoke.
     function setOperator(address operator, bool approved) external override {
-        if (operator == address(0)) revert ZERO_ADDRESS();
+        require(operator != address(0), ZERO_ADDRESS());
         _operators[msg.sender][operator] = approved;
         emit OperatorSet(msg.sender, operator, approved);
     }
@@ -189,20 +189,17 @@ contract BoostRegistry is IBoostRegistry {
         override
     {
         // Auth check: must be delegator or approved operator
-        if (msg.sender != delegator && !_operators[delegator][msg.sender]) {
-            revert NOT_OPERATOR();
-        }
+        require(msg.sender == delegator || _operators[delegator][msg.sender], NOT_OPERATOR());
 
-        if (recipient == address(0)) revert ZERO_ADDRESS();
-        if (amount == 0) revert ZERO_AMOUNT();
+        require(recipient != address(0), ZERO_ADDRESS());
+        require(amount != 0, ZERO_AMOUNT());
 
         // Round endtime down to week boundary
         uint256 alignedEndtime = (endtime / WEEK) * WEEK;
 
         // Validate timing
-        if (alignedEndtime <= block.timestamp) revert INVALID_EXPIRY();
-
-        if (alignedEndtime > block.timestamp + MAX_DURATION_WEEKS * WEEK) revert INVALID_EXPIRY();
+        require(alignedEndtime > block.timestamp, INVALID_EXPIRY());
+        require(alignedEndtime <= block.timestamp + MAX_DURATION_WEEKS * WEEK, INVALID_EXPIRY());
 
         // Checkpoint delegator and check available balance
         uint256 currentDelegated = _checkpointWrite(delegator, true);
@@ -210,7 +207,7 @@ contract BoostRegistry is IBoostRegistry {
         if (currentDelegated > votingPwr) currentDelegated = votingPwr;
 
         uint256 available = votingPwr - currentDelegated;
-        if (amount > available) revert INSUFFICIENT_BALANCE();
+        require(amount <= available, INSUFFICIENT_BALANCE());
 
         // Update delegator tracking (exact amount, no precision loss)
         delegatedTotal[delegator] = currentDelegated + amount;
