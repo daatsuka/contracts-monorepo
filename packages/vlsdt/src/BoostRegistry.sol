@@ -131,12 +131,14 @@ contract BoostRegistry is IBoostRegistry {
         view
         returns (uint256 balance, uint256 newTs)
     {
+        // 1. Load the current tracked balance bucket (delegated or received).
         balance = isDelegated ? delegatedTotal[user] : receivedTotal[user];
         if (balance == 0) return (0, block.timestamp);
 
+        // 2. Load the last timestamp from which expiries have not yet been applied.
         uint256 lastTs = isDelegated ? delegatedLastUpdate[user] : receivedLastUpdate[user];
 
-        // Walk weeks, subtract expired amounts
+        // 3. Walk week by week from the last checkpoint and subtract expired amounts.
         uint256 week = (lastTs / WEEK) * WEEK;
         for (uint256 i = 0; i < 255; i++) {
             week += WEEK;
@@ -146,6 +148,8 @@ contract BoostRegistry is IBoostRegistry {
                 isDelegated ? delegatedExpiring[user][week] : receivedExpiring[user][week];
             balance = balance > expiring ? balance - expiring : 0;
         }
+
+        // 4. Return the computed balance with the current timestamp as new checkpoint time.
         newTs = block.timestamp;
     }
 
@@ -154,9 +158,11 @@ contract BoostRegistry is IBoostRegistry {
     /// @param isDelegated True for delegated, false for received.
     /// @return balance The updated balance (also written to storage).
     function _checkpointWrite(address user, bool isDelegated) internal returns (uint256 balance) {
+        // 1. Compute the up-to-date balance in memory.
         uint256 newTs;
         (balance, newTs) = _checkpointRead(user, isDelegated);
 
+        // 2. Persist the refreshed balance and checkpoint timestamp in storage.
         if (isDelegated) {
             delegatedTotal[user] = balance;
             delegatedLastUpdate[user] = newTs;
@@ -188,20 +194,17 @@ contract BoostRegistry is IBoostRegistry {
         external
         override
     {
-        // Auth check: must be delegator or approved operator
+        // 1. Validate caller permissions and basic inputs.
         require(msg.sender == delegator || _operators[delegator][msg.sender], NOT_OPERATOR());
-
         require(recipient != address(0), ZERO_ADDRESS());
         require(amount != 0, ZERO_AMOUNT());
 
-        // Round endtime down to week boundary
+        // 2. Align the expiry to a week boundary and validate duration constraints.
         uint256 alignedEndtime = (endtime / WEEK) * WEEK;
-
-        // Validate timing
         require(alignedEndtime > block.timestamp, INVALID_EXPIRY());
         require(alignedEndtime <= block.timestamp + MAX_DURATION_WEEKS * WEEK, INVALID_EXPIRY());
 
-        // Checkpoint delegator and check available balance
+        // 3. Refresh delegator state, compute available voting power, and enforce capacity.
         uint256 currentDelegated = _checkpointWrite(delegator, true);
         uint256 votingPwr = vlSDT.balanceOf(delegator);
         if (currentDelegated > votingPwr) currentDelegated = votingPwr;
@@ -209,15 +212,16 @@ contract BoostRegistry is IBoostRegistry {
         uint256 available = votingPwr - currentDelegated;
         require(amount <= available, INSUFFICIENT_BALANCE());
 
-        // Update delegator tracking (exact amount, no precision loss)
+        // 4. Book delegated-out amount and register when it expires.
         delegatedTotal[delegator] = currentDelegated + amount;
         delegatedExpiring[delegator][alignedEndtime] += amount;
 
-        // Update recipient tracking
+        // 5. Book delegated-in amount for recipient with the same expiry bucket.
         uint256 currentReceived = _checkpointWrite(recipient, false);
         receivedTotal[recipient] = currentReceived + amount;
         receivedExpiring[recipient][alignedEndtime] += amount;
 
+        // 6. Emit the delegation event.
         emit Boost(delegator, recipient, amount, alignedEndtime);
     }
 

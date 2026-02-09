@@ -211,7 +211,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         address paymentToken,
         uint256 expiry
     ) external nonReentrant returns (uint256 listingId) {
-        // Validations
+        // 1. Validate listing parameters.
         require(amount != 0, ZERO_AMOUNT());
         require(amount >= minOrderAmount, BELOW_MINIMUM());
         require(pricePerWeek != 0, ZERO_PRICE());
@@ -223,17 +223,17 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(maxDuration <= type(uint32).max, VALUE_TOO_LARGE());
         require(expiry <= type(uint64).max, VALUE_TOO_LARGE());
 
-        // Check seller is operator-approved and has delegable balance
+        // 2. Verify marketplace authorization and seller delegation capacity.
         (bool approved, uint256 available) = BOOST_REGISTRY.operatorAndDelegableBalance(msg.sender, address(this));
         require(approved, NOT_OPERATOR());
         require(available >= committedBalance[msg.sender] + amount, EXCEEDS_AVAILABLE_CAPACITY());
 
-        // Track commitment
+        // 3. Reserve seller capacity so it cannot be over-listed.
         uint256 oldCommitted = committedBalance[msg.sender];
         committedBalance[msg.sender] = oldCommitted + amount;
         emit CommittedBalanceUpdated(msg.sender, oldCommitted, oldCommitted + amount, "listing_created");
 
-        // Create listing
+        // 4. Allocate a new listing ID and persist listing data.
         listingId = nextListingId++;
 
         _listings[listingId] = SellListing({
@@ -246,6 +246,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
             expiry: uint64(expiry)
         });
 
+        // 5. Emit the listing creation event.
         emit ListingCreated(listingId, msg.sender, amount, pricePerWeek, maxDuration, paymentToken);
     }
 
@@ -254,16 +255,18 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     function cancelListing(uint256 listingId) external nonReentrant {
         SellListing storage listing = _listings[listingId];
 
+        // 1. Validate ownership and existing listing.
         require(listing.seller != address(0), LISTING_NOT_FOUND());
         require(listing.seller == msg.sender, NOT_OWNER());
 
+        // 2. Release only the unfilled committed capacity.
         uint256 remaining = listing.amount - listing.filled;
         uint256 oldCommitted = committedBalance[listing.seller];
         committedBalance[listing.seller] = oldCommitted - remaining;
         emit CommittedBalanceUpdated(listing.seller, oldCommitted, oldCommitted - remaining, "listing_cancelled");
 
+        // 3. Remove listing from storage and emit cancellation.
         delete _listings[listingId];
-
         emit ListingCancelled(listingId);
     }
 
@@ -278,6 +281,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     ) external nonReentrant {
         SellListing storage listing = _listings[listingId];
 
+        // 1. Validate ownership and new listing parameters.
         require(listing.seller != address(0), LISTING_NOT_FOUND());
         require(listing.seller == msg.sender, NOT_OWNER());
         require(newAmount >= listing.filled, INSUFFICIENT_AMOUNT());
@@ -289,19 +293,22 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         uint256 oldRemaining = listing.amount - listing.filled;
         uint256 newRemaining = newAmount - listing.filled;
 
+        // 2. If increasing remaining amount, re-check available delegation capacity.
         if (newRemaining > oldRemaining) {
             uint256 delta = newRemaining - oldRemaining;
             uint256 available = BOOST_REGISTRY.delegableBalance(msg.sender);
             require(available >= committedBalance[msg.sender] + delta, EXCEEDS_AVAILABLE_CAPACITY());
         }
+
+        // 3. Recompute and persist committed capacity for seller.
         uint256 oldCommitted = committedBalance[msg.sender];
         uint256 newCommitted = oldCommitted - oldRemaining + newRemaining;
         committedBalance[msg.sender] = newCommitted;
         emit CommittedBalanceUpdated(msg.sender, oldCommitted, newCommitted, "listing_updated");
 
+        // 4. Persist updated listing price/amount and emit update.
         listing.amount = uint128(newAmount);
         listing.pricePerWeek = uint128(newPricePerWeek);
-
         emit ListingUpdated(listingId, newAmount, newPricePerWeek);
     }
 
@@ -324,7 +331,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         address paymentToken,
         uint256 expiry
     ) external nonReentrant returns (uint256 offerId) {
-        // Validations
+        // 1. Validate offer parameters.
         require(amount != 0, ZERO_AMOUNT());
         require(amount >= minOrderAmount, BELOW_MINIMUM());
         require(pricePerWeek != 0, ZERO_PRICE());
@@ -336,14 +343,14 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(duration <= type(uint32).max, VALUE_TOO_LARGE());
         require(expiry <= type(uint64).max, VALUE_TOO_LARGE());
 
-        // Calculate total escrow needed
+        // 2. Compute required escrow for full order.
         uint256 totalEscrow = amount * pricePerWeek * duration / PRECISION;
         require(totalEscrow != 0, ZERO_PAYMENT());
 
-        // Transfer payment token to escrow
+        // 3. Transfer escrow funds from buyer into marketplace custody.
         IERC20(paymentToken).safeTransferFrom(msg.sender, address(this), totalEscrow);
 
-        // Create offer
+        // 4. Allocate offer ID and persist offer with explicit escrow accounting.
         offerId = nextOfferId++;
 
         _offers[offerId] = BuyOffer({
@@ -358,6 +365,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
             escrowRemaining: totalEscrow
         });
 
+        // 5. Emit creation and escrow snapshot events.
         emit OfferCreated(offerId, msg.sender, amount, pricePerWeek, duration, paymentToken);
         emit OfferEscrowUpdated(offerId, 0, totalEscrow);
     }
@@ -367,19 +375,20 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     function cancelOffer(uint256 offerId) external nonReentrant {
         BuyOffer storage offer = _offers[offerId];
 
+        // 1. Validate ownership and existing offer.
         require(offer.buyer != address(0), OFFER_NOT_FOUND());
         require(offer.buyer == msg.sender, NOT_OWNER());
 
-        // Refund exactly what remains — no derived math
+        // 2. Snapshot remaining escrow to refund exactly what is still unspent.
         uint256 refund = offer.escrowRemaining;
         address paymentToken = offer.paymentToken;
 
         emit OfferEscrowUpdated(offerId, refund, 0);
 
-        // Clear offer
+        // 3. Remove offer state before external token transfer.
         delete _offers[offerId];
 
-        // Refund remaining escrow
+        // 4. Refund remaining escrow, then emit cancellation.
         if (refund > 0) {
             IERC20(paymentToken).safeTransfer(msg.sender, refund);
         }
@@ -399,6 +408,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     ) external nonReentrant {
         BuyOffer storage offer = _offers[offerId];
 
+        // 1. Validate ownership and new offer parameters.
         require(offer.buyer != address(0), OFFER_NOT_FOUND());
         require(offer.buyer == msg.sender, NOT_OWNER());
         require(newAmount >= offer.filled, INSUFFICIENT_AMOUNT());
@@ -407,18 +417,20 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(newAmount <= type(uint128).max, VALUE_TOO_LARGE());
         require(newPricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
 
-        // Funds needed for remaining fills at new price
+        // 2. Recompute escrow needed for remaining fillable amount at new price.
         uint256 neededFunds = (newAmount - offer.filled) * newPricePerWeek * offer.duration / PRECISION;
         require(newAmount == offer.filled || neededFunds != 0, ZERO_PAYMENT());
 
         address paymentToken = offer.paymentToken;
 
+        // 3. Adjust escrow: collect additional funds or refund excess.
         if (neededFunds > offer.escrowRemaining) {
             IERC20(paymentToken).safeTransferFrom(msg.sender, address(this), neededFunds - offer.escrowRemaining);
         } else if (neededFunds < offer.escrowRemaining) {
             IERC20(paymentToken).safeTransfer(msg.sender, offer.escrowRemaining - neededFunds);
         }
 
+        // 4. Persist the new offer terms and escrow balances.
         uint256 oldEscrowRemaining = offer.escrowRemaining;
 
         offer.amount = uint128(newAmount);
@@ -426,6 +438,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         offer.escrowed = newAmount * newPricePerWeek * offer.duration / PRECISION;
         offer.escrowRemaining = neededFunds;
 
+        // 5. Emit escrow delta and offer update events.
         emit OfferEscrowUpdated(offerId, oldEscrowRemaining, neededFunds);
         emit OfferUpdated(offerId, newAmount, newPricePerWeek);
     }
@@ -447,7 +460,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     ) external nonReentrant {
         SellListing storage listing = _listings[listingId];
 
-        // Validations
+        // 1. Validate listing state and requested fill parameters.
         require(listing.seller != address(0), LISTING_NOT_FOUND());
         require(listing.expiry == 0 || listing.expiry > block.timestamp, LISTING_EXPIRED());
         require(fillAmount >= minFillAmount, BELOW_MINIMUM());
@@ -456,38 +469,39 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         uint256 remaining = listing.amount - listing.filled;
         require(fillAmount <= remaining, INSUFFICIENT_AMOUNT());
 
-        // Check seller still has operator approval and balance
+        // 2. Re-validate seller authorization and current delegation capacity.
         (bool approved, uint256 available) =
             BOOST_REGISTRY.operatorAndDelegableBalance(listing.seller, address(this));
         require(approved, NOT_OPERATOR());
         require(available >= fillAmount, INSUFFICIENT_AMOUNT());
 
-        // Calculate payment
+        // 3. Compute payment and fee with buyer slippage protection.
         uint256 totalPayment = fillAmount * listing.pricePerWeek * duration / PRECISION;
         require(totalPayment != 0, ZERO_PAYMENT());
         require(totalPayment <= maxTotalPayment, MAX_PAYMENT_EXCEEDED());
         uint256 fee = feeCollector != address(0) ? (totalPayment * feeBps) / 10000 : 0;
         uint256 sellerPayment = totalPayment - fee;
 
-        // Update listing
+        // 4. Mark listing fill and release equivalent committed seller capacity.
         listing.filled = uint128(uint256(listing.filled) + fillAmount);
         uint256 oldCommitted = committedBalance[listing.seller];
         committedBalance[listing.seller] = oldCommitted - fillAmount;
         emit CommittedBalanceUpdated(listing.seller, oldCommitted, oldCommitted - fillAmount, "listing_filled");
 
-        // Pay seller directly from buyer
+        // 5. Transfer seller proceeds directly from buyer.
         IERC20(listing.paymentToken).safeTransferFrom(msg.sender, listing.seller, sellerPayment);
 
-        // Collect fee directly from buyer
+        // 6. Transfer protocol fee directly from buyer, if enabled.
         if (fee > 0) {
             IERC20(listing.paymentToken).safeTransferFrom(msg.sender, feeCollector, fee);
             emit FeeCollected(listing.paymentToken, fee);
         }
 
-        // Create delegation from seller to buyer
+        // 7. Create the boost delegation from seller to buyer for chosen duration.
         uint256 endtime = _calculateEndtime(duration);
         BOOST_REGISTRY.boost(listing.seller, fillAmount, endtime, msg.sender);
 
+        // 8. Emit trade execution event.
         emit ListingFilled(listingId, msg.sender, fillAmount, duration, totalPayment);
     }
 
@@ -498,7 +512,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     function acceptOffer(uint256 offerId, uint256 fillAmount, uint256 minTotalPayment) external nonReentrant {
         BuyOffer storage offer = _offers[offerId];
 
-        // Validations
+        // 1. Validate offer state and requested fill amount.
         require(offer.buyer != address(0), OFFER_NOT_FOUND());
         require(offer.expiry > block.timestamp, OFFER_EXPIRED());
         require(fillAmount >= minFillAmount, BELOW_MINIMUM());
@@ -506,37 +520,38 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         uint256 remaining = offer.amount - offer.filled;
         require(fillAmount <= remaining, INSUFFICIENT_AMOUNT());
 
-        // Check seller has operator approval and balance
+        // 2. Verify seller authorization and delegation capacity.
         (bool approved, uint256 available) = BOOST_REGISTRY.operatorAndDelegableBalance(msg.sender, address(this));
         require(approved, NOT_OPERATOR());
         require(available >= fillAmount, INSUFFICIENT_AMOUNT());
 
-        // Calculate payment from escrow (floor rounding: buyer pays at most what was escrowed)
+        // 3. Compute gross payment/fee from escrow with seller slippage protection.
         uint256 totalPayment = fillAmount * offer.pricePerWeek * offer.duration / PRECISION;
         require(totalPayment != 0, ZERO_PAYMENT());
         require(totalPayment >= minTotalPayment, MIN_PAYMENT_NOT_MET());
         uint256 fee = feeCollector != address(0) ? (totalPayment * feeBps) / 10000 : 0;
         uint256 sellerPayment = totalPayment - fee;
 
-        // Update offer — explicit escrow tracking
+        // 4. Update fill counters and decrement escrow by exact paid amount.
         uint256 oldEscrowRemaining = offer.escrowRemaining;
         offer.filled = uint128(uint256(offer.filled) + fillAmount);
         offer.escrowRemaining = oldEscrowRemaining - totalPayment;
         emit OfferEscrowUpdated(offerId, oldEscrowRemaining, offer.escrowRemaining);
 
-        // Pay seller from escrow
+        // 5. Pay seller from escrowed funds.
         IERC20(offer.paymentToken).safeTransfer(msg.sender, sellerPayment);
 
-        // Collect fee
+        // 6. Transfer fee from escrow, if enabled.
         if (fee > 0) {
             IERC20(offer.paymentToken).safeTransfer(feeCollector, fee);
             emit FeeCollected(offer.paymentToken, fee);
         }
 
-        // Create delegation from seller to buyer
+        // 7. Create delegation from seller to buyer for offer duration.
         uint256 endtime = _calculateEndtime(offer.duration);
         BOOST_REGISTRY.boost(msg.sender, fillAmount, endtime, offer.buyer);
 
+        // 8. Emit offer acceptance event.
         emit OfferAccepted(offerId, msg.sender, fillAmount, totalPayment);
     }
 
@@ -548,8 +563,9 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     /// @param durationWeeks Number of weeks.
     /// @return endtime Week-aligned end timestamp.
     function _calculateEndtime(uint256 durationWeeks) internal view returns (uint256 endtime) {
-        // Round current time up to next week boundary, then add duration
+        // 1. Round current timestamp up to the next week boundary.
         uint256 nextWeek = ((block.timestamp + WEEK - 1) / WEEK) * WEEK;
+        // 2. Add requested duration (in weeks) to derive delegation endtime.
         endtime = nextWeek + (durationWeeks * WEEK);
     }
 }
