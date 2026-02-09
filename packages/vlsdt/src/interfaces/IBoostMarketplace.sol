@@ -4,23 +4,23 @@ pragma solidity 0.8.28;
 /// @notice Sell listing for boost capacity.
 struct SellListing {
     address seller;
-    uint256 amount;          // vlSDT boost amount available
-    uint256 filled;          // amount already sold
-    uint256 pricePerWeek;    // price per vlSDT per week (in payment token decimals)
-    uint256 maxDuration;     // max weeks buyer can purchase
     address paymentToken;
-    uint256 expiry;          // 0 = no expiry
+    uint128 amount;          // vlSDT boost amount available
+    uint128 filled;          // amount already sold
+    uint128 pricePerWeek;    // price per vlSDT per week (in payment token decimals)
+    uint32 maxDuration;      // max weeks buyer can purchase
+    uint64 expiry;           // 0 = no expiry
 }
 
 /// @notice Buy offer for boost.
 struct BuyOffer {
     address buyer;
-    uint256 amount;          // vlSDT boost amount wanted
-    uint256 filled;          // amount already filled
-    uint256 pricePerWeek;    // price per vlSDT per week
-    uint256 duration;        // weeks of boost wanted
     address paymentToken;
-    uint256 expiry;          // required, funds locked until then
+    uint128 amount;          // vlSDT boost amount wanted
+    uint128 filled;          // amount already filled
+    uint128 pricePerWeek;    // price per vlSDT per week
+    uint32 duration;         // weeks of boost wanted
+    uint64 expiry;           // required, funds locked until then
     uint256 escrowed;        // total payment token escrowed (informational)
     uint256 escrowRemaining; // actual remaining escrow in contract for this offer
 }
@@ -127,6 +127,7 @@ interface IBoostMarketplace {
     error MAX_PAYMENT_EXCEEDED();
     error EXCEEDS_AVAILABLE_CAPACITY();
     error EXCEEDS_REGISTRY_MAX_DURATION();
+    error VALUE_TOO_LARGE();
     error ZERO_PAYMENT();
 
     ////////////////////////////////////////////////////////////////
