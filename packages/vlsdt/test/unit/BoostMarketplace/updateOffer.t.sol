@@ -4,6 +4,114 @@ pragma solidity 0.8.28;
 import {BaseMarketplaceTest} from "test/Base.t.sol";
 import {IBoostMarketplace, BuyOffer} from "src/interfaces/IBoostMarketplace.sol";
 
+contract BoostMarketplace__UpdateOffer__EscrowConservation is BaseMarketplaceTest {
+    /// @notice Non-divisible partial fills + repricing + cancel: no residual escrow
+    function test_EscrowConservation_PartialFillsRepriceThenCancel() external {
+        // Use non-divisible values to stress rounding
+        uint256 amount = 7e18;
+        uint256 price = 33e6; // 33 USDC per vlSDT/week — not evenly divisible
+        uint256 duration = 3;
+        uint256 offerId = _createOffer(buyer, amount, price, duration);
+
+        uint256 initialEscrow = amount * price * duration / 1e18;
+        assertEq(paymentToken.balanceOf(address(marketplace)), initialEscrow);
+
+        // Partial fill 1: 3e18
+        _setupSeller(seller, amount);
+        vm.prank(seller);
+        marketplace.acceptOffer(offerId, 3e18);
+
+        uint256 fill1Payment = 3e18 * price * duration / 1e18;
+
+        // Reprice: change to 41e6
+        uint256 newPrice = 41e6;
+        uint256 neededForRemaining = (amount - 3e18) * newPrice * duration / 1e18;
+        uint256 escrowAfterFill1 = initialEscrow - fill1Payment;
+
+        if (neededForRemaining > escrowAfterFill1) {
+            uint256 additional = neededForRemaining - escrowAfterFill1;
+            paymentToken.mint(buyer, additional);
+            vm.prank(buyer);
+            paymentToken.approve(address(marketplace), additional);
+        }
+
+        vm.prank(buyer);
+        marketplace.updateOffer(offerId, amount, newPrice);
+
+        // Partial fill 2: 2e18 at new price
+        address seller2 = makeAddr("seller2");
+        _setupSeller(seller2, 2e18);
+        vm.prank(seller2);
+        marketplace.acceptOffer(offerId, 2e18);
+
+        uint256 fill2Payment = 2e18 * newPrice * duration / 1e18;
+
+        // Cancel remaining (2e18 unfilled)
+        uint256 buyerBefore = paymentToken.balanceOf(buyer);
+        vm.prank(buyer);
+        marketplace.cancelOffer(offerId);
+        uint256 refund = paymentToken.balanceOf(buyer) - buyerBefore;
+
+        // Conservation: marketplace should hold exactly zero for this offer
+        // Total deposited = initialEscrow + (neededForRemaining > escrowAfterFill1 ? neededForRemaining - escrowAfterFill1 : 0)
+        // Total outflows = fill1 seller + fill1 fee + fill2 seller + fill2 fee + refund + (escrowAfterFill1 > neededForRemaining ? escrowAfterFill1 - neededForRemaining : 0)
+        // Simpler check: marketplace balance should have no leftover from this offer
+        // (Other offers may exist, but we only created one)
+        assertEq(paymentToken.balanceOf(address(marketplace)), 0, "no residual escrow after cancel");
+
+        // Verify refund = neededForRemaining - fill2Payment
+        uint256 expectedRefund = neededForRemaining - fill2Payment;
+        assertEq(refund, expectedRefund, "refund matches remaining escrow after fill2");
+    }
+
+    /// @notice Fuzz: token conservation across partial fill + cancel
+    function test_EscrowConservation_Fuzz(
+        uint128 _amount,
+        uint64 _price,
+        uint8 _duration,
+        uint128 _fillAmount
+    ) external {
+        uint256 amount = bound(uint256(_amount), 1e18, 100e18);
+        uint256 price = bound(uint256(_price), 1e6, 1000e6);
+        uint256 duration = bound(uint256(_duration), 1, 52);
+        uint256 fillAmount = bound(uint256(_fillAmount), 0.1e18, amount);
+
+        uint256 totalEscrow = amount * price * duration / 1e18;
+        if (totalEscrow == 0) return; // skip degenerate case
+
+        _setupBuyer(buyer, totalEscrow);
+        vm.prank(buyer);
+        uint256 offerId = marketplace.createOffer(
+            amount, price, duration, address(paymentToken), block.timestamp + 7 days
+        );
+
+        // Seller accepts partial fill
+        _setupSeller(seller, fillAmount);
+        vm.prank(seller);
+        marketplace.acceptOffer(offerId, fillAmount);
+
+        uint256 fillPayment = fillAmount * price * duration / 1e18;
+        uint256 fee = (fillPayment * 100) / 10000;
+        uint256 sellerPaid = fillPayment - fee;
+
+        // Cancel remainder
+        uint256 buyerBefore = paymentToken.balanceOf(buyer);
+        vm.prank(buyer);
+        marketplace.cancelOffer(offerId);
+        uint256 refund = paymentToken.balanceOf(buyer) - buyerBefore;
+
+        // Conservation invariant: total deposited = seller payment + fee + refund
+        assertEq(
+            totalEscrow,
+            sellerPaid + fee + refund,
+            "token conservation: deposits == payouts + fees + refund"
+        );
+
+        // Marketplace holds nothing
+        assertEq(paymentToken.balanceOf(address(marketplace)), 0, "no dust in marketplace");
+    }
+}
+
 contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
     uint256 offerId;
     uint256 constant AMOUNT = 10e18;

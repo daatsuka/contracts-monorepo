@@ -150,7 +150,10 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     }
 
     /// @notice Set maximum duration in weeks.
+    /// @dev Capped at the registry's MAX_DURATION_WEEKS to prevent creating orders
+    ///      that the registry would reject.
     function setMaxDurationWeeks(uint256 _maxDurationWeeks) external onlyGovernance {
+        if (_maxDurationWeeks > BOOST_REGISTRY.MAX_DURATION_WEEKS()) revert EXCEEDS_REGISTRY_MAX_DURATION();
         emit MaxDurationWeeksUpdated(maxDurationWeeks, _maxDurationWeeks);
         maxDurationWeeks = _maxDurationWeeks;
     }
@@ -230,7 +233,9 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (available < committedBalance[msg.sender] + amount) revert EXCEEDS_AVAILABLE_CAPACITY();
 
         // Track commitment
-        committedBalance[msg.sender] += amount;
+        uint256 oldCommitted = committedBalance[msg.sender];
+        committedBalance[msg.sender] = oldCommitted + amount;
+        emit CommittedBalanceUpdated(msg.sender, oldCommitted, oldCommitted + amount, "listing_created");
 
         // Create listing
         listingId = nextListingId++;
@@ -257,7 +262,9 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (listing.seller != msg.sender) revert NOT_OWNER();
 
         uint256 remaining = listing.amount - listing.filled;
-        committedBalance[listing.seller] -= remaining;
+        uint256 oldCommitted = committedBalance[listing.seller];
+        committedBalance[listing.seller] = oldCommitted - remaining;
+        emit CommittedBalanceUpdated(listing.seller, oldCommitted, oldCommitted - remaining, "listing_cancelled");
 
         delete _listings[listingId];
 
@@ -289,7 +296,10 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
             uint256 available = BOOST_REGISTRY.delegableBalance(msg.sender);
             if (available < committedBalance[msg.sender] + delta) revert EXCEEDS_AVAILABLE_CAPACITY();
         }
-        committedBalance[msg.sender] = committedBalance[msg.sender] - oldRemaining + newRemaining;
+        uint256 oldCommitted = committedBalance[msg.sender];
+        uint256 newCommitted = oldCommitted - oldRemaining + newRemaining;
+        committedBalance[msg.sender] = newCommitted;
+        emit CommittedBalanceUpdated(msg.sender, oldCommitted, newCommitted, "listing_updated");
 
         listing.amount = newAmount;
         listing.pricePerWeek = newPricePerWeek;
@@ -341,10 +351,12 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
             duration: duration,
             paymentToken: paymentToken,
             expiry: expiry,
-            escrowed: totalEscrow
+            escrowed: totalEscrow,
+            escrowRemaining: totalEscrow
         });
 
         emit OfferCreated(offerId, msg.sender, amount, pricePerWeek, duration, paymentToken);
+        emit OfferEscrowUpdated(offerId, 0, totalEscrow);
     }
 
     /// @notice Cancel a buy offer and reclaim escrowed funds.
@@ -355,12 +367,13 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (offer.buyer == address(0)) revert OFFER_NOT_FOUND();
         if (offer.buyer != msg.sender) revert NOT_OWNER();
 
-        // Calculate refund (escrowed minus what was used for fills)
-        uint256 usedEscrow = offer.filled * offer.pricePerWeek * offer.duration / PRECISION;
-        uint256 refund = offer.escrowed - usedEscrow;
+        // Refund exactly what remains — no derived math
+        uint256 refund = offer.escrowRemaining;
+        address paymentToken = offer.paymentToken;
+
+        emit OfferEscrowUpdated(offerId, refund, 0);
 
         // Clear offer
-        address paymentToken = offer.paymentToken;
         delete _offers[offerId];
 
         // Refund remaining escrow
@@ -389,25 +402,25 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (newAmount < minOrderAmount) revert BELOW_MINIMUM();
         if (newPricePerWeek == 0) revert ZERO_PRICE();
 
-        // Actual funds remaining in contract for this offer
-        uint256 actualFunds = offer.escrowed - (offer.filled * offer.pricePerWeek * offer.duration / PRECISION);
-
         // Funds needed for remaining fills at new price
         uint256 neededFunds = (newAmount - offer.filled) * newPricePerWeek * offer.duration / PRECISION;
 
         address paymentToken = offer.paymentToken;
 
-        if (neededFunds > actualFunds) {
-            IERC20(paymentToken).safeTransferFrom(msg.sender, address(this), neededFunds - actualFunds);
-        } else if (neededFunds < actualFunds) {
-            IERC20(paymentToken).safeTransfer(msg.sender, actualFunds - neededFunds);
+        if (neededFunds > offer.escrowRemaining) {
+            IERC20(paymentToken).safeTransferFrom(msg.sender, address(this), neededFunds - offer.escrowRemaining);
+        } else if (neededFunds < offer.escrowRemaining) {
+            IERC20(paymentToken).safeTransfer(msg.sender, offer.escrowRemaining - neededFunds);
         }
 
-        // Reset escrowed so cancelOffer formula stays correct
+        uint256 oldEscrowRemaining = offer.escrowRemaining;
+
         offer.amount = newAmount;
         offer.pricePerWeek = newPricePerWeek;
         offer.escrowed = newAmount * newPricePerWeek * offer.duration / PRECISION;
+        offer.escrowRemaining = neededFunds;
 
+        emit OfferEscrowUpdated(offerId, oldEscrowRemaining, neededFunds);
         emit OfferUpdated(offerId, newAmount, newPricePerWeek);
     }
 
@@ -449,7 +462,9 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         // Update listing
         listing.filled += fillAmount;
-        committedBalance[listing.seller] -= fillAmount;
+        uint256 oldCommitted = committedBalance[listing.seller];
+        committedBalance[listing.seller] = oldCommitted - fillAmount;
+        emit CommittedBalanceUpdated(listing.seller, oldCommitted, oldCommitted - fillAmount, "listing_filled");
 
         // Pay seller directly from buyer
         IERC20(listing.paymentToken).safeTransferFrom(msg.sender, listing.seller, sellerPayment);
@@ -485,13 +500,16 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (!BOOST_REGISTRY.isOperator(msg.sender, address(this))) revert NOT_OPERATOR();
         if (BOOST_REGISTRY.delegableBalance(msg.sender) < fillAmount) revert INSUFFICIENT_AMOUNT();
 
-        // Calculate payment from escrow
+        // Calculate payment from escrow (floor rounding: buyer pays at most what was escrowed)
         uint256 totalPayment = fillAmount * offer.pricePerWeek * offer.duration / PRECISION;
         uint256 fee = feeCollector != address(0) ? (totalPayment * feeBps) / 10000 : 0;
         uint256 sellerPayment = totalPayment - fee;
 
-        // Update offer
+        // Update offer — explicit escrow tracking
+        uint256 oldEscrowRemaining = offer.escrowRemaining;
         offer.filled += fillAmount;
+        offer.escrowRemaining = oldEscrowRemaining - totalPayment;
+        emit OfferEscrowUpdated(offerId, oldEscrowRemaining, offer.escrowRemaining);
 
         // Pay seller from escrow
         IERC20(offer.paymentToken).safeTransfer(msg.sender, sellerPayment);

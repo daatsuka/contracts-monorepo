@@ -21,7 +21,8 @@ struct BuyOffer {
     uint256 duration;        // weeks of boost wanted
     address paymentToken;
     uint256 expiry;          // required, funds locked until then
-    uint256 escrowed;        // total payment token escrowed
+    uint256 escrowed;        // total payment token escrowed (informational)
+    uint256 escrowRemaining; // actual remaining escrow in contract for this offer
 }
 
 interface IBoostMarketplace {
@@ -80,6 +81,28 @@ interface IBoostMarketplace {
     event AllowedTokenUpdated(address indexed token, bool allowed);
     event GovernanceTransferred(address indexed oldGovernance, address indexed newGovernance);
 
+    /// @notice Emitted when a seller's committed balance changes.
+    /// @param seller The seller address.
+    /// @param oldBalance Previous committed balance.
+    /// @param newBalance New committed balance.
+    /// @param cause What triggered the change (e.g. "listing_created").
+    event CommittedBalanceUpdated(
+        address indexed seller,
+        uint256 oldBalance,
+        uint256 newBalance,
+        bytes32 cause
+    );
+
+    /// @notice Emitted when an offer's escrowed funds change.
+    /// @param offerId The offer ID.
+    /// @param oldEscrowRemaining Previous remaining escrow.
+    /// @param newEscrowRemaining New remaining escrow.
+    event OfferEscrowUpdated(
+        uint256 indexed offerId,
+        uint256 oldEscrowRemaining,
+        uint256 newEscrowRemaining
+    );
+
     ////////////////////////////////////////////////////////////////
     /// --- ERRORS
     ///////////////////////////////////////////////////////////////
@@ -103,6 +126,7 @@ interface IBoostMarketplace {
     error INVALID_FEE();
     error MAX_PAYMENT_EXCEEDED();
     error EXCEEDS_AVAILABLE_CAPACITY();
+    error EXCEEDS_REGISTRY_MAX_DURATION();
 
     ////////////////////////////////////////////////////////////////
     /// --- VIEW FUNCTIONS
