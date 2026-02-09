@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
+import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-
-import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
 import {SellListing, BuyOffer, IBoostMarketplace} from "src/interfaces/IBoostMarketplace.sol";
 
 /// @title BoostMarketplace
@@ -90,8 +89,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         uint256 _minFillAmount,
         uint256 _maxDurationWeeks
     ) {
-        require(_boostRegistry != address(0), ZERO_ADDRESS());
         require(_governance != address(0), ZERO_ADDRESS());
+        require(_boostRegistry != address(0), ZERO_ADDRESS());
 
         BOOST_REGISTRY = IBoostRegistry(_boostRegistry);
         require(_maxDurationWeeks <= BOOST_REGISTRY.MAX_DURATION_WEEKS(), EXCEEDS_REGISTRY_MAX_DURATION());
@@ -213,15 +212,15 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     ) external nonReentrant returns (uint256 listingId) {
         // 1. Validate listing parameters.
         require(amount != 0, ZERO_AMOUNT());
-        require(amount >= minOrderAmount, BELOW_MINIMUM());
         require(pricePerWeek != 0, ZERO_PRICE());
-        require(maxDuration != 0 && maxDuration <= maxDurationWeeks, INVALID_DURATION());
+        require(amount >= minOrderAmount, BELOW_MINIMUM());
         require(paymentToken != address(0), ZERO_ADDRESS());
-        require(expiry == 0 || expiry > block.timestamp, INVALID_EXPIRY());
-        require(amount <= type(uint128).max, VALUE_TOO_LARGE());
-        require(pricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
-        require(maxDuration <= type(uint32).max, VALUE_TOO_LARGE());
         require(expiry <= type(uint64).max, VALUE_TOO_LARGE());
+        require(amount <= type(uint128).max, VALUE_TOO_LARGE());
+        require(maxDuration <= type(uint32).max, VALUE_TOO_LARGE());
+        require(pricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
+        require(expiry == 0 || expiry > block.timestamp, INVALID_EXPIRY());
+        require(maxDuration != 0 && maxDuration <= maxDurationWeeks, INVALID_DURATION());
 
         // 2. Verify marketplace authorization and seller delegation capacity.
         (bool approved, uint256 available) = BOOST_REGISTRY.operatorAndDelegableBalance(msg.sender, address(this));
@@ -256,8 +255,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         SellListing storage listing = _listings[listingId];
 
         // 1. Validate ownership and existing listing.
-        require(listing.seller != address(0), LISTING_NOT_FOUND());
         require(listing.seller == msg.sender, NOT_OWNER());
+        require(listing.seller != address(0), LISTING_NOT_FOUND());
 
         // 2. Release only the unfilled committed capacity.
         uint256 remaining = listing.amount - listing.filled;
@@ -282,12 +281,12 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         SellListing storage listing = _listings[listingId];
 
         // 1. Validate ownership and new listing parameters.
-        require(listing.seller != address(0), LISTING_NOT_FOUND());
-        require(listing.seller == msg.sender, NOT_OWNER());
-        require(newAmount >= listing.filled, INSUFFICIENT_AMOUNT());
-        require(newAmount >= minOrderAmount, BELOW_MINIMUM());
         require(newPricePerWeek != 0, ZERO_PRICE());
+        require(listing.seller == msg.sender, NOT_OWNER());
+        require(newAmount >= minOrderAmount, BELOW_MINIMUM());
+        require(listing.seller != address(0), LISTING_NOT_FOUND());
         require(newAmount <= type(uint128).max, VALUE_TOO_LARGE());
+        require(newAmount >= listing.filled, INSUFFICIENT_AMOUNT());
         require(newPricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
 
         uint256 oldRemaining = listing.amount - listing.filled;
@@ -333,15 +332,15 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     ) external nonReentrant returns (uint256 offerId) {
         // 1. Validate offer parameters.
         require(amount != 0, ZERO_AMOUNT());
-        require(amount >= minOrderAmount, BELOW_MINIMUM());
         require(pricePerWeek != 0, ZERO_PRICE());
-        require(duration != 0 && duration <= maxDurationWeeks, INVALID_DURATION());
+        require(amount >= minOrderAmount, BELOW_MINIMUM());
         require(paymentToken != address(0), ZERO_ADDRESS());
         require(expiry > block.timestamp, INVALID_EXPIRY());
-        require(amount <= type(uint128).max, VALUE_TOO_LARGE());
-        require(pricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
-        require(duration <= type(uint32).max, VALUE_TOO_LARGE());
         require(expiry <= type(uint64).max, VALUE_TOO_LARGE());
+        require(amount <= type(uint128).max, VALUE_TOO_LARGE());
+        require(duration <= type(uint32).max, VALUE_TOO_LARGE());
+        require(pricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
+        require(duration != 0 && duration <= maxDurationWeeks, INVALID_DURATION());
 
         // 2. Compute required escrow for full order.
         uint256 totalEscrow = amount * pricePerWeek * duration / PRECISION;
@@ -376,8 +375,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         BuyOffer storage offer = _offers[offerId];
 
         // 1. Validate ownership and existing offer.
-        require(offer.buyer != address(0), OFFER_NOT_FOUND());
         require(offer.buyer == msg.sender, NOT_OWNER());
+        require(offer.buyer != address(0), OFFER_NOT_FOUND());
 
         // 2. Snapshot remaining escrow to refund exactly what is still unspent.
         uint256 refund = offer.escrowRemaining;
@@ -409,11 +408,11 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         BuyOffer storage offer = _offers[offerId];
 
         // 1. Validate ownership and new offer parameters.
-        require(offer.buyer != address(0), OFFER_NOT_FOUND());
-        require(offer.buyer == msg.sender, NOT_OWNER());
-        require(newAmount >= offer.filled, INSUFFICIENT_AMOUNT());
-        require(newAmount >= minOrderAmount, BELOW_MINIMUM());
         require(newPricePerWeek != 0, ZERO_PRICE());
+        require(offer.buyer == msg.sender, NOT_OWNER());
+        require(offer.buyer != address(0), OFFER_NOT_FOUND());
+        require(newAmount >= minOrderAmount, BELOW_MINIMUM());
+        require(newAmount >= offer.filled, INSUFFICIENT_AMOUNT());
         require(newAmount <= type(uint128).max, VALUE_TOO_LARGE());
         require(newPricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
 
@@ -461,10 +460,10 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         SellListing storage listing = _listings[listingId];
 
         // 1. Validate listing state and requested fill parameters.
-        require(listing.seller != address(0), LISTING_NOT_FOUND());
-        require(listing.expiry == 0 || listing.expiry > block.timestamp, LISTING_EXPIRED());
         require(fillAmount >= minFillAmount, BELOW_MINIMUM());
+        require(listing.seller != address(0), LISTING_NOT_FOUND());
         require(duration != 0 && duration <= listing.maxDuration, INVALID_DURATION());
+        require(listing.expiry == 0 || listing.expiry > block.timestamp, LISTING_EXPIRED());
 
         uint256 remaining = listing.amount - listing.filled;
         require(fillAmount <= remaining, INSUFFICIENT_AMOUNT());
@@ -513,9 +512,9 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         BuyOffer storage offer = _offers[offerId];
 
         // 1. Validate offer state and requested fill amount.
+        require(fillAmount >= minFillAmount, BELOW_MINIMUM());
         require(offer.buyer != address(0), OFFER_NOT_FOUND());
         require(offer.expiry > block.timestamp, OFFER_EXPIRED());
-        require(fillAmount >= minFillAmount, BELOW_MINIMUM());
 
         uint256 remaining = offer.amount - offer.filled;
         require(fillAmount <= remaining, INSUFFICIENT_AMOUNT());

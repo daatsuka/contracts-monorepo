@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
 import {IVlSDT} from "src/interfaces/IVlSDT.sol";
+import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
 
 /// @title BoostRegistry
 /// @notice Source of truth for vlSDT boost delegations using flat boost model.
@@ -71,8 +71,8 @@ contract BoostRegistry is IBoostRegistry {
     /// @param _governance Governance address.
     /// @param _vlSDT Boost source contract (vlSDT).
     constructor(address _governance, address _vlSDT) {
-        require(_governance != address(0), ZERO_ADDRESS());
         require(_vlSDT != address(0), ZERO_ADDRESS());
+        require(_governance != address(0), ZERO_ADDRESS());
 
         governance = _governance;
         vlSDT = IVlSDT(_vlSDT);
@@ -195,9 +195,9 @@ contract BoostRegistry is IBoostRegistry {
         override
     {
         // 1. Validate caller permissions and basic inputs.
-        require(msg.sender == delegator || _operators[delegator][msg.sender], NOT_OPERATOR());
-        require(recipient != address(0), ZERO_ADDRESS());
         require(amount != 0, ZERO_AMOUNT());
+        require(recipient != address(0), ZERO_ADDRESS());
+        require(msg.sender == delegator || _operators[delegator][msg.sender], NOT_OPERATOR());
 
         // 2. Align the expiry to a week boundary and validate duration constraints.
         uint256 alignedEndtime = (endtime / WEEK) * WEEK;
