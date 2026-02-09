@@ -19,7 +19,7 @@ contract BoostMarketplace__UpdateOffer__EscrowConservation is BaseMarketplaceTes
         // Partial fill 1: 3e18
         _setupSeller(seller, amount);
         vm.prank(seller);
-        marketplace.acceptOffer(offerId, 3e18);
+        marketplace.acceptOffer(offerId, 3e18, 0);
 
         uint256 fill1Payment = 3e18 * price * duration / 1e18;
 
@@ -42,7 +42,7 @@ contract BoostMarketplace__UpdateOffer__EscrowConservation is BaseMarketplaceTes
         address seller2 = makeAddr("seller2");
         _setupSeller(seller2, 2e18);
         vm.prank(seller2);
-        marketplace.acceptOffer(offerId, 2e18);
+        marketplace.acceptOffer(offerId, 2e18, 0);
 
         uint256 fill2Payment = 2e18 * newPrice * duration / 1e18;
 
@@ -88,7 +88,7 @@ contract BoostMarketplace__UpdateOffer__EscrowConservation is BaseMarketplaceTes
         // Seller accepts partial fill
         _setupSeller(seller, fillAmount);
         vm.prank(seller);
-        marketplace.acceptOffer(offerId, fillAmount);
+        marketplace.acceptOffer(offerId, fillAmount, 0);
 
         uint256 fillPayment = fillAmount * price * duration / 1e18;
         uint256 fee = (fillPayment * 100) / 10000;
@@ -139,7 +139,7 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
         // Partially fill the offer
         _setupSeller(seller, 5e18);
         vm.prank(seller);
-        marketplace.acceptOffer(offerId, 5e18);
+        marketplace.acceptOffer(offerId, 5e18, 0);
 
         // Try to set amount below filled
         vm.prank(buyer);
@@ -228,7 +228,7 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
         // Fill 5e18 at original price
         _setupSeller(seller, 5e18);
         vm.prank(seller);
-        marketplace.acceptOffer(offerId, 5e18);
+        marketplace.acceptOffer(offerId, 5e18, 0);
 
         // Update price to 200e6 for remaining 5e18
         uint256 newPrice = 200e6;
@@ -261,7 +261,7 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
         // Fill 5e18 at original price (100e6)
         _setupSeller(seller, 5e18);
         vm.prank(seller);
-        marketplace.acceptOffer(offerId, 5e18);
+        marketplace.acceptOffer(offerId, 5e18, 0);
 
         // Update price to 200e6
         uint256 newPrice = 200e6;
@@ -281,7 +281,7 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
         uint256 seller2BalanceBefore = paymentToken.balanceOf(seller2);
 
         vm.prank(seller2);
-        marketplace.acceptOffer(offerId, 5e18);
+        marketplace.acceptOffer(offerId, 5e18, 0);
 
         // seller2 gets paid at new price (minus fee)
         uint256 totalPayment = 5e18 * newPrice * DURATION / 1e18;

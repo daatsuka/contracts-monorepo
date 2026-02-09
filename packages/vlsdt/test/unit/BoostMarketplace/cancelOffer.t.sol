@@ -53,7 +53,7 @@ contract BoostMarketplace__CancelOffer is BaseMarketplaceTest {
         uint256 fillAmount = 5e18;
 
         vm.prank(seller);
-        marketplace.acceptOffer(offerId, fillAmount);
+        marketplace.acceptOffer(offerId, fillAmount, 0);
 
         uint256 usedEscrow = fillAmount * PRICE * DURATION / 1e18;
         uint256 expectedRefund = totalEscrow - usedEscrow;

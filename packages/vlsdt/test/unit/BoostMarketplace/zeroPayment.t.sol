@@ -64,7 +64,7 @@ contract BoostMarketplace__ZeroPayment is BaseMarketplaceTest {
         _setupSeller(seller, 1);
         vm.prank(seller);
         vm.expectRevert(IBoostMarketplace.ZERO_PAYMENT.selector);
-        marketplace.acceptOffer(offerId, 1);
+        marketplace.acceptOffer(offerId, 1, 0);
     }
 
     function test_RevertGiven_UpdateOfferZeroPayment() external {

@@ -190,7 +190,7 @@ contract BoostMarketplaceIntegration is Test {
         // Seller accepts offer
         uint256 fillAmount = 50e18;
         vm.prank(seller);
-        marketplace.acceptOffer(offerId, fillAmount);
+        marketplace.acceptOffer(offerId, fillAmount, 0);
 
         // Flat model: exact amount, no precision loss
         // Verify delegated amounts

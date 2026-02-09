@@ -61,7 +61,7 @@ contract ReentrantBoostRegistry is IBoostRegistry {
         if (attackType == AttackType.FillListing) {
             marketplace.fillListing(targetId, 1e18, 1, type(uint256).max);
         } else if (attackType == AttackType.AcceptOffer) {
-            marketplace.acceptOffer(targetId, 1e18);
+            marketplace.acceptOffer(targetId, 1e18, 0);
         } else if (attackType == AttackType.CancelListing) {
             marketplace.cancelListing(targetId);
         } else if (attackType == AttackType.UpdateListing) {
@@ -249,7 +249,7 @@ contract BoostMarketplace__Reentrancy is Test {
         // The acceptOffer should revert due to reentrancy guard
         vm.prank(seller);
         vm.expectRevert(ReentrancyGuard.ReentrancyGuardReentrantCall.selector);
-        marketplace.acceptOffer(offerId, 5e18);
+        marketplace.acceptOffer(offerId, 5e18, 0);
     }
 
     // --- Cross-function reentrancy: fillListing -> cancelListing ---
@@ -312,7 +312,7 @@ contract BoostMarketplace__Reentrancy is Test {
         // The acceptOffer should revert due to reentrancy guard
         vm.prank(seller);
         vm.expectRevert(ReentrancyGuard.ReentrancyGuardReentrantCall.selector);
-        marketplace.acceptOffer(offerId, 5e18);
+        marketplace.acceptOffer(offerId, 5e18, 0);
     }
 
     // --- cancelOffer reentrancy (via token transfer callback) ---

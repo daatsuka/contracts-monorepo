@@ -20,7 +20,7 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         _setupSeller(seller, AMOUNT);
         vm.prank(seller);
         vm.expectRevert(IBoostMarketplace.OFFER_NOT_FOUND.selector);
-        marketplace.acceptOffer(999, 1e18);
+        marketplace.acceptOffer(999, 1e18, 0);
     }
 
     function test_RevertGiven_OfferExpired() external {
@@ -30,21 +30,21 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         _setupSeller(seller, AMOUNT);
         vm.prank(seller);
         vm.expectRevert(IBoostMarketplace.OFFER_EXPIRED.selector);
-        marketplace.acceptOffer(offerId, 1e18);
+        marketplace.acceptOffer(offerId, 1e18, 0);
     }
 
     function test_RevertGiven_BelowMinFillAmount() external {
         _setupSeller(seller, AMOUNT);
         vm.prank(seller);
         vm.expectRevert(IBoostMarketplace.BELOW_MINIMUM.selector);
-        marketplace.acceptOffer(offerId, MIN_FILL_AMOUNT - 1);
+        marketplace.acceptOffer(offerId, MIN_FILL_AMOUNT - 1, 0);
     }
 
     function test_RevertGiven_InsufficientOfferAmount() external {
         _setupSeller(seller, AMOUNT * 2);
         vm.prank(seller);
         vm.expectRevert(IBoostMarketplace.INSUFFICIENT_AMOUNT.selector);
-        marketplace.acceptOffer(offerId, AMOUNT + 1);
+        marketplace.acceptOffer(offerId, AMOUNT + 1, 0);
     }
 
     function test_RevertGiven_SellerNotOperator() external {
@@ -52,7 +52,7 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         // No operator approval
         vm.prank(seller);
         vm.expectRevert(IBoostMarketplace.NOT_OPERATOR.selector);
-        marketplace.acceptOffer(offerId, 1e18);
+        marketplace.acceptOffer(offerId, 1e18, 0);
     }
 
     function test_RevertGiven_SellerInsufficientBalance() external {
@@ -61,7 +61,7 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         boostRegistry.setDelegableBalance(seller, 0);
         vm.prank(seller);
         vm.expectRevert(IBoostMarketplace.INSUFFICIENT_AMOUNT.selector);
-        marketplace.acceptOffer(offerId, 1e18);
+        marketplace.acceptOffer(offerId, 1e18, 0);
     }
 
     function test_AcceptsOfferCorrectly() external {
@@ -79,7 +79,7 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         emit IBoostMarketplace.OfferAccepted(offerId, seller, fillAmount, totalPayment);
 
         vm.prank(seller);
-        marketplace.acceptOffer(offerId, fillAmount);
+        marketplace.acceptOffer(offerId, fillAmount, 0);
 
         // Check offer updated
         BuyOffer memory offer = marketplace.getOffer(offerId);
@@ -105,7 +105,7 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         // First seller
         _setupSeller(seller, firstFill);
         vm.prank(seller);
-        marketplace.acceptOffer(offerId, firstFill);
+        marketplace.acceptOffer(offerId, firstFill, 0);
 
         assertEq(marketplace.getOfferRemaining(offerId), AMOUNT - firstFill);
 
@@ -113,7 +113,7 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         address seller2 = makeAddr("seller2");
         _setupSeller(seller2, secondFill);
         vm.prank(seller2);
-        marketplace.acceptOffer(offerId, secondFill);
+        marketplace.acceptOffer(offerId, secondFill, 0);
 
         assertEq(marketplace.getOfferRemaining(offerId), 0);
         assertEq(boostRegistry.getBoostCallCount(), 2);
@@ -124,7 +124,7 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         uint256 firstFill = 4e18;
         _setupSeller(seller, firstFill);
         vm.prank(seller);
-        marketplace.acceptOffer(offerId, firstFill);
+        marketplace.acceptOffer(offerId, firstFill, 0);
 
         // Remaining is 6e18, try to accept 8e18
         uint256 overFill = 8e18;
@@ -133,7 +133,7 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
 
         vm.prank(seller2);
         vm.expectRevert(IBoostMarketplace.INSUFFICIENT_AMOUNT.selector);
-        marketplace.acceptOffer(offerId, overFill);
+        marketplace.acceptOffer(offerId, overFill, 0);
     }
 
     function test_EmitsFeeCollectedEvent() external {
@@ -147,7 +147,7 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         emit IBoostMarketplace.FeeCollected(address(paymentToken), fee);
 
         vm.prank(seller);
-        marketplace.acceptOffer(offerId, fillAmount);
+        marketplace.acceptOffer(offerId, fillAmount, 0);
     }
 
     function test_NoFeeTransferWhen_FeeCollectorIsZero() external {
@@ -164,12 +164,36 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         uint256 sellerBalanceBefore = paymentToken.balanceOf(seller);
 
         vm.prank(seller);
-        marketplace.acceptOffer(offerId, fillAmount);
+        marketplace.acceptOffer(offerId, fillAmount, 0);
 
         // Seller receives full payment (no fee deducted)
         assertEq(paymentToken.balanceOf(seller), sellerBalanceBefore + totalPayment);
 
         // Remaining escrow in contract = totalEscrow - totalPayment
         assertEq(paymentToken.balanceOf(address(marketplace)), totalEscrow - totalPayment);
+    }
+
+    function test_RevertGiven_MinPaymentNotMet() external {
+        uint256 fillAmount = 5e18;
+        uint256 totalPayment = fillAmount * PRICE * DURATION / 1e18;
+
+        _setupSeller(seller, AMOUNT);
+
+        vm.prank(seller);
+        vm.expectRevert(IBoostMarketplace.MIN_PAYMENT_NOT_MET.selector);
+        marketplace.acceptOffer(offerId, fillAmount, totalPayment + 1);
+    }
+
+    function test_AcceptsOfferWithExactMinPayment() external {
+        uint256 fillAmount = 5e18;
+        uint256 totalPayment = fillAmount * PRICE * DURATION / 1e18;
+
+        _setupSeller(seller, AMOUNT);
+
+        vm.prank(seller);
+        marketplace.acceptOffer(offerId, fillAmount, totalPayment);
+
+        BuyOffer memory offer = marketplace.getOffer(offerId);
+        assertEq(offer.filled, fillAmount);
     }
 }

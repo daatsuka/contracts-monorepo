@@ -96,7 +96,7 @@ contract BoostMarketplace__Events is BaseMarketplaceTest {
         emit IBoostMarketplace.OfferEscrowUpdated(offerId, totalEscrow, totalEscrow - fillPayment);
 
         vm.prank(seller);
-        marketplace.acceptOffer(offerId, fillAmount);
+        marketplace.acceptOffer(offerId, fillAmount, 0);
     }
 
     function test_EmitsOfferEscrowUpdated_OnUpdateOffer() external {

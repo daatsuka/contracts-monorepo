@@ -10,6 +10,8 @@ import {SellListing, BuyOffer, IBoostMarketplace} from "src/interfaces/IBoostMar
 
 /// @title BoostMarketplace
 /// @notice On-chain order book for vlSDT boost delegation trading.
+/// @dev WARNING: payment tokens are assumed to be standard ERC20s with exact transfer semantics.
+///      Fee-on-transfer, rebasing, or other exotic token mechanics can break escrow accounting.
 /// @custom:contact contact@stakedao.org
 contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     using SafeERC20 for IERC20;
@@ -195,6 +197,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     ///////////////////////////////////////////////////////////////
 
     /// @notice Create a sell listing.
+    /// @dev Payment token should be a standard ERC20. Exotic token mechanics are unsupported.
     /// @param amount vlSDT boost amount to sell.
     /// @param pricePerWeek Price per vlSDT per week.
     /// @param maxDuration Maximum weeks buyer can purchase.
@@ -491,7 +494,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     /// @notice Accept a buy offer (seller action).
     /// @param offerId The offer to accept.
     /// @param fillAmount Amount of vlSDT boost to sell.
-    function acceptOffer(uint256 offerId, uint256 fillAmount) external nonReentrant {
+    /// @param minTotalPayment Minimum total payment the seller is willing to accept (slippage protection).
+    function acceptOffer(uint256 offerId, uint256 fillAmount, uint256 minTotalPayment) external nonReentrant {
         BuyOffer storage offer = _offers[offerId];
 
         // Validations
@@ -510,6 +514,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         // Calculate payment from escrow (floor rounding: buyer pays at most what was escrowed)
         uint256 totalPayment = fillAmount * offer.pricePerWeek * offer.duration / PRECISION;
         if (totalPayment == 0) revert ZERO_PAYMENT();
+        if (totalPayment < minTotalPayment) revert MIN_PAYMENT_NOT_MET();
         uint256 fee = feeCollector != address(0) ? (totalPayment * feeBps) / 10000 : 0;
         uint256 sellerPayment = totalPayment - fee;
 

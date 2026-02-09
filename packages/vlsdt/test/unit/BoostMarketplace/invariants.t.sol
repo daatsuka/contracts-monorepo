@@ -129,7 +129,7 @@ contract MarketplaceHandler is Test {
         registry.setDelegableBalance(SELLER, fillAmount);
 
         vm.prank(SELLER);
-        marketplace.acceptOffer(offerId, fillAmount);
+        marketplace.acceptOffer(offerId, fillAmount, 0);
 
         totalEscrowPaidOut += payment; // seller payment + fee both come from escrow
     }
