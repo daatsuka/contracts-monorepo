@@ -70,6 +70,14 @@ interface IBoostMarketplace {
 
     event FeeCollected(address indexed token, uint256 amount);
 
+    event FeeUpdated(uint256 oldFeeBps, uint256 newFeeBps);
+    event FeeCollectorUpdated(address oldFeeCollector, address newFeeCollector);
+    event MinOrderAmountUpdated(uint256 oldMinOrderAmount, uint256 newMinOrderAmount);
+    event MinFillAmountUpdated(uint256 oldMinFillAmount, uint256 newMinFillAmount);
+    event MaxDurationWeeksUpdated(uint256 oldMaxDurationWeeks, uint256 newMaxDurationWeeks);
+    event AllowedTokenUpdated(address indexed token, bool allowed);
+    event GovernanceTransferred(address indexed oldGovernance, address indexed newGovernance);
+
     ////////////////////////////////////////////////////////////////
     /// --- ERRORS
     ///////////////////////////////////////////////////////////////

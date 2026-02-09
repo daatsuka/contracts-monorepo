@@ -112,39 +112,47 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     /// @notice Accept governance transfer.
     function acceptGovernance() external {
         if (msg.sender != futureGovernance) revert AUTH_GOVERNANCE_ONLY();
+        address oldGovernance = governance;
         governance = futureGovernance;
         futureGovernance = address(0);
+        emit GovernanceTransferred(oldGovernance, governance);
     }
 
     /// @notice Set fee in basis points (max 10000).
     function setFee(uint256 _feeBps) external onlyGovernance {
         if (_feeBps > 10000) revert INVALID_FEE();
+        emit FeeUpdated(feeBps, _feeBps);
         feeBps = _feeBps;
     }
 
     /// @notice Set fee collector.
     function setFeeCollector(address _feeCollector) external onlyGovernance {
+        emit FeeCollectorUpdated(feeCollector, _feeCollector);
         feeCollector = _feeCollector;
     }
 
     /// @notice Set minimum order amount.
     function setMinOrderAmount(uint256 _minOrderAmount) external onlyGovernance {
+        emit MinOrderAmountUpdated(minOrderAmount, _minOrderAmount);
         minOrderAmount = _minOrderAmount;
     }
 
     /// @notice Set minimum fill amount.
     function setMinFillAmount(uint256 _minFillAmount) external onlyGovernance {
+        emit MinFillAmountUpdated(minFillAmount, _minFillAmount);
         minFillAmount = _minFillAmount;
     }
 
     /// @notice Set maximum duration in weeks.
     function setMaxDurationWeeks(uint256 _maxDurationWeeks) external onlyGovernance {
+        emit MaxDurationWeeksUpdated(maxDurationWeeks, _maxDurationWeeks);
         maxDurationWeeks = _maxDurationWeeks;
     }
 
     /// @notice Set allowed payment token.
     function setAllowedToken(address _token, bool _allowed) external onlyGovernance {
         allowedTokens[_token] = _allowed;
+        emit AllowedTokenUpdated(_token, _allowed);
     }
 
     ////////////////////////////////////////////////////////////////
