@@ -212,7 +212,7 @@ contract BoostMarketplace__Reentrancy is Test {
         maliciousRegistry.armAttack(AttackType.FillListing, listingId);
 
         // Setup buyer
-        uint256 totalPayment = 5e18 * 100e6 * 2;
+        uint256 totalPayment = 5e18 * 100e6 * 2 / 1e18;
         _setupBuyer(buyer, totalPayment);
 
         // The fillListing should revert due to reentrancy guard
@@ -225,7 +225,7 @@ contract BoostMarketplace__Reentrancy is Test {
 
     function test_RevertGiven_ReentrancyOnAcceptOffer() external {
         // Create an offer
-        uint256 totalEscrow = 10e18 * 100e6 * 4;
+        uint256 totalEscrow = 10e18 * 100e6 * 4 / 1e18;
         _setupBuyer(buyer, totalEscrow);
         vm.prank(buyer);
         uint256 offerId = marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days);
@@ -254,7 +254,7 @@ contract BoostMarketplace__Reentrancy is Test {
         maliciousRegistry.armAttack(AttackType.CancelListing, listingId);
 
         // Setup buyer
-        uint256 totalPayment = 5e18 * 100e6 * 2;
+        uint256 totalPayment = 5e18 * 100e6 * 2 / 1e18;
         _setupBuyer(buyer, totalPayment);
 
         // The fillListing should revert due to reentrancy guard
@@ -275,7 +275,7 @@ contract BoostMarketplace__Reentrancy is Test {
         maliciousRegistry.armAttack(AttackType.UpdateListing, listingId);
 
         // Setup buyer
-        uint256 totalPayment = 5e18 * 100e6 * 2;
+        uint256 totalPayment = 5e18 * 100e6 * 2 / 1e18;
         _setupBuyer(buyer, totalPayment);
 
         // The fillListing should revert due to reentrancy guard
@@ -288,7 +288,7 @@ contract BoostMarketplace__Reentrancy is Test {
 
     function test_RevertGiven_ReentrancyAcceptOfferToCancelOffer() external {
         // Create an offer
-        uint256 totalEscrow = 10e18 * 100e6 * 4;
+        uint256 totalEscrow = 10e18 * 100e6 * 4 / 1e18;
         _setupBuyer(buyer, totalEscrow);
         vm.prank(buyer);
         uint256 offerId = marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days);
@@ -309,7 +309,7 @@ contract BoostMarketplace__Reentrancy is Test {
 
     function test_RevertGiven_ReentrancyOnCancelOffer() external {
         // Create two offers
-        uint256 totalEscrow = 10e18 * 100e6 * 4;
+        uint256 totalEscrow = 10e18 * 100e6 * 4 / 1e18;
         _setupBuyer(buyer, totalEscrow * 2);
 
         vm.prank(buyer);
@@ -331,7 +331,7 @@ contract BoostMarketplace__Reentrancy is Test {
 
     function test_RevertGiven_ReentrancyOnCreateOffer() external {
         // Setup buyer with tokens and approval
-        uint256 totalEscrow = 10e18 * 100e6 * 4;
+        uint256 totalEscrow = 10e18 * 100e6 * 4 / 1e18;
         _setupBuyer(buyer, totalEscrow * 2);
 
         // Arm the attack - when transferFrom happens, try to create another offer

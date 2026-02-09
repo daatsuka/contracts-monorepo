@@ -66,7 +66,7 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
 
     function test_AcceptsOfferCorrectly() external {
         uint256 fillAmount = 5e18;
-        uint256 totalPayment = fillAmount * PRICE * DURATION;
+        uint256 totalPayment = fillAmount * PRICE * DURATION / 1e18;
         uint256 fee = (totalPayment * 100) / 10000; // 1%
         uint256 sellerPayment = totalPayment - fee;
 
@@ -138,7 +138,7 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
 
     function test_EmitsFeeCollectedEvent() external {
         uint256 fillAmount = 5e18;
-        uint256 totalPayment = fillAmount * PRICE * DURATION;
+        uint256 totalPayment = fillAmount * PRICE * DURATION / 1e18;
         uint256 fee = (totalPayment * 100) / 10000; // 1%
 
         _setupSeller(seller, AMOUNT);
@@ -156,8 +156,8 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         marketplace.setFeeCollector(address(0));
 
         uint256 fillAmount = 5e18;
-        uint256 totalPayment = fillAmount * PRICE * DURATION;
-        uint256 totalEscrow = AMOUNT * PRICE * DURATION;
+        uint256 totalPayment = fillAmount * PRICE * DURATION / 1e18;
+        uint256 totalEscrow = AMOUNT * PRICE * DURATION / 1e18;
 
         _setupSeller(seller, AMOUNT);
 

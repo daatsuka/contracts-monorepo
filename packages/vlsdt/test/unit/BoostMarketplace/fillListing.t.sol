@@ -62,7 +62,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
     }
 
     function test_RevertGiven_InsufficientListingAmount() external {
-        uint256 totalPayment = (AMOUNT + 1) * PRICE * 1;
+        uint256 totalPayment = (AMOUNT + 1) * PRICE * 1 / 1e18;
         _setupBuyer(buyer, totalPayment);
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.INSUFFICIENT_AMOUNT.selector);
@@ -74,7 +74,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         vm.prank(seller);
         boostRegistry.setOperator(address(marketplace), false);
 
-        uint256 totalPayment = 1e18 * PRICE * 1;
+        uint256 totalPayment = 1e18 * PRICE * 1 / 1e18;
         _setupBuyer(buyer, totalPayment);
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.NOT_OPERATOR.selector);
@@ -85,7 +85,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         // Reduce seller's delegable balance
         boostRegistry.setDelegableBalance(seller, 0);
 
-        uint256 totalPayment = 1e18 * PRICE * 1;
+        uint256 totalPayment = 1e18 * PRICE * 1 / 1e18;
         _setupBuyer(buyer, totalPayment);
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.INSUFFICIENT_AMOUNT.selector);
@@ -95,7 +95,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
     function test_FillsListingCorrectly() external {
         uint256 fillAmount = 5e18;
         uint256 duration = 2;
-        uint256 totalPayment = fillAmount * PRICE * duration;
+        uint256 totalPayment = fillAmount * PRICE * duration / 1e18;
         uint256 fee = (totalPayment * 100) / 10000; // 1% = 10e6
         uint256 sellerPayment = totalPayment - fee;
 
@@ -135,7 +135,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
 
         uint256 fillAmount = 5e18;
         uint256 duration = 2;
-        uint256 totalPayment = fillAmount * PRICE * duration;
+        uint256 totalPayment = fillAmount * PRICE * duration / 1e18;
 
         _setupBuyer(buyer, totalPayment);
         uint256 sellerBalanceBefore = paymentToken.balanceOf(seller);
@@ -153,7 +153,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         uint256 duration = 1;
 
         // First fill
-        _setupBuyer(buyer, firstFill * PRICE * duration);
+        _setupBuyer(buyer, firstFill * PRICE * duration / 1e18);
         vm.prank(buyer);
         marketplace.fillListing(listingId, firstFill, duration, type(uint256).max);
 
@@ -161,7 +161,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
 
         // Second fill (complete)
         address buyer2 = makeAddr("buyer2");
-        _setupBuyer(buyer2, secondFill * PRICE * duration);
+        _setupBuyer(buyer2, secondFill * PRICE * duration / 1e18);
         vm.prank(buyer2);
         marketplace.fillListing(listingId, secondFill, duration, type(uint256).max);
 
@@ -172,14 +172,14 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         // First fill: 4e18 of 10e18
         uint256 firstFill = 4e18;
         uint256 duration = 1;
-        _setupBuyer(buyer, firstFill * PRICE * duration);
+        _setupBuyer(buyer, firstFill * PRICE * duration / 1e18);
         vm.prank(buyer);
         marketplace.fillListing(listingId, firstFill, duration, type(uint256).max);
 
         // Remaining is 6e18, try to fill 8e18
         uint256 overFill = 8e18;
         address buyer2 = makeAddr("buyer2");
-        _setupBuyer(buyer2, overFill * PRICE * duration);
+        _setupBuyer(buyer2, overFill * PRICE * duration / 1e18);
 
         vm.prank(buyer2);
         vm.expectRevert(IBoostMarketplace.INSUFFICIENT_AMOUNT.selector);
@@ -189,7 +189,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
     function test_EmitsFeeCollectedEvent() external {
         uint256 fillAmount = 5e18;
         uint256 duration = 2;
-        uint256 totalPayment = fillAmount * PRICE * duration;
+        uint256 totalPayment = fillAmount * PRICE * duration / 1e18;
         uint256 fee = (totalPayment * 100) / 10000; // 1%
 
         _setupBuyer(buyer, totalPayment);
@@ -204,7 +204,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
     function test_RevertGiven_MaxPaymentExceeded() external {
         uint256 fillAmount = 5e18;
         uint256 duration = 2;
-        uint256 totalPayment = fillAmount * PRICE * duration;
+        uint256 totalPayment = fillAmount * PRICE * duration / 1e18;
 
         _setupBuyer(buyer, totalPayment);
 
@@ -220,7 +220,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
 
         uint256 fillAmount = 5e18;
         uint256 duration = 2;
-        uint256 totalPayment = fillAmount * PRICE * duration;
+        uint256 totalPayment = fillAmount * PRICE * duration / 1e18;
 
         _setupBuyer(buyer, totalPayment);
 

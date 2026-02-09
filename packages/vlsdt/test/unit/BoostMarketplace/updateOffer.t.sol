@@ -47,8 +47,8 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
 
     function test_UpdatesOfferSameEscrow() external {
         // Update amount and price such that escrow stays the same
-        // Original: 10e18 * 100e6 * 4 = 4000e24
-        // New:      20e18 * 50e6  * 4 = 4000e24
+        // Original: 10e18 * 100e6 * 4 / 1e18 = 4000e6
+        // New:      20e18 * 50e6  * 4 / 1e18 = 4000e6
         uint256 newAmount = 20e18;
         uint256 newPrice = 50e6;
 
@@ -67,7 +67,7 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
         BuyOffer memory offer = marketplace.getOffer(offerId);
         assertEq(offer.amount, newAmount);
         assertEq(offer.pricePerWeek, newPrice);
-        assertEq(offer.escrowed, newAmount * newPrice * DURATION);
+        assertEq(offer.escrowed, newAmount * newPrice * DURATION / 1e18);
 
         // No transfer since escrow unchanged
         assertEq(paymentToken.balanceOf(buyer), buyerBalanceBefore);
@@ -75,8 +75,8 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
 
     function test_UpdatesOfferCollectsAdditionalEscrow() external {
         uint256 newPrice = 200e6; // double the price
-        uint256 oldEscrow = AMOUNT * PRICE * DURATION;
-        uint256 newEscrow = AMOUNT * newPrice * DURATION;
+        uint256 oldEscrow = AMOUNT * PRICE * DURATION / 1e18;
+        uint256 newEscrow = AMOUNT * newPrice * DURATION / 1e18;
         uint256 additional = newEscrow - oldEscrow;
 
         // Give buyer tokens and approval for additional escrow
@@ -99,8 +99,8 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
 
     function test_UpdatesOfferRefundsExcessEscrow() external {
         uint256 newPrice = 50e6; // half the price
-        uint256 oldEscrow = AMOUNT * PRICE * DURATION;
-        uint256 newEscrow = AMOUNT * newPrice * DURATION;
+        uint256 oldEscrow = AMOUNT * PRICE * DURATION / 1e18;
+        uint256 newEscrow = AMOUNT * newPrice * DURATION / 1e18;
         uint256 refund = oldEscrow - newEscrow;
 
         uint256 buyerBalanceBefore = paymentToken.balanceOf(buyer);
@@ -125,11 +125,11 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
         // Update price to 200e6 for remaining 5e18
         uint256 newPrice = 200e6;
 
-        // actualFunds = escrowed - filled * oldPrice * duration
-        //             = 10e18*100e6*4 - 5e18*100e6*4 = 2000e24
-        // neededFunds = (10e18 - 5e18) * 200e6 * 4 = 4000e24
-        // additional  = 4000e24 - 2000e24 = 2000e24
-        uint256 additional = (AMOUNT - 5e18) * newPrice * DURATION - (AMOUNT - 5e18) * PRICE * DURATION;
+        // actualFunds = escrowed - filled * oldPrice * duration / 1e18
+        //             = 4000e6 - 2000e6 = 2000e6
+        // neededFunds = (10e18 - 5e18) * 200e6 * 4 / 1e18 = 4000e6
+        // additional  = 4000e6 - 2000e6 = 2000e6
+        uint256 additional = (AMOUNT - 5e18) * newPrice * DURATION / 1e18 - (AMOUNT - 5e18) * PRICE * DURATION / 1e18;
 
         paymentToken.mint(buyer, additional);
         vm.prank(buyer);
@@ -144,8 +144,8 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
         vm.prank(buyer);
         marketplace.cancelOffer(offerId);
 
-        // Refund should be (10e18 - 5e18) * 200e6 * 4 = 4000e24
-        uint256 expectedRefund = (AMOUNT - 5e18) * newPrice * DURATION;
+        // Refund should be (10e18 - 5e18) * 200e6 * 4 / 1e18 = 4000e6
+        uint256 expectedRefund = (AMOUNT - 5e18) * newPrice * DURATION / 1e18;
         assertEq(paymentToken.balanceOf(buyer), buyerBalanceBefore + expectedRefund);
     }
 
@@ -157,7 +157,7 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
 
         // Update price to 200e6
         uint256 newPrice = 200e6;
-        uint256 additional = (AMOUNT - 5e18) * newPrice * DURATION - (AMOUNT - 5e18) * PRICE * DURATION;
+        uint256 additional = (AMOUNT - 5e18) * newPrice * DURATION / 1e18 - (AMOUNT - 5e18) * PRICE * DURATION / 1e18;
 
         paymentToken.mint(buyer, additional);
         vm.prank(buyer);
@@ -176,7 +176,7 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
         marketplace.acceptOffer(offerId, 5e18);
 
         // seller2 gets paid at new price (minus fee)
-        uint256 totalPayment = 5e18 * newPrice * DURATION;
+        uint256 totalPayment = 5e18 * newPrice * DURATION / 1e18;
         uint256 fee = (totalPayment * 100) / 10000; // 1%
         assertEq(paymentToken.balanceOf(seller2), seller2BalanceBefore + totalPayment - fee);
 

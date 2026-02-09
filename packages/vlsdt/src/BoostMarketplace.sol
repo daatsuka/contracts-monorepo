@@ -21,6 +21,9 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     /// @notice Seconds in a week.
     uint256 public constant WEEK = 7 days;
 
+    /// @notice vlSDT precision (18 decimals).
+    uint256 public constant PRECISION = 1e18;
+
     /// @notice Boost registry for creating delegations.
     IBoostRegistry public immutable BOOST_REGISTRY;
 
@@ -302,7 +305,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (expiry <= block.timestamp) revert INVALID_EXPIRY();
 
         // Calculate total escrow needed
-        uint256 totalEscrow = amount * pricePerWeek * duration;
+        uint256 totalEscrow = amount * pricePerWeek * duration / PRECISION;
 
         // Transfer payment token to escrow
         IERC20(paymentToken).safeTransferFrom(msg.sender, address(this), totalEscrow);
@@ -333,7 +336,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (offer.buyer != msg.sender) revert NOT_OWNER();
 
         // Calculate refund (escrowed minus what was used for fills)
-        uint256 usedEscrow = offer.filled * offer.pricePerWeek * offer.duration;
+        uint256 usedEscrow = offer.filled * offer.pricePerWeek * offer.duration / PRECISION;
         uint256 refund = offer.escrowed - usedEscrow;
 
         // Clear offer
@@ -367,10 +370,10 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (newPricePerWeek == 0) revert ZERO_PRICE();
 
         // Actual funds remaining in contract for this offer
-        uint256 actualFunds = offer.escrowed - (offer.filled * offer.pricePerWeek * offer.duration);
+        uint256 actualFunds = offer.escrowed - (offer.filled * offer.pricePerWeek * offer.duration / PRECISION);
 
         // Funds needed for remaining fills at new price
-        uint256 neededFunds = (newAmount - offer.filled) * newPricePerWeek * offer.duration;
+        uint256 neededFunds = (newAmount - offer.filled) * newPricePerWeek * offer.duration / PRECISION;
 
         address paymentToken = offer.paymentToken;
 
@@ -383,7 +386,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         // Reset escrowed so cancelOffer formula stays correct
         offer.amount = newAmount;
         offer.pricePerWeek = newPricePerWeek;
-        offer.escrowed = newAmount * newPricePerWeek * offer.duration;
+        offer.escrowed = newAmount * newPricePerWeek * offer.duration / PRECISION;
 
         emit OfferUpdated(offerId, newAmount, newPricePerWeek);
     }
@@ -419,7 +422,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (BOOST_REGISTRY.delegableBalance(listing.seller) < fillAmount) revert INSUFFICIENT_AMOUNT();
 
         // Calculate payment
-        uint256 totalPayment = fillAmount * listing.pricePerWeek * duration;
+        uint256 totalPayment = fillAmount * listing.pricePerWeek * duration / PRECISION;
         if (totalPayment > maxTotalPayment) revert MAX_PAYMENT_EXCEEDED();
         uint256 fee = feeCollector != address(0) ? (totalPayment * feeBps) / 10000 : 0;
         uint256 sellerPayment = totalPayment - fee;
@@ -462,7 +465,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (BOOST_REGISTRY.delegableBalance(msg.sender) < fillAmount) revert INSUFFICIENT_AMOUNT();
 
         // Calculate payment from escrow
-        uint256 totalPayment = fillAmount * offer.pricePerWeek * offer.duration;
+        uint256 totalPayment = fillAmount * offer.pricePerWeek * offer.duration / PRECISION;
         uint256 fee = feeCollector != address(0) ? (totalPayment * feeBps) / 10000 : 0;
         uint256 sellerPayment = totalPayment - fee;
 

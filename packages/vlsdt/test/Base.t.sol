@@ -90,7 +90,7 @@ abstract contract BaseMarketplaceTest is Test {
         uint256 pricePerWeek,
         uint256 duration
     ) internal returns (uint256 offerId) {
-        uint256 totalEscrow = amount * pricePerWeek * duration;
+        uint256 totalEscrow = amount * pricePerWeek * duration / 1e18;
         _setupBuyer(_buyer, totalEscrow);
         vm.prank(_buyer);
         offerId = marketplace.createOffer(

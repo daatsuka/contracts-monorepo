@@ -96,7 +96,7 @@ contract BoostMarketplaceIntegration is Test {
         assertEq(listingId, 1);
 
         // Step 3: Setup buyer with payment tokens
-        uint256 totalPayment = fillAmount * pricePerWeek * fillDuration;
+        uint256 totalPayment = fillAmount * pricePerWeek * fillDuration / 1e18;
         paymentToken.mint(buyer, totalPayment);
         vm.prank(buyer);
         paymentToken.approve(address(marketplace), type(uint256).max);
@@ -140,7 +140,7 @@ contract BoostMarketplaceIntegration is Test {
         address buyer2 = makeAddr("buyer2");
 
         uint256 fillAmount1 = 50e18;
-        uint256 totalPayment1 = fillAmount1 * pricePerWeek * 2;
+        uint256 totalPayment1 = fillAmount1 * pricePerWeek * 2 / 1e18;
         paymentToken.mint(buyer, totalPayment1);
         vm.prank(buyer);
         paymentToken.approve(address(marketplace), type(uint256).max);
@@ -150,7 +150,7 @@ contract BoostMarketplaceIntegration is Test {
 
         // Second fill by buyer2
         uint256 fillAmount2 = 75e18;
-        uint256 totalPayment2 = fillAmount2 * pricePerWeek * 3;
+        uint256 totalPayment2 = fillAmount2 * pricePerWeek * 3 / 1e18;
         paymentToken.mint(buyer2, totalPayment2);
         vm.prank(buyer2);
         paymentToken.approve(address(marketplace), type(uint256).max);
@@ -177,7 +177,7 @@ contract BoostMarketplaceIntegration is Test {
         uint256 duration = 3;
 
         // Setup buyer with escrow
-        uint256 totalEscrow = offerAmount * pricePerWeek * duration;
+        uint256 totalEscrow = offerAmount * pricePerWeek * duration / 1e18;
         paymentToken.mint(buyer, totalEscrow);
         vm.prank(buyer);
         paymentToken.approve(address(marketplace), type(uint256).max);
@@ -219,7 +219,7 @@ contract BoostMarketplaceIntegration is Test {
         );
 
         // Fill the listing completely
-        uint256 totalPayment = SELLER_VOTING_POWER * 10e6 * 2;
+        uint256 totalPayment = SELLER_VOTING_POWER * 10e6 * 2 / 1e18;
         paymentToken.mint(buyer, totalPayment);
         vm.prank(buyer);
         paymentToken.approve(address(marketplace), type(uint256).max);
@@ -249,7 +249,7 @@ contract BoostMarketplaceIntegration is Test {
         uint256 listingId = marketplace.createListing(fillAmount, 10e6, 4, address(paymentToken), 0);
 
         // Setup buyer and fill
-        uint256 totalPayment = fillAmount * 10e6 * durationWeeks;
+        uint256 totalPayment = fillAmount * 10e6 * durationWeeks / 1e18;
         paymentToken.mint(buyer, totalPayment);
         vm.prank(buyer);
         paymentToken.approve(address(marketplace), type(uint256).max);
@@ -291,7 +291,7 @@ contract BoostMarketplaceIntegration is Test {
         uint256 listingId = marketplace.createListing(100e18, 10e6, 4, address(paymentToken), 0);
 
         // Setup buyer
-        uint256 totalPayment = fillAmount * 10e6 * fillDuration;
+        uint256 totalPayment = fillAmount * 10e6 * fillDuration / 1e18;
         paymentToken.mint(buyer, totalPayment);
         vm.prank(buyer);
         paymentToken.approve(address(marketplace), type(uint256).max);
