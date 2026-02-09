@@ -52,9 +52,16 @@ contract BoostMarketplace__Governance is BaseMarketplaceTest {
     }
 
     function test_setFee_UpdatesFee(uint256 newFee) external {
+        newFee = bound(newFee, 0, 10000);
         vm.prank(governance);
         marketplace.setFee(newFee);
         assertEq(marketplace.feeBps(), newFee);
+    }
+
+    function test_setFee_RevertGiven_ExceedsMax() external {
+        vm.prank(governance);
+        vm.expectRevert(IBoostMarketplace.INVALID_FEE.selector);
+        marketplace.setFee(10001);
     }
 
     // --- setFeeCollector ---

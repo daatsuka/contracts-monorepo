@@ -116,8 +116,9 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         futureGovernance = address(0);
     }
 
-    /// @notice Set fee in basis points.
+    /// @notice Set fee in basis points (max 10000).
     function setFee(uint256 _feeBps) external onlyGovernance {
+        if (_feeBps > 10000) revert INVALID_FEE();
         feeBps = _feeBps;
     }
 
@@ -256,6 +257,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (listing.seller == address(0)) revert LISTING_NOT_FOUND();
         if (listing.seller != msg.sender) revert NOT_OWNER();
         if (newAmount < listing.filled) revert INSUFFICIENT_AMOUNT();
+        if (newAmount < minOrderAmount) revert BELOW_MINIMUM();
         if (newPricePerWeek == 0) revert ZERO_PRICE();
 
         listing.amount = newAmount;
@@ -368,7 +370,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         // Calculate payment
         uint256 totalPayment = fillAmount * listing.pricePerWeek * duration;
-        uint256 fee = (totalPayment * feeBps) / 10000;
+        uint256 fee = feeCollector != address(0) ? (totalPayment * feeBps) / 10000 : 0;
         uint256 sellerPayment = totalPayment - fee;
 
         // Update listing
@@ -378,7 +380,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         IERC20(listing.paymentToken).safeTransferFrom(msg.sender, listing.seller, sellerPayment);
 
         // Collect fee directly from buyer
-        if (fee > 0 && feeCollector != address(0)) {
+        if (fee > 0) {
             IERC20(listing.paymentToken).safeTransferFrom(msg.sender, feeCollector, fee);
             emit FeeCollected(listing.paymentToken, fee);
         }
@@ -410,7 +412,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         // Calculate payment from escrow
         uint256 totalPayment = fillAmount * offer.pricePerWeek * offer.duration;
-        uint256 fee = (totalPayment * feeBps) / 10000;
+        uint256 fee = feeCollector != address(0) ? (totalPayment * feeBps) / 10000 : 0;
         uint256 sellerPayment = totalPayment - fee;
 
         // Update offer
@@ -420,7 +422,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         IERC20(offer.paymentToken).safeTransfer(msg.sender, sellerPayment);
 
         // Collect fee
-        if (fee > 0 && feeCollector != address(0)) {
+        if (fee > 0) {
             IERC20(offer.paymentToken).safeTransfer(feeCollector, fee);
             emit FeeCollected(offer.paymentToken, fee);
         }

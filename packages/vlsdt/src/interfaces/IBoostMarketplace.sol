@@ -90,6 +90,7 @@ interface IBoostMarketplace {
     error NOT_OPERATOR();
     error AUTH_GOVERNANCE_ONLY();
     error TOKEN_NOT_ALLOWED();
+    error INVALID_FEE();
 
     ////////////////////////////////////////////////////////////////
     /// --- VIEW FUNCTIONS

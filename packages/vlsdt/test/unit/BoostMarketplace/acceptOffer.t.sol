@@ -151,27 +151,25 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
     }
 
     function test_NoFeeTransferWhen_FeeCollectorIsZero() external {
-        // Set feeCollector to address(0) - fee should not be transferred
+        // Set feeCollector to address(0) - no fee should be deducted
         vm.prank(governance);
         marketplace.setFeeCollector(address(0));
 
         uint256 fillAmount = 5e18;
         uint256 totalPayment = fillAmount * PRICE * DURATION;
+        uint256 totalEscrow = AMOUNT * PRICE * DURATION;
 
         _setupSeller(seller, AMOUNT);
 
         uint256 sellerBalanceBefore = paymentToken.balanceOf(seller);
 
-        // This should succeed - fee is not transferred when feeCollector is address(0)
         vm.prank(seller);
         marketplace.acceptOffer(offerId, fillAmount);
 
-        // Seller should receive sellerPayment (totalPayment - fee)
-        uint256 fee = (totalPayment * 100) / 10000;
-        uint256 sellerPayment = totalPayment - fee;
-        assertEq(paymentToken.balanceOf(seller), sellerBalanceBefore + sellerPayment);
+        // Seller receives full payment (no fee deducted)
+        assertEq(paymentToken.balanceOf(seller), sellerBalanceBefore + totalPayment);
 
-        // Fee stays in contract (part of escrow, not transferred to feeCollector)
-        assertEq(paymentToken.balanceOf(address(marketplace)), AMOUNT * PRICE * DURATION - totalPayment + fee);
+        // Remaining escrow in contract = totalEscrow - totalPayment
+        assertEq(paymentToken.balanceOf(address(marketplace)), totalEscrow - totalPayment);
     }
 }

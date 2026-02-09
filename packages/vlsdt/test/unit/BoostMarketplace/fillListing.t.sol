@@ -202,29 +202,26 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
     }
 
     function test_NoFeeTransferWhen_FeeCollectorIsZero() external {
-        // Set feeCollector to address(0) - fee should not be transferred
+        // Set feeCollector to address(0) - no fee should be deducted
         vm.prank(governance);
         marketplace.setFeeCollector(address(0));
 
         uint256 fillAmount = 5e18;
         uint256 duration = 2;
         uint256 totalPayment = fillAmount * PRICE * duration;
-        uint256 fee = (totalPayment * 100) / 10000;
-        uint256 sellerPayment = totalPayment - fee;
 
         _setupBuyer(buyer, totalPayment);
 
         uint256 sellerBalanceBefore = paymentToken.balanceOf(seller);
 
-        // This should succeed - fee is not transferred when feeCollector is address(0)
         vm.prank(buyer);
         marketplace.fillListing(listingId, fillAmount, duration);
 
-        // Seller receives sellerPayment (totalPayment - fee)
-        assertEq(paymentToken.balanceOf(seller), sellerBalanceBefore + sellerPayment);
+        // Seller receives full payment (no fee deducted)
+        assertEq(paymentToken.balanceOf(seller), sellerBalanceBefore + totalPayment);
 
-        // Buyer keeps the fee (only sellerPayment was transferred)
-        assertEq(paymentToken.balanceOf(buyer), fee);
+        // Buyer paid everything
+        assertEq(paymentToken.balanceOf(buyer), 0);
 
         // Contract has no balance
         assertEq(paymentToken.balanceOf(address(marketplace)), 0);
