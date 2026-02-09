@@ -232,7 +232,7 @@ contract BoostMarketplaceIntegration is Test {
 
         // Try to create another listing - should fail
         vm.prank(seller);
-        vm.expectRevert(abi.encodeWithSignature("INSUFFICIENT_AMOUNT()"));
+        vm.expectRevert(abi.encodeWithSignature("EXCEEDS_AVAILABLE_CAPACITY()"));
         marketplace.createListing(1e18, 10e6, 4, address(paymentToken), 0);
     }
 
