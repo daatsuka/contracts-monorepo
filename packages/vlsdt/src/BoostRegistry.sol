@@ -132,6 +132,8 @@ contract BoostRegistry is IBoostRegistry {
         returns (uint256 balance, uint256 newTs)
     {
         balance = isDelegated ? delegatedTotal[user] : receivedTotal[user];
+        if (balance == 0) return (0, block.timestamp);
+
         uint256 lastTs = isDelegated ? delegatedLastUpdate[user] : receivedLastUpdate[user];
 
         // Walk weeks, subtract expired amounts
