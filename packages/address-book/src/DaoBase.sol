@@ -9,6 +9,7 @@ library DAO {
 
     // Automation
     address internal constant ALL_MIGHT = 0x0000000a3Fc396B89e4c11841B39D9dff85a5D05;
+    address internal constant AUTOMATION = 0x90569D8A1cF801709577B24dA526118f0C83Fc75;
 
     /// UNIVERSAL BOOST REGISTRY
     address internal constant UNIVERSAL_BOOST_REGISTRY = 0x647405FB7BBc2D9A3e5Df70Df3a1D65fcD6bDd3B;
