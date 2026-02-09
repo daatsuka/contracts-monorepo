@@ -20,7 +20,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         _setupBuyer(buyer, 1000e6);
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.LISTING_NOT_FOUND.selector);
-        marketplace.fillListing(999, 1e18, 1);
+        marketplace.fillListing(999, 1e18, 1, type(uint256).max);
     }
 
     function test_RevertGiven_ListingExpired() external {
@@ -37,28 +37,28 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         _setupBuyer(buyer, 1000e6);
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.LISTING_EXPIRED.selector);
-        marketplace.fillListing(expiringListingId, 1e18, 1);
+        marketplace.fillListing(expiringListingId, 1e18, 1, type(uint256).max);
     }
 
     function test_RevertGiven_BelowMinFillAmount() external {
         _setupBuyer(buyer, 1000e6);
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.BELOW_MINIMUM.selector);
-        marketplace.fillListing(listingId, MIN_FILL_AMOUNT - 1, 1);
+        marketplace.fillListing(listingId, MIN_FILL_AMOUNT - 1, 1, type(uint256).max);
     }
 
     function test_RevertGiven_ZeroDuration() external {
         _setupBuyer(buyer, 1000e6);
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.INVALID_DURATION.selector);
-        marketplace.fillListing(listingId, 1e18, 0);
+        marketplace.fillListing(listingId, 1e18, 0, type(uint256).max);
     }
 
     function test_RevertGiven_DurationExceedsListingMax() external {
         _setupBuyer(buyer, 1000e6);
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.INVALID_DURATION.selector);
-        marketplace.fillListing(listingId, 1e18, MAX_DURATION + 1);
+        marketplace.fillListing(listingId, 1e18, MAX_DURATION + 1, type(uint256).max);
     }
 
     function test_RevertGiven_InsufficientListingAmount() external {
@@ -66,7 +66,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         _setupBuyer(buyer, totalPayment);
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.INSUFFICIENT_AMOUNT.selector);
-        marketplace.fillListing(listingId, AMOUNT + 1, 1);
+        marketplace.fillListing(listingId, AMOUNT + 1, 1, type(uint256).max);
     }
 
     function test_RevertGiven_SellerNoLongerOperator() external {
@@ -78,7 +78,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         _setupBuyer(buyer, totalPayment);
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.NOT_OPERATOR.selector);
-        marketplace.fillListing(listingId, 1e18, 1);
+        marketplace.fillListing(listingId, 1e18, 1, type(uint256).max);
     }
 
     function test_RevertGiven_SellerInsufficientBalance() external {
@@ -89,7 +89,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         _setupBuyer(buyer, totalPayment);
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.INSUFFICIENT_AMOUNT.selector);
-        marketplace.fillListing(listingId, 1e18, 1);
+        marketplace.fillListing(listingId, 1e18, 1, type(uint256).max);
     }
 
     function test_FillsListingCorrectly() external {
@@ -108,7 +108,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         emit IBoostMarketplace.ListingFilled(listingId, buyer, fillAmount, duration, totalPayment);
 
         vm.prank(buyer);
-        marketplace.fillListing(listingId, fillAmount, duration);
+        marketplace.fillListing(listingId, fillAmount, duration, type(uint256).max);
 
         // Check listing updated
         SellListing memory listing = marketplace.getListing(listingId);
@@ -141,7 +141,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         uint256 sellerBalanceBefore = paymentToken.balanceOf(seller);
 
         vm.prank(buyer);
-        marketplace.fillListing(listingId, fillAmount, duration);
+        marketplace.fillListing(listingId, fillAmount, duration, type(uint256).max);
 
         // Seller gets full payment
         assertEq(paymentToken.balanceOf(seller), sellerBalanceBefore + totalPayment);
@@ -155,7 +155,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         // First fill
         _setupBuyer(buyer, firstFill * PRICE * duration);
         vm.prank(buyer);
-        marketplace.fillListing(listingId, firstFill, duration);
+        marketplace.fillListing(listingId, firstFill, duration, type(uint256).max);
 
         assertEq(marketplace.getListingRemaining(listingId), AMOUNT - firstFill);
 
@@ -163,7 +163,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         address buyer2 = makeAddr("buyer2");
         _setupBuyer(buyer2, secondFill * PRICE * duration);
         vm.prank(buyer2);
-        marketplace.fillListing(listingId, secondFill, duration);
+        marketplace.fillListing(listingId, secondFill, duration, type(uint256).max);
 
         assertEq(marketplace.getListingRemaining(listingId), 0);
     }
@@ -174,7 +174,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         uint256 duration = 1;
         _setupBuyer(buyer, firstFill * PRICE * duration);
         vm.prank(buyer);
-        marketplace.fillListing(listingId, firstFill, duration);
+        marketplace.fillListing(listingId, firstFill, duration, type(uint256).max);
 
         // Remaining is 6e18, try to fill 8e18
         uint256 overFill = 8e18;
@@ -183,7 +183,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
 
         vm.prank(buyer2);
         vm.expectRevert(IBoostMarketplace.INSUFFICIENT_AMOUNT.selector);
-        marketplace.fillListing(listingId, overFill, duration);
+        marketplace.fillListing(listingId, overFill, duration, type(uint256).max);
     }
 
     function test_EmitsFeeCollectedEvent() external {
@@ -198,7 +198,19 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         emit IBoostMarketplace.FeeCollected(address(paymentToken), fee);
 
         vm.prank(buyer);
-        marketplace.fillListing(listingId, fillAmount, duration);
+        marketplace.fillListing(listingId, fillAmount, duration, type(uint256).max);
+    }
+
+    function test_RevertGiven_MaxPaymentExceeded() external {
+        uint256 fillAmount = 5e18;
+        uint256 duration = 2;
+        uint256 totalPayment = fillAmount * PRICE * duration;
+
+        _setupBuyer(buyer, totalPayment);
+
+        vm.prank(buyer);
+        vm.expectRevert(IBoostMarketplace.MAX_PAYMENT_EXCEEDED.selector);
+        marketplace.fillListing(listingId, fillAmount, duration, totalPayment - 1);
     }
 
     function test_NoFeeTransferWhen_FeeCollectorIsZero() external {
@@ -215,7 +227,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         uint256 sellerBalanceBefore = paymentToken.balanceOf(seller);
 
         vm.prank(buyer);
-        marketplace.fillListing(listingId, fillAmount, duration);
+        marketplace.fillListing(listingId, fillAmount, duration, type(uint256).max);
 
         // Seller receives full payment (no fee deducted)
         assertEq(paymentToken.balanceOf(seller), sellerBalanceBefore + totalPayment);

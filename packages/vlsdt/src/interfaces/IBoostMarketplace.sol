@@ -91,6 +91,7 @@ interface IBoostMarketplace {
     error AUTH_GOVERNANCE_ONLY();
     error TOKEN_NOT_ALLOWED();
     error INVALID_FEE();
+    error MAX_PAYMENT_EXCEEDED();
 
     ////////////////////////////////////////////////////////////////
     /// --- VIEW FUNCTIONS

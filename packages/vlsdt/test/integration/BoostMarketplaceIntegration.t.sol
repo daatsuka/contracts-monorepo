@@ -107,7 +107,7 @@ contract BoostMarketplaceIntegration is Test {
 
         // Step 4: Buyer fills listing
         vm.prank(buyer);
-        marketplace.fillListing(listingId, fillAmount, fillDuration);
+        marketplace.fillListing(listingId, fillAmount, fillDuration, type(uint256).max);
 
         // Flat model: exact amount, no precision loss
         // Step 5: Verify delegation amounts in BoostRegistry
@@ -146,7 +146,7 @@ contract BoostMarketplaceIntegration is Test {
         paymentToken.approve(address(marketplace), type(uint256).max);
 
         vm.prank(buyer);
-        marketplace.fillListing(listingId, fillAmount1, 2);
+        marketplace.fillListing(listingId, fillAmount1, 2, type(uint256).max);
 
         // Second fill by buyer2
         uint256 fillAmount2 = 75e18;
@@ -156,7 +156,7 @@ contract BoostMarketplaceIntegration is Test {
         paymentToken.approve(address(marketplace), type(uint256).max);
 
         vm.prank(buyer2);
-        marketplace.fillListing(listingId, fillAmount2, 3);
+        marketplace.fillListing(listingId, fillAmount2, 3, type(uint256).max);
 
         // Flat model: exact amounts, no precision loss
         // Verify total delegated out (aggregated)
@@ -225,7 +225,7 @@ contract BoostMarketplaceIntegration is Test {
         paymentToken.approve(address(marketplace), type(uint256).max);
 
         vm.prank(buyer);
-        marketplace.fillListing(listingId, SELLER_VOTING_POWER, 2);
+        marketplace.fillListing(listingId, SELLER_VOTING_POWER, 2, type(uint256).max);
 
         // Flat model: exact amount delegated, zero delegable balance
         assertEq(boostRegistry.delegableBalance(seller), 0);
@@ -255,7 +255,7 @@ contract BoostMarketplaceIntegration is Test {
         paymentToken.approve(address(marketplace), type(uint256).max);
 
         vm.prank(buyer);
-        marketplace.fillListing(listingId, fillAmount, durationWeeks);
+        marketplace.fillListing(listingId, fillAmount, durationWeeks, type(uint256).max);
 
         // Calculate expiry
         uint256 nextWeek = ((block.timestamp + WEEK - 1) / WEEK) * WEEK;
@@ -306,6 +306,6 @@ contract BoostMarketplaceIntegration is Test {
         emit IBoostRegistry.Boost(seller, buyer, fillAmount, expectedEndtime);
 
         vm.prank(buyer);
-        marketplace.fillListing(listingId, fillAmount, fillDuration);
+        marketplace.fillListing(listingId, fillAmount, fillDuration, type(uint256).max);
     }
 }

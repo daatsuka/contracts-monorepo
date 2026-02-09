@@ -33,7 +33,7 @@ contract BoostMarketplace__UpdateListing is BaseMarketplaceTest {
         uint256 totalPayment = fillAmount * PRICE * duration;
         _setupBuyer(buyer, totalPayment);
         vm.prank(buyer);
-        marketplace.fillListing(listingId, fillAmount, duration);
+        marketplace.fillListing(listingId, fillAmount, duration, type(uint256).max);
 
         // Try to set amount below filled
         vm.prank(seller);

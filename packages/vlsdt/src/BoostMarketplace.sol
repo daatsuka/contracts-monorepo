@@ -348,10 +348,12 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     /// @param listingId The listing to fill.
     /// @param fillAmount Amount of vlSDT boost to buy.
     /// @param duration Weeks of boost to purchase.
+    /// @param maxTotalPayment Maximum total payment the buyer is willing to make (slippage protection).
     function fillListing(
         uint256 listingId,
         uint256 fillAmount,
-        uint256 duration
+        uint256 duration,
+        uint256 maxTotalPayment
     ) external nonReentrant {
         SellListing storage listing = _listings[listingId];
 
@@ -370,6 +372,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         // Calculate payment
         uint256 totalPayment = fillAmount * listing.pricePerWeek * duration;
+        if (totalPayment > maxTotalPayment) revert MAX_PAYMENT_EXCEEDED();
         uint256 fee = feeCollector != address(0) ? (totalPayment * feeBps) / 10000 : 0;
         uint256 sellerPayment = totalPayment - fee;
 
