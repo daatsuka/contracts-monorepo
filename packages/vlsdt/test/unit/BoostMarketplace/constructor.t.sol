@@ -4,8 +4,15 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {BoostMarketplace} from "src/BoostMarketplace.sol";
 import {IBoostMarketplace} from "src/interfaces/IBoostMarketplace.sol";
+import {MockBoostRegistry} from "test/mocks/MockBoostRegistry.sol";
 
 contract BoostMarketplace__Constructor is Test {
+    MockBoostRegistry public registry;
+
+    function setUp() public {
+        registry = new MockBoostRegistry();
+    }
+
     function test_RevertGiven_BoostRegistryIsZero() external {
         vm.expectRevert(IBoostMarketplace.ZERO_ADDRESS.selector);
         new BoostMarketplace(
@@ -21,7 +28,7 @@ contract BoostMarketplace__Constructor is Test {
     function test_RevertGiven_GovernanceIsZero() external {
         vm.expectRevert(IBoostMarketplace.ZERO_ADDRESS.selector);
         new BoostMarketplace(
-            makeAddr("registry"),
+            address(registry),
             address(0),
             makeAddr("feeCollector"),
             1e18,
@@ -30,13 +37,24 @@ contract BoostMarketplace__Constructor is Test {
         );
     }
 
+    function test_RevertGiven_MaxDurationExceedsRegistryCap() external {
+        vm.expectRevert(IBoostMarketplace.EXCEEDS_REGISTRY_MAX_DURATION.selector);
+        new BoostMarketplace(
+            address(registry),
+            makeAddr("governance"),
+            makeAddr("feeCollector"),
+            1e18,
+            0.1e18,
+            53
+        );
+    }
+
     function test_InitializesCorrectly() external {
-        address registry = makeAddr("registry");
         address gov = makeAddr("governance");
         address collector = makeAddr("feeCollector");
 
         BoostMarketplace marketplace = new BoostMarketplace(
-            registry,
+            address(registry),
             gov,
             collector,
             1e18,
@@ -44,7 +62,7 @@ contract BoostMarketplace__Constructor is Test {
             52
         );
 
-        assertEq(address(marketplace.BOOST_REGISTRY()), registry);
+        assertEq(address(marketplace.BOOST_REGISTRY()), address(registry));
         assertEq(marketplace.governance(), gov);
         assertEq(marketplace.feeCollector(), collector);
         assertEq(marketplace.minOrderAmount(), 1e18);

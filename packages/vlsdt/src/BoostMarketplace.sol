@@ -95,6 +95,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (_governance == address(0)) revert ZERO_ADDRESS();
 
         BOOST_REGISTRY = IBoostRegistry(_boostRegistry);
+        if (_maxDurationWeeks > BOOST_REGISTRY.MAX_DURATION_WEEKS()) revert EXCEEDS_REGISTRY_MAX_DURATION();
         governance = _governance;
         feeCollector = _feeCollector;
         minOrderAmount = _minOrderAmount;
