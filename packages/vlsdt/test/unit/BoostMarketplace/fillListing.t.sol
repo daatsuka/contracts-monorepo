@@ -24,8 +24,8 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
     }
 
     function test_RevertGiven_ListingExpired() external {
-        // Create listing with expiry
-        _setupSeller(seller, AMOUNT);
+        // Create listing with expiry (balance must cover existing committed + new)
+        _setupSeller(seller, marketplace.committedBalance(seller) + AMOUNT);
         vm.prank(seller);
         uint256 expiringListingId = marketplace.createListing(
             AMOUNT, PRICE, MAX_DURATION, address(paymentToken), block.timestamp + 1 hours
@@ -211,6 +211,20 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.MAX_PAYMENT_EXCEEDED.selector);
         marketplace.fillListing(listingId, fillAmount, duration, totalPayment - 1);
+    }
+
+    function test_CommittedBalanceDecrementsOnFill() external {
+        assertEq(marketplace.committedBalance(seller), AMOUNT);
+
+        uint256 fillAmount = 3e18;
+        uint256 duration = 1;
+        uint256 totalPayment = fillAmount * PRICE * duration / 1e18;
+        _setupBuyer(buyer, totalPayment);
+
+        vm.prank(buyer);
+        marketplace.fillListing(listingId, fillAmount, duration, type(uint256).max);
+
+        assertEq(marketplace.committedBalance(seller), AMOUNT - fillAmount);
     }
 
     function test_NoFeeTransferWhen_FeeCollectorIsZero() external {

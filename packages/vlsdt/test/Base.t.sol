@@ -72,7 +72,9 @@ abstract contract BaseMarketplaceTest is Test {
         uint256 pricePerWeek,
         uint256 maxDuration
     ) internal returns (uint256 listingId) {
-        _setupSeller(_seller, amount);
+        // Set balance to cover all committed + new amount
+        uint256 needed = marketplace.committedBalance(_seller) + amount;
+        _setupSeller(_seller, needed);
         vm.prank(_seller);
         listingId = marketplace.createListing(
             amount,

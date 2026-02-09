@@ -34,4 +34,13 @@ contract BoostMarketplace__CancelListing is BaseMarketplaceTest {
         SellListing memory listing = marketplace.getListing(listingId);
         assertEq(listing.seller, address(0)); // deleted
     }
+
+    function test_CommittedBalanceDecrementsOnCancel() external {
+        assertEq(marketplace.committedBalance(seller), 10e18);
+
+        vm.prank(seller);
+        marketplace.cancelListing(listingId);
+
+        assertEq(marketplace.committedBalance(seller), 0);
+    }
 }

@@ -51,6 +51,9 @@ contract BoostMarketplace__UpdateListing is BaseMarketplaceTest {
         uint256 newAmount = 20e18;
         uint256 newPrice = 200e6;
 
+        // Increase delegable balance to cover the increase
+        boostRegistry.setDelegableBalance(seller, newAmount);
+
         vm.expectEmit(true, true, true, true);
         emit IBoostMarketplace.ListingUpdated(listingId, newAmount, newPrice);
 
@@ -60,5 +63,28 @@ contract BoostMarketplace__UpdateListing is BaseMarketplaceTest {
         SellListing memory listing = marketplace.getListing(listingId);
         assertEq(listing.amount, newAmount);
         assertEq(listing.pricePerWeek, newPrice);
+    }
+
+    function test_RevertGiven_UpdateExceedsAvailableCapacity() external {
+        // Seller has 10e18 delegable, 10e18 committed from setUp listing
+        // Try to increase to 20e18 — delta of 10e18 but no spare capacity
+        vm.prank(seller);
+        vm.expectRevert(IBoostMarketplace.EXCEEDS_AVAILABLE_CAPACITY.selector);
+        marketplace.updateListing(listingId, 20e18, PRICE);
+    }
+
+    function test_CommittedBalanceAdjustsOnUpdate() external {
+        assertEq(marketplace.committedBalance(seller), AMOUNT);
+
+        // Increase: set delegable to cover
+        boostRegistry.setDelegableBalance(seller, 20e18);
+        vm.prank(seller);
+        marketplace.updateListing(listingId, 15e18, PRICE);
+        assertEq(marketplace.committedBalance(seller), 15e18);
+
+        // Decrease
+        vm.prank(seller);
+        marketplace.updateListing(listingId, 8e18, PRICE);
+        assertEq(marketplace.committedBalance(seller), 8e18);
     }
 }

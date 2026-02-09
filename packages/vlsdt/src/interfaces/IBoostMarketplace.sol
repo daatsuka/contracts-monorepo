@@ -102,6 +102,7 @@ interface IBoostMarketplace {
     error TOKEN_NOT_ALLOWED();
     error INVALID_FEE();
     error MAX_PAYMENT_EXCEEDED();
+    error EXCEEDS_AVAILABLE_CAPACITY();
 
     ////////////////////////////////////////////////////////////////
     /// --- VIEW FUNCTIONS
@@ -111,4 +112,5 @@ interface IBoostMarketplace {
     function getOffer(uint256 offerId) external view returns (BuyOffer memory);
     function getListingRemaining(uint256 listingId) external view returns (uint256);
     function getOfferRemaining(uint256 offerId) external view returns (uint256);
+    function committedBalance(address seller) external view returns (uint256);
 }

@@ -30,6 +30,7 @@ contract MockBoostRegistry is IBoostRegistry {
 
     function boost(address delegator, uint256 amount, uint256 endtime, address recipient) external override {
         boostCalls.push(BoostCall({caller: msg.sender, delegator: delegator, amount: amount, endtime: endtime, recipient: recipient}));
+        delegableBalances[delegator] -= amount;
     }
 
     function delegableBalance(address account) external view override returns (uint256) {

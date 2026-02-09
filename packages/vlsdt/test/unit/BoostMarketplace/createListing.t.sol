@@ -79,7 +79,7 @@ contract BoostMarketplace__CreateListing is BaseMarketplaceTest {
         boostRegistry.setOperator(address(marketplace), true);
         boostRegistry.setDelegableBalance(seller, AMOUNT - 1);
         vm.prank(seller);
-        vm.expectRevert(IBoostMarketplace.INSUFFICIENT_AMOUNT.selector);
+        vm.expectRevert(IBoostMarketplace.EXCEEDS_AVAILABLE_CAPACITY.selector);
         marketplace.createListing(AMOUNT, PRICE, MAX_DURATION, address(paymentToken), 0);
     }
 
@@ -119,5 +119,25 @@ contract BoostMarketplace__CreateListing is BaseMarketplaceTest {
     function test_GetListingRemaining() external {
         uint256 listingId = _createListing(seller, AMOUNT, PRICE, MAX_DURATION);
         assertEq(marketplace.getListingRemaining(listingId), AMOUNT);
+    }
+
+    function test_CommittedBalanceIncrementsOnCreate() external {
+        assertEq(marketplace.committedBalance(seller), 0);
+
+        _createListing(seller, AMOUNT, PRICE, MAX_DURATION);
+        assertEq(marketplace.committedBalance(seller), AMOUNT);
+
+        _createListing(seller, 5e18, PRICE, MAX_DURATION);
+        assertEq(marketplace.committedBalance(seller), AMOUNT + 5e18);
+    }
+
+    function test_RevertGiven_ExceedsAvailableCapacity() external {
+        // First listing uses full balance
+        _createListing(seller, AMOUNT, PRICE, MAX_DURATION);
+
+        // Second listing should revert — no remaining capacity
+        vm.prank(seller);
+        vm.expectRevert(IBoostMarketplace.EXCEEDS_AVAILABLE_CAPACITY.selector);
+        marketplace.createListing(1e18, PRICE, MAX_DURATION, address(paymentToken), 0);
     }
 }

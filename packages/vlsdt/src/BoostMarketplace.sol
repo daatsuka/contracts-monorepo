@@ -67,6 +67,9 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     /// @notice Next offer ID.
     uint256 public nextOfferId;
 
+    /// @notice Committed (listed but unfilled) vlSDT per seller.
+    mapping(address => uint256) public committedBalance;
+
     ////////////////////////////////////////////////////////////////
     /// --- MODIFIERS
     ///////////////////////////////////////////////////////////////
@@ -222,8 +225,12 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         // Check seller is operator-approved on boost registry
         if (!BOOST_REGISTRY.isOperator(msg.sender, address(this))) revert NOT_OPERATOR();
 
-        // Check seller has sufficient delegable balance
-        if (BOOST_REGISTRY.delegableBalance(msg.sender) < amount) revert INSUFFICIENT_AMOUNT();
+        // Check seller has sufficient uncommitted delegable balance
+        uint256 available = BOOST_REGISTRY.delegableBalance(msg.sender);
+        if (available < committedBalance[msg.sender] + amount) revert EXCEEDS_AVAILABLE_CAPACITY();
+
+        // Track commitment
+        committedBalance[msg.sender] += amount;
 
         // Create listing
         listingId = nextListingId++;
@@ -249,6 +256,9 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (listing.seller == address(0)) revert LISTING_NOT_FOUND();
         if (listing.seller != msg.sender) revert NOT_OWNER();
 
+        uint256 remaining = listing.amount - listing.filled;
+        committedBalance[listing.seller] -= remaining;
+
         delete _listings[listingId];
 
         emit ListingCancelled(listingId);
@@ -270,6 +280,16 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         if (newAmount < listing.filled) revert INSUFFICIENT_AMOUNT();
         if (newAmount < minOrderAmount) revert BELOW_MINIMUM();
         if (newPricePerWeek == 0) revert ZERO_PRICE();
+
+        uint256 oldRemaining = listing.amount - listing.filled;
+        uint256 newRemaining = newAmount - listing.filled;
+
+        if (newRemaining > oldRemaining) {
+            uint256 delta = newRemaining - oldRemaining;
+            uint256 available = BOOST_REGISTRY.delegableBalance(msg.sender);
+            if (available < committedBalance[msg.sender] + delta) revert EXCEEDS_AVAILABLE_CAPACITY();
+        }
+        committedBalance[msg.sender] = committedBalance[msg.sender] - oldRemaining + newRemaining;
 
         listing.amount = newAmount;
         listing.pricePerWeek = newPricePerWeek;
@@ -429,6 +449,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         // Update listing
         listing.filled += fillAmount;
+        committedBalance[listing.seller] -= fillAmount;
 
         // Pay seller directly from buyer
         IERC20(listing.paymentToken).safeTransferFrom(msg.sender, listing.seller, sellerPayment);
