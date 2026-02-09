@@ -337,6 +337,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         // Calculate total escrow needed
         uint256 totalEscrow = amount * pricePerWeek * duration / PRECISION;
+        if (totalEscrow == 0) revert ZERO_PAYMENT();
 
         // Transfer payment token to escrow
         IERC20(paymentToken).safeTransferFrom(msg.sender, address(this), totalEscrow);
@@ -405,6 +406,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         // Funds needed for remaining fills at new price
         uint256 neededFunds = (newAmount - offer.filled) * newPricePerWeek * offer.duration / PRECISION;
+        if (newAmount > offer.filled && neededFunds == 0) revert ZERO_PAYMENT();
 
         address paymentToken = offer.paymentToken;
 
@@ -457,6 +459,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         // Calculate payment
         uint256 totalPayment = fillAmount * listing.pricePerWeek * duration / PRECISION;
+        if (totalPayment == 0) revert ZERO_PAYMENT();
         if (totalPayment > maxTotalPayment) revert MAX_PAYMENT_EXCEEDED();
         uint256 fee = feeCollector != address(0) ? (totalPayment * feeBps) / 10000 : 0;
         uint256 sellerPayment = totalPayment - fee;
@@ -503,6 +506,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         // Calculate payment from escrow (floor rounding: buyer pays at most what was escrowed)
         uint256 totalPayment = fillAmount * offer.pricePerWeek * offer.duration / PRECISION;
+        if (totalPayment == 0) revert ZERO_PAYMENT();
         uint256 fee = feeCollector != address(0) ? (totalPayment * feeBps) / 10000 : 0;
         uint256 sellerPayment = totalPayment - fee;
 

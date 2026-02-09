@@ -121,11 +121,12 @@ contract MarketplaceHandler is Test {
 
         uint256 fillAmount = bound(uint256(_fillAmount), 0.1e18, remaining);
 
+        uint256 payment = fillAmount * offer.pricePerWeek * offer.duration / 1e18;
+        if (payment == 0) return; // skip zero-payment fills
+
         vm.prank(SELLER);
         registry.setOperator(address(marketplace), true);
         registry.setDelegableBalance(SELLER, fillAmount);
-
-        uint256 payment = fillAmount * offer.pricePerWeek * offer.duration / 1e18;
 
         vm.prank(SELLER);
         marketplace.acceptOffer(offerId, fillAmount);
@@ -161,6 +162,7 @@ contract MarketplaceHandler is Test {
         uint256 newPrice = bound(uint256(_newPrice), 1e6, 500e6);
 
         uint256 neededFunds = (newAmount - offer.filled) * newPrice * offer.duration / 1e18;
+        if (newAmount > offer.filled && neededFunds == 0) return; // skip zero-payment updates
 
         if (neededFunds > offer.escrowRemaining) {
             uint256 additional = neededFunds - offer.escrowRemaining;

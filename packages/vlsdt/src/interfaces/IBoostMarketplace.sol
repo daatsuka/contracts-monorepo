@@ -127,6 +127,7 @@ interface IBoostMarketplace {
     error MAX_PAYMENT_EXCEEDED();
     error EXCEEDS_AVAILABLE_CAPACITY();
     error EXCEEDS_REGISTRY_MAX_DURATION();
+    error ZERO_PAYMENT();
 
     ////////////////////////////////////////////////////////////////
     /// --- VIEW FUNCTIONS
