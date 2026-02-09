@@ -92,6 +92,10 @@ contract ReentrantBoostRegistry is IBoostRegistry {
     function checkpointUser(address) external override {
         // No-op in malicious mock
     }
+
+    function MAX_DURATION_WEEKS() external pure override returns (uint256) {
+        return 52;
+    }
 }
 
 /// @dev Malicious ERC20 that attempts reentrancy on transfer

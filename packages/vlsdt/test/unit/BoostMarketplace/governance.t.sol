@@ -115,9 +115,16 @@ contract BoostMarketplace__Governance is BaseMarketplaceTest {
     }
 
     function test_setMaxDurationWeeks_UpdatesDuration(uint256 newDuration) external {
+        newDuration = bound(newDuration, 0, 52);
         vm.prank(governance);
         marketplace.setMaxDurationWeeks(newDuration);
         assertEq(marketplace.maxDurationWeeks(), newDuration);
+    }
+
+    function test_setMaxDurationWeeks_RevertGiven_ExceedsRegistryMax() external {
+        vm.prank(governance);
+        vm.expectRevert(IBoostMarketplace.EXCEEDS_REGISTRY_MAX_DURATION.selector);
+        marketplace.setMaxDurationWeeks(53);
     }
 
     // --- setAllowedToken ---

@@ -35,4 +35,7 @@ interface IBoostRegistry {
 
     /// @notice Checkpoint a user's delegated and received points.
     function checkpointUser(address user) external;
+
+    /// @notice Maximum delegation duration in weeks.
+    function MAX_DURATION_WEEKS() external view returns (uint256);
 }

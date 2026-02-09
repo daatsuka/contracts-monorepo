@@ -61,4 +61,8 @@ contract MockBoostRegistry is IBoostRegistry {
     function checkpointUser(address) external override {
         // No-op in mock
     }
+
+    function MAX_DURATION_WEEKS() external pure override returns (uint256) {
+        return 52;
+    }
 }
