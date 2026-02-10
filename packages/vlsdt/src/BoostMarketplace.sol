@@ -222,8 +222,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(maxDuration != 0 && maxDuration <= maxDurationWeeks, INVALID_DURATION());
 
         // 2. Verify marketplace authorization and seller delegation capacity.
-        (bool approved, uint256 available) = BOOST_REGISTRY.operatorAndDelegableBalance(msg.sender, address(this));
-        require(approved, NOT_OPERATOR());
+        require(BOOST_REGISTRY.isOperator(msg.sender, address(this)), NOT_OPERATOR());
+        uint256 available = BOOST_REGISTRY.delegableBalance(msg.sender);
         require(available >= committedBalance[msg.sender] + amount, EXCEEDS_AVAILABLE_CAPACITY());
 
         // 3. Reserve seller capacity so it cannot be over-listed.
@@ -461,10 +461,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(fillAmount <= remaining, INSUFFICIENT_AMOUNT());
 
         // 2. Re-validate seller authorization and current delegation capacity.
-        (bool approved, uint256 available) =
-            BOOST_REGISTRY.operatorAndDelegableBalance(listing.seller, address(this));
-        require(approved, NOT_OPERATOR());
-        require(available >= fillAmount, INSUFFICIENT_AMOUNT());
+        require(BOOST_REGISTRY.isOperator(listing.seller, address(this)), NOT_OPERATOR());
+        require(BOOST_REGISTRY.delegableBalance(listing.seller) >= fillAmount, INSUFFICIENT_AMOUNT());
 
         // 3. Compute payment and fee with buyer slippage protection.
         uint256 totalPayment = fillAmount * listing.pricePerWeek * duration / PRECISION;
@@ -512,9 +510,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(fillAmount <= remaining, INSUFFICIENT_AMOUNT());
 
         // 2. Verify seller authorization and delegation capacity.
-        (bool approved, uint256 available) = BOOST_REGISTRY.operatorAndDelegableBalance(msg.sender, address(this));
-        require(approved, NOT_OPERATOR());
-        require(available >= fillAmount, INSUFFICIENT_AMOUNT());
+        require(BOOST_REGISTRY.isOperator(msg.sender, address(this)), NOT_OPERATOR());
+        require(BOOST_REGISTRY.delegableBalance(msg.sender) >= fillAmount, INSUFFICIENT_AMOUNT());
 
         // 3. Compute gross payment/fee from escrow with seller slippage protection.
         uint256 totalPayment = fillAmount * offer.pricePerWeek * offer.duration / PRECISION;

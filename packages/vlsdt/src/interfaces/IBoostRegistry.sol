@@ -20,16 +20,6 @@ interface IBoostRegistry {
     /// @notice Get delegable balance for an account.
     function delegableBalance(address account) external view returns (uint256);
 
-    /// @notice Get operator approval and delegable balance in a single call.
-    /// @param delegator The delegator address.
-    /// @param operator The operator address.
-    /// @return approved True if operator is approved for delegator.
-    /// @return available Delegable balance for delegator.
-    function operatorAndDelegableBalance(address delegator, address operator)
-        external
-        view
-        returns (bool approved, uint256 available);
-
     /// @notice Check if an address is approved operator for delegator.
     function isOperator(address delegator, address operator) external view returns (bool);
 
