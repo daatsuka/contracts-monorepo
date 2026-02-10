@@ -217,7 +217,6 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(paymentToken != address(0), ZERO_ADDRESS());
         require(expiry <= type(uint64).max, VALUE_TOO_LARGE());
         require(amount <= type(uint128).max, VALUE_TOO_LARGE());
-        require(maxDuration <= type(uint32).max, VALUE_TOO_LARGE());
         require(pricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
         require(expiry == 0 || expiry > block.timestamp, INVALID_EXPIRY());
         require(maxDuration != 0 && maxDuration <= maxDurationWeeks, INVALID_DURATION());
@@ -336,7 +335,6 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(expiry > block.timestamp, INVALID_EXPIRY());
         require(expiry <= type(uint64).max, VALUE_TOO_LARGE());
         require(amount <= type(uint128).max, VALUE_TOO_LARGE());
-        require(duration <= type(uint32).max, VALUE_TOO_LARGE());
         require(pricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
         require(duration != 0 && duration <= maxDurationWeeks, INVALID_DURATION());
 

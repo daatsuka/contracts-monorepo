@@ -322,11 +322,7 @@ contract BoostMarketplace__DurationCapInvariant is Test {
         registry.setOperator(address(marketplace), true);
         registry.setDelegableBalance(seller, 10e18);
 
-        if (listingDur > type(uint32).max) {
-            vm.prank(seller);
-            vm.expectRevert(IBoostMarketplace.VALUE_TOO_LARGE.selector);
-            marketplace.createListing(10e18, 100e6, listingDur, address(token), 0);
-        } else if (listingDur == 0 || listingDur > maxDur) {
+        if (listingDur == 0 || listingDur > maxDur) {
             vm.prank(seller);
             vm.expectRevert(IBoostMarketplace.INVALID_DURATION.selector);
             marketplace.createListing(10e18, 100e6, listingDur, address(token), 0);
@@ -345,11 +341,7 @@ contract BoostMarketplace__DurationCapInvariant is Test {
         uint256 amount = 10e18;
         uint256 price = 100e6;
 
-        if (offerDur > type(uint32).max) {
-            vm.prank(buyer);
-            vm.expectRevert(IBoostMarketplace.VALUE_TOO_LARGE.selector);
-            marketplace.createOffer(amount, price, offerDur, address(token), block.timestamp + 7 days);
-        } else if (offerDur == 0 || offerDur > maxDur) {
+        if (offerDur == 0 || offerDur > maxDur) {
             vm.prank(buyer);
             vm.expectRevert(IBoostMarketplace.INVALID_DURATION.selector);
             marketplace.createOffer(amount, price, offerDur, address(token), block.timestamp + 7 days);
