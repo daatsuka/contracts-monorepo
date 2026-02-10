@@ -12,12 +12,6 @@ contract BoostMarketplace__CancelListing is BaseMarketplaceTest {
         listingId = _createListing(seller, 10e18, 100e6, 4);
     }
 
-    function test_RevertGiven_ListingNotFound() external {
-        vm.prank(seller);
-        vm.expectRevert(IBoostMarketplace.LISTING_NOT_FOUND.selector);
-        marketplace.cancelListing(999);
-    }
-
     function test_RevertGiven_NotOwner() external {
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.NOT_OWNER.selector);

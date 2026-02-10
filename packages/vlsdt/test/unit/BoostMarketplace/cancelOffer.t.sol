@@ -17,12 +17,6 @@ contract BoostMarketplace__CancelOffer is BaseMarketplaceTest {
         offerId = _createOffer(buyer, AMOUNT, PRICE, DURATION);
     }
 
-    function test_RevertGiven_OfferNotFound() external {
-        vm.prank(buyer);
-        vm.expectRevert(IBoostMarketplace.OFFER_NOT_FOUND.selector);
-        marketplace.cancelOffer(999);
-    }
-
     function test_RevertGiven_NotOwner() external {
         vm.prank(seller);
         vm.expectRevert(IBoostMarketplace.NOT_OWNER.selector);

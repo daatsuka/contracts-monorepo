@@ -254,9 +254,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     function cancelListing(uint256 listingId) external nonReentrant {
         SellListing storage listing = _listings[listingId];
 
-        // 1. Validate ownership and existing listing.
+        // 1. Validate ownership (implicitly checks existence since msg.sender != address(0)).
         require(listing.seller == msg.sender, NOT_OWNER());
-        require(listing.seller != address(0), LISTING_NOT_FOUND());
 
         // 2. Release only the unfilled committed capacity.
         uint256 remaining = listing.amount - listing.filled;
@@ -281,10 +280,9 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         SellListing storage listing = _listings[listingId];
 
         // 1. Validate ownership and new listing parameters.
-        require(newPricePerWeek != 0, ZERO_PRICE());
         require(listing.seller == msg.sender, NOT_OWNER());
+        require(newPricePerWeek != 0, ZERO_PRICE());
         require(newAmount >= minOrderAmount, BELOW_MINIMUM());
-        require(listing.seller != address(0), LISTING_NOT_FOUND());
         require(newAmount <= type(uint128).max, VALUE_TOO_LARGE());
         require(newAmount >= listing.filled, INSUFFICIENT_AMOUNT());
         require(newPricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
@@ -374,9 +372,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     function cancelOffer(uint256 offerId) external nonReentrant {
         BuyOffer storage offer = _offers[offerId];
 
-        // 1. Validate ownership and existing offer.
+        // 1. Validate ownership (implicitly checks existence since msg.sender != address(0)).
         require(offer.buyer == msg.sender, NOT_OWNER());
-        require(offer.buyer != address(0), OFFER_NOT_FOUND());
 
         // 2. Snapshot remaining escrow to refund exactly what is still unspent.
         uint256 refund = offer.escrowRemaining;
@@ -408,9 +405,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         BuyOffer storage offer = _offers[offerId];
 
         // 1. Validate ownership and new offer parameters.
-        require(newPricePerWeek != 0, ZERO_PRICE());
         require(offer.buyer == msg.sender, NOT_OWNER());
-        require(offer.buyer != address(0), OFFER_NOT_FOUND());
+        require(newPricePerWeek != 0, ZERO_PRICE());
         require(newAmount >= minOrderAmount, BELOW_MINIMUM());
         require(newAmount >= offer.filled, INSUFFICIENT_AMOUNT());
         require(newAmount <= type(uint128).max, VALUE_TOO_LARGE());

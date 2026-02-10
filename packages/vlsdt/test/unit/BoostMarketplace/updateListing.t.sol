@@ -14,12 +14,6 @@ contract BoostMarketplace__UpdateListing is BaseMarketplaceTest {
         listingId = _createListing(seller, AMOUNT, PRICE, 4);
     }
 
-    function test_RevertGiven_ListingNotFound() external {
-        vm.prank(seller);
-        vm.expectRevert(IBoostMarketplace.LISTING_NOT_FOUND.selector);
-        marketplace.updateListing(999, AMOUNT, PRICE);
-    }
-
     function test_RevertGiven_NotOwner() external {
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.NOT_OWNER.selector);
