@@ -102,9 +102,16 @@ contract BoostRegistry is IBoostRegistry {
         // 2. Load the last timestamp from which expiries have not yet been applied.
         uint256 lastTs = isDelegated ? delegatedLastUpdate[user] : receivedLastUpdate[user];
 
-        // 3. Walk week by week from the last checkpoint and subtract expired amounts.
+        // 3. If enough time has passed, all delegations must have expired.
+        if (block.timestamp >= lastTs + (MAX_DURATION_WEEKS + 1) * WEEK) {
+            return (0, block.timestamp);
+        }
+
+        // 4. Walk week by week from the last checkpoint and subtract expired amounts.
+        //    Loop bound: no expiry can exist beyond MAX_DURATION_WEEKS + 1 from last checkpoint
+        //    (the +1 accounts for week-boundary rounding of lastTs).
         uint256 week = (lastTs / WEEK) * WEEK;
-        for (uint256 i = 0; i < 255; i++) {
+        for (uint256 i = 0; i < MAX_DURATION_WEEKS + 1; i++) {
             week += WEEK;
             if (week > block.timestamp) break;
 
@@ -113,7 +120,7 @@ contract BoostRegistry is IBoostRegistry {
             balance = balance > expiring ? balance - expiring : 0;
         }
 
-        // 4. Return the computed balance with the current timestamp as new checkpoint time.
+        // 5. Return the computed balance with the current timestamp as new checkpoint time.
         newTs = block.timestamp;
     }
 
