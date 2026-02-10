@@ -150,9 +150,9 @@ contract vlBoost__Queries is Test {
         assertEq(registry.delegatedIn(recipient), 0);
     }
 
-    // --- adjustedBalance tests ---
+    // --- balanceOf tests ---
 
-    function test_AdjustedBalanceReturnsVotingPowerMinusDelegatedPlusReceived() external {
+    function test_BalanceOfReturnsVotingPowerMinusDelegatedPlusReceived() external {
         uint256 endtime = block.timestamp + 2 * WEEK;
         uint256 amount = 300e18;
 
@@ -161,10 +161,28 @@ contract vlBoost__Queries is Test {
         registry.boost(delegator, amount, endtime, recipient);
 
         // delegator: 1000 - 300 + 0
-        assertEq(registry.adjustedBalance(delegator), 1000e18 - amount);
+        assertEq(registry.balanceOf(delegator), 1000e18 - amount);
 
         // recipient has 0 voting power, but received amount
-        assertEq(registry.adjustedBalance(recipient), amount);
+        assertEq(registry.balanceOf(recipient), amount);
+    }
+
+    // --- totalSupply tests ---
+
+    function test_TotalSupplyDelegatesToVlSDT() external view {
+        assertEq(registry.totalSupply(), 0);
+    }
+
+    function test_TotalSupplyReflectsVlSDTTotalSupply() external {
+        votingPower.setTotalSupply(5000e18);
+        assertEq(registry.totalSupply(), 5000e18);
+    }
+
+    // --- allowance tests ---
+
+    function test_AllowanceAlwaysReturnsZero() external view {
+        assertEq(registry.allowance(delegator, recipient), 0);
+        assertEq(registry.allowance(address(0), address(0)), 0);
     }
 
     // --- Edge cases ---

@@ -65,4 +65,42 @@ contract MockvlBoost is IvlBoost {
     function MAX_DURATION_WEEKS() external pure override returns (uint256) {
         return 52;
     }
+
+    // --- ERC20 stubs ---
+
+    function name() external pure override returns (string memory) {
+        return "Vote-Locked SDT Boost";
+    }
+
+    function symbol() external pure override returns (string memory) {
+        return "vlBoost";
+    }
+
+    function decimals() external pure override returns (uint8) {
+        return 18;
+    }
+
+    function totalSupply() external pure override returns (uint256) {
+        return 0;
+    }
+
+    function balanceOf(address) external pure override returns (uint256) {
+        return 0;
+    }
+
+    function allowance(address, address) external pure override returns (uint256) {
+        return 0;
+    }
+
+    function transfer(address, uint256) external pure override returns (bool) {
+        revert NON_TRANSFERABLE();
+    }
+
+    function transferFrom(address, address, uint256) external pure override returns (bool) {
+        revert NON_TRANSFERABLE();
+    }
+
+    function approve(address, uint256) external pure override returns (bool) {
+        revert NON_TRANSFERABLE();
+    }
 }

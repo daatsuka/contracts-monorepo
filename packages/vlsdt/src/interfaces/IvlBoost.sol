@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
+import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
+
 /// @notice Interface for vlSDT boost delegation registry.
-interface IvlBoost {
+interface IvlBoost is IERC20Metadata {
     // Events
     event Boost(address indexed delegator, address indexed recipient, uint256 amount, uint256 expiry);
     event OperatorSet(address indexed delegator, address indexed operator, bool approved);
@@ -13,6 +15,7 @@ interface IvlBoost {
     error INVALID_EXPIRY();
     error INSUFFICIENT_BALANCE();
     error NOT_OPERATOR();
+    error NON_TRANSFERABLE();
 
     /// @notice Create a boost delegation.
     function boost(address delegator, uint256 amount, uint256 endtime, address recipient) external;

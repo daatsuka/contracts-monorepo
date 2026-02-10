@@ -7,4 +7,8 @@ interface IVlSDT {
     /// @param account The account to check.
     /// @return Boost amount.
     function balanceOf(address account) external view returns (uint256);
+
+    /// @notice Get total supply.
+    /// @return Total supply.
+    function totalSupply() external view returns (uint256);
 }

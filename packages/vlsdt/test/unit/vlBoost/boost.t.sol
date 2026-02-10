@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {vlBoost} from "src/vlBoost.sol";
 import {IvlBoost} from "src/interfaces/IvlBoost.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {MockVotingPower} from "test/mocks/MockVotingPower.sol";
 
 contract vlBoost__Boost is Test {
@@ -124,11 +125,15 @@ contract vlBoost__Boost is Test {
         assertEq(registry.delegatedExpiring(delegator, expectedAligned), AMOUNT);
     }
 
-    function test_EmitsBoostEvent() external {
+    function test_EmitsTransferAndBoostEvents() external {
         uint256 endtime = block.timestamp + 2 * WEEK;
         uint256 alignedEndtime = (endtime / WEEK) * WEEK;
 
         vm.prank(delegator);
+        vm.expectEmit(true, true, true, true);
+        emit IERC20.Transfer(delegator, address(0), AMOUNT);
+        vm.expectEmit(true, true, true, true);
+        emit IERC20.Transfer(address(0), recipient, AMOUNT);
         vm.expectEmit(true, true, true, true);
         emit IvlBoost.Boost(delegator, recipient, AMOUNT, alignedEndtime);
         registry.boost(delegator, AMOUNT, endtime, recipient);

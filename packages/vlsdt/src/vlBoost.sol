@@ -8,6 +8,7 @@ import {IvlBoost} from "src/interfaces/IvlBoost.sol";
 /// @notice Source of truth for vlSDT boost delegations using flat boost model.
 /// @dev Flat boost: delegated amount stays constant until week-aligned expiry, then drops to zero.
 ///      Uses lazy checkpointing - balances are computed on read by walking through expired weeks.
+///      Implements ERC20 as a non-transferable token for wallet/explorer visibility.
 /// @custom:contact contact@stakedao.org
 contract vlBoost is IvlBoost {
     ////////////////////////////////////////////////////////////////
@@ -57,6 +58,70 @@ contract vlBoost is IvlBoost {
     constructor(address _vlSDT) {
         require(_vlSDT != address(0), ZERO_ADDRESS());
         vlSDT = IVlSDT(_vlSDT);
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- ERC20 METADATA
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Token name.
+    function name() external pure override returns (string memory) {
+        return "Vote-Locked SDT Boost";
+    }
+
+    /// @notice Token symbol.
+    function symbol() external pure override returns (string memory) {
+        return "vlBoost";
+    }
+
+    /// @notice Token decimals.
+    function decimals() external pure override returns (uint8) {
+        return 18;
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- ERC20 BALANCE & SUPPLY
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Get adjusted balance (boost - delegated out + delegated in).
+    /// @param user The user address.
+    /// @return Adjusted boost balance.
+    function balanceOf(address user) external view override returns (uint256) {
+        uint256 votingPwr = vlSDT.balanceOf(user);
+        (uint256 delegatedAmt,) = _checkpointRead(user, true);
+        (uint256 receivedAmt,) = _checkpointRead(user, false);
+
+        uint256 base = delegatedAmt >= votingPwr ? 0 : votingPwr - delegatedAmt;
+        return base + receivedAmt;
+    }
+
+    /// @notice Total supply delegates to vlSDT (delegations cancel out in aggregate).
+    function totalSupply() external view override returns (uint256) {
+        return vlSDT.totalSupply();
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- ERC20 NON-TRANSFERABLE
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Always returns 0 (non-transferable).
+    function allowance(address, address) external pure override returns (uint256) {
+        return 0;
+    }
+
+    /// @notice Non-transferable. Always reverts.
+    function transfer(address, uint256) external pure override returns (bool) {
+        revert NON_TRANSFERABLE();
+    }
+
+    /// @notice Non-transferable. Always reverts.
+    function transferFrom(address, address, uint256) external pure override returns (bool) {
+        revert NON_TRANSFERABLE();
+    }
+
+    /// @notice Non-transferable. Always reverts.
+    function approve(address, uint256) external pure override returns (bool) {
+        revert NON_TRANSFERABLE();
     }
 
     ////////////////////////////////////////////////////////////////
@@ -192,7 +257,11 @@ contract vlBoost is IvlBoost {
         receivedTotal[recipient] = currentReceived + amount;
         receivedExpiring[recipient][alignedEndtime] += amount;
 
-        // 6. Emit the delegation event.
+        // 6. Emit ERC20 Transfer events (burn from delegator, mint to recipient).
+        emit Transfer(delegator, address(0), amount);
+        emit Transfer(address(0), recipient, amount);
+
+        // 7. Emit the delegation event.
         emit Boost(delegator, recipient, amount, alignedEndtime);
     }
 
@@ -224,18 +293,5 @@ contract vlBoost is IvlBoost {
     function delegatedIn(address user) external view override returns (uint256) {
         (uint256 balance,) = _checkpointRead(user, false);
         return balance;
-    }
-
-    /// @notice Get adjusted balance (boost - delegated out + delegated in).
-    /// @dev Useful for calculating effective boost after delegations.
-    /// @param user The user address.
-    /// @return Adjusted boost balance.
-    function adjustedBalance(address user) external view returns (uint256) {
-        uint256 votingPwr = vlSDT.balanceOf(user);
-        (uint256 delegatedAmt,) = _checkpointRead(user, true);
-        (uint256 receivedAmt,) = _checkpointRead(user, false);
-
-        uint256 base = delegatedAmt >= votingPwr ? 0 : votingPwr - delegatedAmt;
-        return base + receivedAmt;
     }
 }
