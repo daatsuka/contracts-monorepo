@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {BaseMarketplaceTest} from "test/Base.t.sol";
 import {IBoostMarketplace, SellListing} from "src/interfaces/IBoostMarketplace.sol";
-import {MockBoostRegistry} from "test/mocks/MockBoostRegistry.sol";
+import {MockvlBoost} from "test/mocks/MockvlBoost.sol";
 
 contract BoostMarketplace__FillListing is BaseMarketplaceTest {
     uint256 listingId;
@@ -122,7 +122,7 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
 
         // Check boost was called with correct delegator
         assertEq(boostRegistry.getBoostCallCount(), 1);
-        MockBoostRegistry.BoostCall memory boostCall = boostRegistry.getLastBoostCall();
+        MockvlBoost.BoostCall memory boostCall = boostRegistry.getLastBoostCall();
         assertEq(boostCall.delegator, seller);
         assertEq(boostCall.amount, fillAmount);
         assertEq(boostCall.recipient, buyer);

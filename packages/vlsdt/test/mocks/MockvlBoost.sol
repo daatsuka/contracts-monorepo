@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {IvlBoost} from "src/interfaces/IvlBoost.sol";
 
-contract MockBoostRegistry is IBoostRegistry {
+contract MockvlBoost is IvlBoost {
     mapping(address => uint256) public delegableBalances;
     mapping(address => mapping(address => bool)) public operators;
 
@@ -22,7 +22,7 @@ contract MockBoostRegistry is IBoostRegistry {
         delegableBalances[account] = balance;
     }
 
-    /// @notice IBoostRegistry: Set operator approval for msg.sender
+    /// @notice IvlBoost: Set operator approval for msg.sender
     function setOperator(address operator, bool approved) external override {
         operators[msg.sender][operator] = approved;
         emit OperatorSet(msg.sender, operator, approved);

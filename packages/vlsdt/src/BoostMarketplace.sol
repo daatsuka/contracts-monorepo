@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {IvlBoost} from "src/interfaces/IvlBoost.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -26,7 +26,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     uint256 public constant PRECISION = 1e18;
 
     /// @notice Boost registry for creating delegations.
-    IBoostRegistry public immutable BOOST_REGISTRY;
+    IvlBoost public immutable VL_BOOST;
 
     ////////////////////////////////////////////////////////////////
     /// --- STORAGE
@@ -92,8 +92,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(_governance != address(0), ZERO_ADDRESS());
         require(_boostRegistry != address(0), ZERO_ADDRESS());
 
-        BOOST_REGISTRY = IBoostRegistry(_boostRegistry);
-        require(_maxDurationWeeks <= BOOST_REGISTRY.MAX_DURATION_WEEKS(), EXCEEDS_REGISTRY_MAX_DURATION());
+        VL_BOOST = IvlBoost(_boostRegistry);
+        require(_maxDurationWeeks <= VL_BOOST.MAX_DURATION_WEEKS(), EXCEEDS_VL_BOOST_MAX_DURATION());
         governance = _governance;
         feeCollector = _feeCollector;
         minOrderAmount = _minOrderAmount;
@@ -152,7 +152,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     /// @dev Capped at the registry's MAX_DURATION_WEEKS to prevent creating orders
     ///      that the registry would reject.
     function setMaxDurationWeeks(uint256 _maxDurationWeeks) external onlyGovernance {
-        require(_maxDurationWeeks <= BOOST_REGISTRY.MAX_DURATION_WEEKS(), EXCEEDS_REGISTRY_MAX_DURATION());
+        require(_maxDurationWeeks <= VL_BOOST.MAX_DURATION_WEEKS(), EXCEEDS_VL_BOOST_MAX_DURATION());
         emit MaxDurationWeeksUpdated(maxDurationWeeks, _maxDurationWeeks);
         maxDurationWeeks = _maxDurationWeeks;
     }
@@ -222,8 +222,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(maxDuration != 0 && maxDuration <= maxDurationWeeks, INVALID_DURATION());
 
         // 2. Verify marketplace authorization and seller delegation capacity.
-        require(BOOST_REGISTRY.isOperator(msg.sender, address(this)), NOT_OPERATOR());
-        uint256 available = BOOST_REGISTRY.delegableBalance(msg.sender);
+        require(VL_BOOST.isOperator(msg.sender, address(this)), NOT_OPERATOR());
+        uint256 available = VL_BOOST.delegableBalance(msg.sender);
         require(available >= committedBalance[msg.sender] + amount, EXCEEDS_AVAILABLE_CAPACITY());
 
         // 3. Reserve seller capacity so it cannot be over-listed.
@@ -292,7 +292,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         // 2. If increasing remaining amount, re-check available delegation capacity.
         if (newRemaining > oldRemaining) {
             uint256 delta = newRemaining - oldRemaining;
-            uint256 available = BOOST_REGISTRY.delegableBalance(msg.sender);
+            uint256 available = VL_BOOST.delegableBalance(msg.sender);
             require(available >= committedBalance[msg.sender] + delta, EXCEEDS_AVAILABLE_CAPACITY());
         }
 
@@ -461,8 +461,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(fillAmount <= remaining, INSUFFICIENT_AMOUNT());
 
         // 2. Re-validate seller authorization and current delegation capacity.
-        require(BOOST_REGISTRY.isOperator(listing.seller, address(this)), NOT_OPERATOR());
-        require(BOOST_REGISTRY.delegableBalance(listing.seller) >= fillAmount, INSUFFICIENT_AMOUNT());
+        require(VL_BOOST.isOperator(listing.seller, address(this)), NOT_OPERATOR());
+        require(VL_BOOST.delegableBalance(listing.seller) >= fillAmount, INSUFFICIENT_AMOUNT());
 
         // 3. Compute payment and fee with buyer slippage protection.
         uint256 totalPayment = fillAmount * listing.pricePerWeek * duration / PRECISION;
@@ -488,7 +488,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         // 7. Create the boost delegation from seller to buyer for chosen duration.
         uint256 endtime = _calculateEndtime(duration);
-        BOOST_REGISTRY.boost(listing.seller, fillAmount, endtime, msg.sender);
+        VL_BOOST.boost(listing.seller, fillAmount, endtime, msg.sender);
 
         // 8. Emit trade execution event.
         emit ListingFilled(listingId, msg.sender, fillAmount, duration, totalPayment);
@@ -510,8 +510,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(fillAmount <= remaining, INSUFFICIENT_AMOUNT());
 
         // 2. Verify seller authorization and delegation capacity.
-        require(BOOST_REGISTRY.isOperator(msg.sender, address(this)), NOT_OPERATOR());
-        require(BOOST_REGISTRY.delegableBalance(msg.sender) >= fillAmount, INSUFFICIENT_AMOUNT());
+        require(VL_BOOST.isOperator(msg.sender, address(this)), NOT_OPERATOR());
+        require(VL_BOOST.delegableBalance(msg.sender) >= fillAmount, INSUFFICIENT_AMOUNT());
 
         // 3. Compute gross payment/fee from escrow with seller slippage protection.
         uint256 totalPayment = fillAmount * offer.pricePerWeek * offer.duration / PRECISION;
@@ -537,7 +537,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         // 7. Create delegation from seller to buyer for offer duration.
         uint256 endtime = _calculateEndtime(offer.duration);
-        BOOST_REGISTRY.boost(msg.sender, fillAmount, endtime, offer.buyer);
+        VL_BOOST.boost(msg.sender, fillAmount, endtime, offer.buyer);
 
         // 8. Emit offer acceptance event.
         emit OfferAccepted(offerId, msg.sender, fillAmount, totalPayment);

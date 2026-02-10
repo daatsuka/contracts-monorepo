@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {BoostMarketplace} from "src/BoostMarketplace.sol";
 import {IBoostMarketplace, SellListing, BuyOffer} from "src/interfaces/IBoostMarketplace.sol";
-import {MockBoostRegistry} from "test/mocks/MockBoostRegistry.sol";
+import {MockvlBoost} from "test/mocks/MockvlBoost.sol";
 import {MockERC20} from "test/mocks/MockERC20.sol";
 
 // ──────────────────────────────────────────────────────────────────
@@ -13,7 +13,7 @@ import {MockERC20} from "test/mocks/MockERC20.sol";
 // ──────────────────────────────────────────────────────────────────
 contract MarketplaceHandler is Test {
     BoostMarketplace public marketplace;
-    MockBoostRegistry public registry;
+    MockvlBoost public registry;
     MockERC20 public token;
 
     address public immutable SELLER;
@@ -28,7 +28,7 @@ contract MarketplaceHandler is Test {
 
     constructor(
         BoostMarketplace _marketplace,
-        MockBoostRegistry _registry,
+        MockvlBoost _registry,
         MockERC20 _token,
         address _seller,
         address _buyer
@@ -194,7 +194,7 @@ contract MarketplaceHandler is Test {
 // ──────────────────────────────────────────────────────────────────
 contract BoostMarketplace__Invariants is Test {
     BoostMarketplace public marketplace;
-    MockBoostRegistry public registry;
+    MockvlBoost public registry;
     MockERC20 public token;
     MarketplaceHandler public handler;
 
@@ -204,7 +204,7 @@ contract BoostMarketplace__Invariants is Test {
     address public feeCollector = makeAddr("feeCollector");
 
     function setUp() public {
-        registry = new MockBoostRegistry();
+        registry = new MockvlBoost();
         token = new MockERC20("USDC", "USDC", 6);
 
         marketplace = new BoostMarketplace(
@@ -284,7 +284,7 @@ contract BoostMarketplace__Invariants is Test {
 // ──────────────────────────────────────────────────────────────────
 contract BoostMarketplace__DurationCapInvariant is Test {
     BoostMarketplace public marketplace;
-    MockBoostRegistry public registry;
+    MockvlBoost public registry;
     MockERC20 public token;
 
     address public governance = makeAddr("governance");
@@ -292,7 +292,7 @@ contract BoostMarketplace__DurationCapInvariant is Test {
     address public buyer = makeAddr("buyer");
 
     function setUp() public {
-        registry = new MockBoostRegistry();
+        registry = new MockvlBoost();
         token = new MockERC20("USDC", "USDC", 6);
         marketplace = new BoostMarketplace(
             address(registry), governance, makeAddr("feeCollector"), 1e18, 0.1e18, 52
@@ -303,7 +303,7 @@ contract BoostMarketplace__DurationCapInvariant is Test {
     function test_DurationCap_Fuzz(uint256 newMax) external {
         if (newMax > 52) {
             vm.prank(governance);
-            vm.expectRevert(IBoostMarketplace.EXCEEDS_REGISTRY_MAX_DURATION.selector);
+            vm.expectRevert(IBoostMarketplace.EXCEEDS_VL_BOOST_MAX_DURATION.selector);
             marketplace.setMaxDurationWeeks(newMax);
         } else {
             vm.prank(governance);

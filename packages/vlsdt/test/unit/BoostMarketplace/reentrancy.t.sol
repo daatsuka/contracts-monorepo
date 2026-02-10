@@ -4,12 +4,12 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {BoostMarketplace} from "src/BoostMarketplace.sol";
 import {IBoostMarketplace} from "src/interfaces/IBoostMarketplace.sol";
-import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {IvlBoost} from "src/interfaces/IvlBoost.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
-/// @dev Attack type enum for ReentrantBoostRegistry
+/// @dev Attack type enum for ReentrantvlBoost
 enum AttackType {
     None,
     FillListing,
@@ -21,7 +21,7 @@ enum AttackType {
 }
 
 /// @dev Malicious boost registry that attempts reentrancy during boost()
-contract ReentrantBoostRegistry is IBoostRegistry {
+contract ReentrantvlBoost is IvlBoost {
     BoostMarketplace public marketplace;
     AttackType public attackType;
     uint256 public targetId;
@@ -38,7 +38,7 @@ contract ReentrantBoostRegistry is IBoostRegistry {
         delegableBalances[account] = balance;
     }
 
-    /// @notice IBoostRegistry: Set operator approval for msg.sender
+    /// @notice IvlBoost: Set operator approval for msg.sender
     function setOperator(address operator, bool approved) external override {
         operators[msg.sender][operator] = approved;
     }
@@ -155,7 +155,7 @@ contract ReentrantERC20 is ERC20 {
 
 contract BoostMarketplace__Reentrancy is Test {
     BoostMarketplace public marketplace;
-    ReentrantBoostRegistry public maliciousRegistry;
+    ReentrantvlBoost public maliciousRegistry;
     ReentrantERC20 public maliciousToken;
 
     address public governance = makeAddr("governance");
@@ -170,7 +170,7 @@ contract BoostMarketplace__Reentrancy is Test {
 
     function setUp() public {
         // Deploy malicious registry
-        maliciousRegistry = new ReentrantBoostRegistry();
+        maliciousRegistry = new ReentrantvlBoost();
 
         // Deploy marketplace with malicious registry
         marketplace = new BoostMarketplace(

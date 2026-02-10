@@ -4,12 +4,12 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {BoostMarketplace} from "src/BoostMarketplace.sol";
 import {IBoostMarketplace, SellListing, BuyOffer} from "src/interfaces/IBoostMarketplace.sol";
-import {MockBoostRegistry} from "test/mocks/MockBoostRegistry.sol";
+import {MockvlBoost} from "test/mocks/MockvlBoost.sol";
 import {MockERC20} from "test/mocks/MockERC20.sol";
 
 abstract contract BaseMarketplaceTest is Test {
     BoostMarketplace public marketplace;
-    MockBoostRegistry public boostRegistry;
+    MockvlBoost public boostRegistry;
     MockERC20 public paymentToken;
 
     address public governance = makeAddr("governance");
@@ -24,7 +24,7 @@ abstract contract BaseMarketplaceTest is Test {
 
     function setUp() public virtual {
         // Deploy mocks
-        boostRegistry = new MockBoostRegistry();
+        boostRegistry = new MockvlBoost();
         paymentToken = new MockERC20("USDC", "USDC", 6);
 
         // Deploy marketplace
@@ -43,7 +43,7 @@ abstract contract BaseMarketplaceTest is Test {
 
         // Label addresses
         vm.label(address(marketplace), "Marketplace");
-        vm.label(address(boostRegistry), "BoostRegistry");
+        vm.label(address(boostRegistry), "vlBoost");
         vm.label(address(paymentToken), "PaymentToken");
     }
 

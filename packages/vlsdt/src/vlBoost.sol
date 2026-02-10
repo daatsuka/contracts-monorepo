@@ -2,14 +2,14 @@
 pragma solidity 0.8.28;
 
 import {IVlSDT} from "src/interfaces/IVlSDT.sol";
-import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {IvlBoost} from "src/interfaces/IvlBoost.sol";
 
-/// @title BoostRegistry
+/// @title vlBoost
 /// @notice Source of truth for vlSDT boost delegations using flat boost model.
 /// @dev Flat boost: delegated amount stays constant until week-aligned expiry, then drops to zero.
 ///      Uses lazy checkpointing - balances are computed on read by walking through expired weeks.
 /// @custom:contact contact@stakedao.org
-contract BoostRegistry is IBoostRegistry {
+contract vlBoost is IvlBoost {
     ////////////////////////////////////////////////////////////////
     /// --- CONSTANTS
     ///////////////////////////////////////////////////////////////

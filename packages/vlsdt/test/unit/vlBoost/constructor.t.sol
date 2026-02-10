@@ -2,11 +2,11 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
-import {BoostRegistry} from "src/BoostRegistry.sol";
-import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {vlBoost} from "src/vlBoost.sol";
+import {IvlBoost} from "src/interfaces/IvlBoost.sol";
 import {MockVotingPower} from "test/mocks/MockVotingPower.sol";
 
-contract BoostRegistry__Constructor is Test {
+contract vlBoost__Constructor is Test {
     MockVotingPower public votingPower;
 
     function setUp() public {
@@ -14,19 +14,19 @@ contract BoostRegistry__Constructor is Test {
     }
 
     function test_RevertGiven_VlSDTIsZero() external {
-        vm.expectRevert(IBoostRegistry.ZERO_ADDRESS.selector);
-        new BoostRegistry(address(0));
+        vm.expectRevert(IvlBoost.ZERO_ADDRESS.selector);
+        new vlBoost(address(0));
     }
 
     function test_InitializesVlSDTCorrectly() external {
-        BoostRegistry registry = new BoostRegistry(address(votingPower));
+        vlBoost registry = new vlBoost(address(votingPower));
 
         assertEq(address(registry.vlSDT()), address(votingPower));
     }
 
     function test_InitializesPointsAtZero() external {
         address user = makeAddr("user");
-        BoostRegistry registry = new BoostRegistry(address(votingPower));
+        vlBoost registry = new vlBoost(address(votingPower));
 
         // New model uses Points, but delegatedOut/delegatedIn views return 0 initially
         assertEq(registry.delegatedOut(user), 0);

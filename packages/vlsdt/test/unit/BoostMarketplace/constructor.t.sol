@@ -4,16 +4,16 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {BoostMarketplace} from "src/BoostMarketplace.sol";
 import {IBoostMarketplace} from "src/interfaces/IBoostMarketplace.sol";
-import {MockBoostRegistry} from "test/mocks/MockBoostRegistry.sol";
+import {MockvlBoost} from "test/mocks/MockvlBoost.sol";
 
 contract BoostMarketplace__Constructor is Test {
-    MockBoostRegistry public registry;
+    MockvlBoost public registry;
 
     function setUp() public {
-        registry = new MockBoostRegistry();
+        registry = new MockvlBoost();
     }
 
-    function test_RevertGiven_BoostRegistryIsZero() external {
+    function test_RevertGiven_vlBoostIsZero() external {
         vm.expectRevert(IBoostMarketplace.ZERO_ADDRESS.selector);
         new BoostMarketplace(
             address(0),
@@ -38,7 +38,7 @@ contract BoostMarketplace__Constructor is Test {
     }
 
     function test_RevertGiven_MaxDurationExceedsRegistryCap() external {
-        vm.expectRevert(IBoostMarketplace.EXCEEDS_REGISTRY_MAX_DURATION.selector);
+        vm.expectRevert(IBoostMarketplace.EXCEEDS_VL_BOOST_MAX_DURATION.selector);
         new BoostMarketplace(
             address(registry),
             makeAddr("governance"),
@@ -62,7 +62,7 @@ contract BoostMarketplace__Constructor is Test {
             52
         );
 
-        assertEq(address(marketplace.BOOST_REGISTRY()), address(registry));
+        assertEq(address(marketplace.VL_BOOST()), address(registry));
         assertEq(marketplace.governance(), gov);
         assertEq(marketplace.feeCollector(), collector);
         assertEq(marketplace.minOrderAmount(), 1e18);

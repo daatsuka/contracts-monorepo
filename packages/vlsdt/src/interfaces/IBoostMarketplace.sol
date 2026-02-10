@@ -122,7 +122,7 @@ interface IBoostMarketplace {
     error INVALID_FEE();
     error MAX_PAYMENT_EXCEEDED();
     error EXCEEDS_AVAILABLE_CAPACITY();
-    error EXCEEDS_REGISTRY_MAX_DURATION();
+    error EXCEEDS_VL_BOOST_MAX_DURATION();
     error VALUE_TOO_LARGE();
     error ZERO_PAYMENT();
     error MIN_PAYMENT_NOT_MET();

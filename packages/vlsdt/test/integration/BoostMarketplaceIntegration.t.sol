@@ -2,16 +2,16 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
-import {BoostRegistry} from "src/BoostRegistry.sol";
+import {vlBoost} from "src/vlBoost.sol";
 import {BoostMarketplace} from "src/BoostMarketplace.sol";
-import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {IvlBoost} from "src/interfaces/IvlBoost.sol";
 import {MockVotingPower} from "test/mocks/MockVotingPower.sol";
 import {MockERC20} from "test/mocks/MockERC20.sol";
 
-/// @title Integration Test: BoostMarketplace with Real BoostRegistry
-/// @notice Tests the full flow of marketplace operations with actual BoostRegistry
+/// @title Integration Test: BoostMarketplace with Real vlBoost
+/// @notice Tests the full flow of marketplace operations with actual vlBoost
 contract BoostMarketplaceIntegration is Test {
-    BoostRegistry public boostRegistry;
+    vlBoost public boostRegistry;
     BoostMarketplace public marketplace;
     MockVotingPower public votingPower;
     MockERC20 public paymentToken;
@@ -34,13 +34,13 @@ contract BoostMarketplaceIntegration is Test {
         // Deploy MockVotingPower
         votingPower = new MockVotingPower();
 
-        // Deploy real BoostRegistry
-        boostRegistry = new BoostRegistry(address(votingPower));
+        // Deploy real vlBoost
+        boostRegistry = new vlBoost(address(votingPower));
 
         // Deploy payment token
         paymentToken = new MockERC20("USDC", "USDC", 6);
 
-        // Deploy BoostMarketplace with real BoostRegistry
+        // Deploy BoostMarketplace with real vlBoost
         marketplace = new BoostMarketplace(
             address(boostRegistry),
             governance,
@@ -59,7 +59,7 @@ contract BoostMarketplaceIntegration is Test {
 
         // Label addresses
         vm.label(address(marketplace), "Marketplace");
-        vm.label(address(boostRegistry), "BoostRegistry");
+        vm.label(address(boostRegistry), "vlBoost");
         vm.label(address(paymentToken), "PaymentToken");
         vm.label(address(votingPower), "VotingPower");
     }
@@ -72,7 +72,7 @@ contract BoostMarketplaceIntegration is Test {
         uint256 fillAmount = 50e18;
         uint256 fillDuration = 2; // weeks
 
-        // Step 1: Seller approves marketplace as operator on BoostRegistry
+        // Step 1: Seller approves marketplace as operator on vlBoost
         vm.prank(seller);
         boostRegistry.setOperator(address(marketplace), true);
 
@@ -106,7 +106,7 @@ contract BoostMarketplaceIntegration is Test {
         marketplace.fillListing(listingId, fillAmount, fillDuration, type(uint256).max);
 
         // Flat model: exact amount, no precision loss
-        // Step 5: Verify delegation amounts in BoostRegistry
+        // Step 5: Verify delegation amounts in vlBoost
         assertEq(boostRegistry.delegatedOut(seller), fillAmount, "seller delegatedOut should match fill amount");
         assertEq(boostRegistry.delegatedIn(buyer), fillAmount, "buyer delegatedIn should match fill amount");
 
@@ -297,9 +297,9 @@ contract BoostMarketplaceIntegration is Test {
         uint256 expectedEndtime = nextWeek + (fillDuration * WEEK);
         expectedEndtime = (expectedEndtime / WEEK) * WEEK;
 
-        // Expect Boost event from BoostRegistry with flat model signature (amount, expiry)
+        // Expect Boost event from vlBoost with flat model signature (amount, expiry)
         vm.expectEmit(true, true, true, true, address(boostRegistry));
-        emit IBoostRegistry.Boost(seller, buyer, fillAmount, expectedEndtime);
+        emit IvlBoost.Boost(seller, buyer, fillAmount, expectedEndtime);
 
         vm.prank(buyer);
         marketplace.fillListing(listingId, fillAmount, fillDuration, type(uint256).max);

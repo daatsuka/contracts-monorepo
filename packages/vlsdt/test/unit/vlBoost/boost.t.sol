@@ -2,12 +2,12 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
-import {BoostRegistry} from "src/BoostRegistry.sol";
-import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {vlBoost} from "src/vlBoost.sol";
+import {IvlBoost} from "src/interfaces/IvlBoost.sol";
 import {MockVotingPower} from "test/mocks/MockVotingPower.sol";
 
-contract BoostRegistry__Boost is Test {
-    BoostRegistry public registry;
+contract vlBoost__Boost is Test {
+    vlBoost public registry;
     MockVotingPower public votingPower;
 
     address public delegator = makeAddr("delegator");
@@ -19,7 +19,7 @@ contract BoostRegistry__Boost is Test {
 
     function setUp() public {
         votingPower = new MockVotingPower();
-        registry = new BoostRegistry(address(votingPower));
+        registry = new vlBoost(address(votingPower));
 
         // Set voting power for delegator
         votingPower.setVotingPower(delegator, 1000e18);
@@ -33,7 +33,7 @@ contract BoostRegistry__Boost is Test {
         uint256 endtime = block.timestamp + 2 * WEEK;
 
         vm.prank(stranger);
-        vm.expectRevert(IBoostRegistry.NOT_OPERATOR.selector);
+        vm.expectRevert(IvlBoost.NOT_OPERATOR.selector);
         registry.boost(delegator, AMOUNT, endtime, recipient);
     }
 
@@ -41,7 +41,7 @@ contract BoostRegistry__Boost is Test {
         uint256 endtime = block.timestamp + 2 * WEEK;
 
         vm.prank(delegator);
-        vm.expectRevert(IBoostRegistry.ZERO_ADDRESS.selector);
+        vm.expectRevert(IvlBoost.ZERO_ADDRESS.selector);
         registry.boost(delegator, AMOUNT, endtime, address(0));
     }
 
@@ -49,7 +49,7 @@ contract BoostRegistry__Boost is Test {
         uint256 endtime = block.timestamp + 2 * WEEK;
 
         vm.prank(delegator);
-        vm.expectRevert(IBoostRegistry.ZERO_AMOUNT.selector);
+        vm.expectRevert(IvlBoost.ZERO_AMOUNT.selector);
         registry.boost(delegator, 0, endtime, recipient);
     }
 
@@ -59,7 +59,7 @@ contract BoostRegistry__Boost is Test {
         uint256 endtime = block.timestamp - WEEK;
 
         vm.prank(delegator);
-        vm.expectRevert(IBoostRegistry.INVALID_EXPIRY.selector);
+        vm.expectRevert(IvlBoost.INVALID_EXPIRY.selector);
         registry.boost(delegator, AMOUNT, endtime, recipient);
     }
 
@@ -68,7 +68,7 @@ contract BoostRegistry__Boost is Test {
         uint256 endtime = block.timestamp;
 
         vm.prank(delegator);
-        vm.expectRevert(IBoostRegistry.INVALID_EXPIRY.selector);
+        vm.expectRevert(IvlBoost.INVALID_EXPIRY.selector);
         registry.boost(delegator, AMOUNT, endtime, recipient);
     }
 
@@ -77,7 +77,7 @@ contract BoostRegistry__Boost is Test {
         uint256 endtime = block.timestamp + 53 * WEEK;
 
         vm.prank(delegator);
-        vm.expectRevert(IBoostRegistry.INVALID_EXPIRY.selector);
+        vm.expectRevert(IvlBoost.INVALID_EXPIRY.selector);
         registry.boost(delegator, AMOUNT, endtime, recipient);
     }
 
@@ -86,7 +86,7 @@ contract BoostRegistry__Boost is Test {
         uint256 excessAmount = 2000e18; // More than voting power
 
         vm.prank(delegator);
-        vm.expectRevert(IBoostRegistry.INSUFFICIENT_BALANCE.selector);
+        vm.expectRevert(IvlBoost.INSUFFICIENT_BALANCE.selector);
         registry.boost(delegator, excessAmount, endtime, recipient);
     }
 
@@ -130,7 +130,7 @@ contract BoostRegistry__Boost is Test {
 
         vm.prank(delegator);
         vm.expectEmit(true, true, true, true);
-        emit IBoostRegistry.Boost(delegator, recipient, AMOUNT, alignedEndtime);
+        emit IvlBoost.Boost(delegator, recipient, AMOUNT, alignedEndtime);
         registry.boost(delegator, AMOUNT, endtime, recipient);
     }
 

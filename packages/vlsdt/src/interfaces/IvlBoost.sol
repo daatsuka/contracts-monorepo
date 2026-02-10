@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 /// @notice Interface for vlSDT boost delegation registry.
-interface IBoostRegistry {
+interface IvlBoost {
     // Events
     event Boost(address indexed delegator, address indexed recipient, uint256 amount, uint256 expiry);
     event OperatorSet(address indexed delegator, address indexed operator, bool approved);

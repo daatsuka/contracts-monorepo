@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {BoostMarketplace} from "src/BoostMarketplace.sol";
-import {MockBoostRegistry} from "test/mocks/MockBoostRegistry.sol";
+import {MockvlBoost} from "test/mocks/MockvlBoost.sol";
 
 contract BoostMarketplaceHarness is BoostMarketplace {
     constructor(
@@ -25,7 +25,7 @@ contract BoostMarketplace__CalculateEndtime is Test {
     uint256 constant WEEK = 7 days;
 
     function setUp() public {
-        MockBoostRegistry registry = new MockBoostRegistry();
+        MockvlBoost registry = new MockvlBoost();
         harness = new BoostMarketplaceHarness(
             address(registry),
             makeAddr("governance"),

@@ -2,12 +2,12 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
-import {BoostRegistry} from "src/BoostRegistry.sol";
-import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {vlBoost} from "src/vlBoost.sol";
+import {IvlBoost} from "src/interfaces/IvlBoost.sol";
 import {MockVotingPower} from "test/mocks/MockVotingPower.sol";
 
-contract BoostRegistry__Queries is Test {
-    BoostRegistry public registry;
+contract vlBoost__Queries is Test {
+    vlBoost public registry;
     MockVotingPower public votingPower;
 
     address public delegator = makeAddr("delegator");
@@ -19,7 +19,7 @@ contract BoostRegistry__Queries is Test {
 
     function setUp() public {
         votingPower = new MockVotingPower();
-        registry = new BoostRegistry(address(votingPower));
+        registry = new vlBoost(address(votingPower));
 
         // Set voting power
         votingPower.setVotingPower(delegator, 1000e18);

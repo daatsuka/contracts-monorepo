@@ -2,12 +2,12 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
-import {BoostRegistry} from "src/BoostRegistry.sol";
-import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {vlBoost} from "src/vlBoost.sol";
+import {IvlBoost} from "src/interfaces/IvlBoost.sol";
 import {MockVotingPower} from "test/mocks/MockVotingPower.sol";
 
-contract BoostRegistry__Operator is Test {
-    BoostRegistry public registry;
+contract vlBoost__Operator is Test {
+    vlBoost public registry;
     MockVotingPower public votingPower;
 
     address public user = makeAddr("user");
@@ -15,12 +15,12 @@ contract BoostRegistry__Operator is Test {
 
     function setUp() public {
         votingPower = new MockVotingPower();
-        registry = new BoostRegistry(address(votingPower));
+        registry = new vlBoost(address(votingPower));
     }
 
     function test_RevertGiven_OperatorIsZeroAddress() external {
         vm.prank(user);
-        vm.expectRevert(IBoostRegistry.ZERO_ADDRESS.selector);
+        vm.expectRevert(IvlBoost.ZERO_ADDRESS.selector);
         registry.setOperator(address(0), true);
     }
 
@@ -34,7 +34,7 @@ contract BoostRegistry__Operator is Test {
     function test_EmitsOperatorSetEvent() external {
         vm.prank(user);
         vm.expectEmit(true, true, false, true);
-        emit IBoostRegistry.OperatorSet(user, operator, true);
+        emit IvlBoost.OperatorSet(user, operator, true);
         registry.setOperator(operator, true);
     }
 

@@ -123,7 +123,7 @@ contract BoostMarketplace__Governance is BaseMarketplaceTest {
 
     function test_setMaxDurationWeeks_RevertGiven_ExceedsRegistryMax() external {
         vm.prank(governance);
-        vm.expectRevert(IBoostMarketplace.EXCEEDS_REGISTRY_MAX_DURATION.selector);
+        vm.expectRevert(IBoostMarketplace.EXCEEDS_VL_BOOST_MAX_DURATION.selector);
         marketplace.setMaxDurationWeeks(53);
     }
 
