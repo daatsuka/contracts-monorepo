@@ -21,8 +21,7 @@ struct BuyOffer {
     uint128 pricePerWeek;    // price per vlSDT per week
     uint32 duration;         // weeks of boost wanted
     uint64 expiry;           // required, funds locked until then
-    uint256 escrowed;        // total payment token escrowed (informational)
-    uint256 escrowRemaining; // actual remaining escrow in contract for this offer
+    uint256 escrowRemaining; // remaining escrow in contract for this offer
 }
 
 interface IBoostMarketplace {

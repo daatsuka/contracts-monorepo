@@ -169,8 +169,6 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
         BuyOffer memory offer = marketplace.getOffer(offerId);
         assertEq(offer.amount, newAmount);
         assertEq(offer.pricePerWeek, newPrice);
-        assertEq(offer.escrowed, newAmount * newPrice * DURATION / 1e18);
-
         // No transfer since escrow unchanged
         assertEq(paymentToken.balanceOf(buyer), buyerBalanceBefore);
     }
@@ -193,8 +191,6 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
 
         BuyOffer memory offer = marketplace.getOffer(offerId);
         assertEq(offer.pricePerWeek, newPrice);
-        assertEq(offer.escrowed, newEscrow);
-
         // Buyer paid additional
         assertEq(paymentToken.balanceOf(buyer), buyerBalanceBefore - additional);
     }
@@ -212,8 +208,6 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
 
         BuyOffer memory offer = marketplace.getOffer(offerId);
         assertEq(offer.pricePerWeek, newPrice);
-        assertEq(offer.escrowed, newEscrow);
-
         // Buyer got refund
         assertEq(paymentToken.balanceOf(buyer), buyerBalanceBefore + refund);
     }

@@ -79,7 +79,6 @@ contract BoostMarketplace__CreateOffer is BaseMarketplaceTest {
         assertEq(offer.duration, DURATION);
         assertEq(offer.paymentToken, address(paymentToken));
         assertEq(offer.expiry, expiry);
-        assertEq(offer.escrowed, totalEscrow);
         assertEq(offer.escrowRemaining, totalEscrow);
     }
 

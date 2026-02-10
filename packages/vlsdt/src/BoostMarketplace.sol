@@ -356,7 +356,6 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
             pricePerWeek: uint128(pricePerWeek),
             duration: uint32(duration),
             expiry: uint64(expiry),
-            escrowed: totalEscrow,
             escrowRemaining: totalEscrow
         });
 
@@ -428,7 +427,6 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         offer.amount = uint128(newAmount);
         offer.pricePerWeek = uint128(newPricePerWeek);
-        offer.escrowed = newAmount * newPricePerWeek * offer.duration / PRECISION;
         offer.escrowRemaining = neededFunds;
 
         // 5. Emit escrow delta and offer update events.
