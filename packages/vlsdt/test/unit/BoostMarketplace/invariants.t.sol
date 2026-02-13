@@ -19,6 +19,9 @@ contract MarketplaceHandler is Test {
     address public immutable SELLER;
     address public immutable BUYER;
 
+    uint256 internal constant WEEK = 7 days;
+    uint256 internal constant PRECISION = 1e18;
+
     // Ghost variables for invariant checks
     uint256[] public listingIds;
     uint256[] public offerIds;
@@ -67,10 +70,11 @@ contract MarketplaceHandler is Test {
         uint256 fillAmount = bound(uint256(_fillAmount), 0.1e18, remaining);
         uint256 duration = bound(uint256(_duration), 1, listing.maxDuration);
 
-        uint256 payment = fillAmount * listing.pricePerWeek * duration / 1e18;
-        token.mint(BUYER, payment);
+        // Worst-case payment to ensure buyer has enough
+        uint256 maxPayment = fillAmount * listing.pricePerWeek * (duration * WEEK + (WEEK - 1)) / WEEK / PRECISION;
+        token.mint(BUYER, maxPayment);
         vm.prank(BUYER);
-        token.approve(address(marketplace), payment);
+        token.approve(address(marketplace), maxPayment);
 
         // Ensure seller has delegable balance for the fill
         registry.setDelegableBalance(SELLER, fillAmount);
@@ -96,7 +100,7 @@ contract MarketplaceHandler is Test {
         uint256 price = bound(uint256(_price), 1e6, 500e6);
         uint256 duration = bound(uint256(_duration), 1, 52);
 
-        uint256 escrow = amount * price * duration / 1e18;
+        uint256 escrow = amount * price * (duration * WEEK + (WEEK - 1)) / WEEK / PRECISION;
         token.mint(BUYER, escrow);
         vm.prank(BUYER);
         token.approve(address(marketplace), escrow);
@@ -121,17 +125,28 @@ contract MarketplaceHandler is Test {
 
         uint256 fillAmount = bound(uint256(_fillAmount), 0.1e18, remaining);
 
-        uint256 payment = fillAmount * offer.pricePerWeek * offer.duration / 1e18;
+        // Compute effective-duration payment
+        uint256 target = block.timestamp + uint256(offer.duration) * WEEK;
+        uint256 endtime = ((target + WEEK - 1) / WEEK) * WEEK;
+        uint256 effectiveDuration = endtime - block.timestamp;
+        uint256 payment = fillAmount * offer.pricePerWeek * effectiveDuration / WEEK / PRECISION;
         if (payment == 0) return; // skip zero-payment fills
 
         vm.prank(SELLER);
         registry.setOperator(address(marketplace), true);
         registry.setDelegableBalance(SELLER, fillAmount);
 
+        uint256 escrowBefore = marketplace.getOffer(offerId).escrowRemaining;
+
         vm.prank(SELLER);
         marketplace.acceptOffer(offerId, fillAmount, 0);
 
-        totalEscrowPaidOut += payment; // seller payment + fee both come from escrow
+        // Track actual escrow consumed (includes auto-refund on full fill)
+        totalEscrowPaidOut += payment;
+        // If offer was fully filled, auto-refund of leftover happened
+        if (offer.filled + fillAmount == offer.amount && escrowBefore > payment) {
+            totalEscrowRefunded += escrowBefore - payment;
+        }
     }
 
     function cancelOffer(uint8 _offerIdx) external {
@@ -161,7 +176,7 @@ contract MarketplaceHandler is Test {
         uint256 newAmount = bound(uint256(_newAmount), offer.filled > 1e18 ? offer.filled : 1e18, 50e18);
         uint256 newPrice = bound(uint256(_newPrice), 1e6, 500e6);
 
-        uint256 neededFunds = (newAmount - offer.filled) * newPrice * offer.duration / 1e18;
+        uint256 neededFunds = (newAmount - offer.filled) * newPrice * (uint256(offer.duration) * WEEK + (WEEK - 1)) / WEEK / PRECISION;
         if (newAmount > offer.filled && neededFunds == 0) return; // skip zero-payment updates
 
         if (neededFunds > offer.escrowRemaining) {
@@ -346,7 +361,7 @@ contract BoostMarketplace__DurationCapInvariant is Test {
             vm.expectRevert(IBoostMarketplace.INVALID_DURATION.selector);
             marketplace.createOffer(amount, price, offerDur, address(token), block.timestamp + 7 days);
         } else {
-            uint256 escrow = amount * price * offerDur / 1e18;
+            uint256 escrow = amount * price * (offerDur * 7 days + (7 days - 1)) / 7 days / 1e18;
             token.mint(buyer, escrow);
             vm.prank(buyer);
             token.approve(address(marketplace), escrow);

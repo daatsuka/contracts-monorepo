@@ -172,8 +172,9 @@ contract BoostMarketplaceIntegration is Test {
         uint256 pricePerWeek = 10e6;
         uint256 duration = 3;
 
-        // Setup buyer with escrow
-        uint256 totalEscrow = offerAmount * pricePerWeek * duration / 1e18;
+        // Setup buyer with worst-case escrow (accounts for endtime rounding)
+        uint256 maxEffDur = duration * WEEK + (WEEK - 1);
+        uint256 totalEscrow = offerAmount * pricePerWeek * maxEffDur / WEEK / 1e18;
         paymentToken.mint(buyer, totalEscrow);
         vm.prank(buyer);
         paymentToken.approve(address(marketplace), type(uint256).max);

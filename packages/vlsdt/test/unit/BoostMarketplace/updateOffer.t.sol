@@ -13,7 +13,7 @@ contract BoostMarketplace__UpdateOffer__EscrowConservation is BaseMarketplaceTes
         uint256 duration = 3;
         uint256 offerId = _createOffer(buyer, amount, price, duration);
 
-        uint256 initialEscrow = amount * price * duration / 1e18;
+        uint256 initialEscrow = _worstCaseEscrow(amount, price, duration);
         assertEq(paymentToken.balanceOf(address(marketplace)), initialEscrow);
 
         // Partial fill 1: 3e18
@@ -21,11 +21,11 @@ contract BoostMarketplace__UpdateOffer__EscrowConservation is BaseMarketplaceTes
         vm.prank(seller);
         marketplace.acceptOffer(offerId, 3e18, 0);
 
-        uint256 fill1Payment = 3e18 * price * duration / 1e18;
+        uint256 fill1Payment = _payment(3e18, price, duration);
 
         // Reprice: change to 41e6
         uint256 newPrice = 41e6;
-        uint256 neededForRemaining = (amount - 3e18) * newPrice * duration / 1e18;
+        uint256 neededForRemaining = _worstCaseEscrow(amount - 3e18, newPrice, duration);
         uint256 escrowAfterFill1 = initialEscrow - fill1Payment;
 
         if (neededForRemaining > escrowAfterFill1) {
@@ -44,8 +44,6 @@ contract BoostMarketplace__UpdateOffer__EscrowConservation is BaseMarketplaceTes
         vm.prank(seller2);
         marketplace.acceptOffer(offerId, 2e18, 0);
 
-        uint256 fill2Payment = 2e18 * newPrice * duration / 1e18;
-
         // Cancel remaining (2e18 unfilled)
         uint256 buyerBefore = paymentToken.balanceOf(buyer);
         vm.prank(buyer);
@@ -53,13 +51,10 @@ contract BoostMarketplace__UpdateOffer__EscrowConservation is BaseMarketplaceTes
         uint256 refund = paymentToken.balanceOf(buyer) - buyerBefore;
 
         // Conservation: marketplace should hold exactly zero for this offer
-        // Total deposited = initialEscrow + (neededForRemaining > escrowAfterFill1 ? neededForRemaining - escrowAfterFill1 : 0)
-        // Total outflows = fill1 seller + fill1 fee + fill2 seller + fill2 fee + refund + (escrowAfterFill1 > neededForRemaining ? escrowAfterFill1 - neededForRemaining : 0)
-        // Simpler check: marketplace balance should have no leftover from this offer
-        // (Other offers may exist, but we only created one)
         assertEq(paymentToken.balanceOf(address(marketplace)), 0, "no residual escrow after cancel");
 
         // Verify refund = neededForRemaining - fill2Payment
+        uint256 fill2Payment = _payment(2e18, newPrice, duration);
         uint256 expectedRefund = neededForRemaining - fill2Payment;
         assertEq(refund, expectedRefund, "refund matches remaining escrow after fill2");
     }
@@ -76,7 +71,7 @@ contract BoostMarketplace__UpdateOffer__EscrowConservation is BaseMarketplaceTes
         uint256 duration = bound(uint256(_duration), 1, 52);
         uint256 fillAmount = bound(uint256(_fillAmount), 0.1e18, amount);
 
-        uint256 totalEscrow = amount * price * duration / 1e18;
+        uint256 totalEscrow = _worstCaseEscrow(amount, price, duration);
         if (totalEscrow == 0) return; // skip degenerate case
 
         _setupBuyer(buyer, totalEscrow);
@@ -90,7 +85,7 @@ contract BoostMarketplace__UpdateOffer__EscrowConservation is BaseMarketplaceTes
         vm.prank(seller);
         marketplace.acceptOffer(offerId, fillAmount, 0);
 
-        uint256 fillPayment = fillAmount * price * duration / 1e18;
+        uint256 fillPayment = _payment(fillAmount, price, duration);
         uint256 fee = (fillPayment * 100) / 10000;
         uint256 sellerPaid = fillPayment - fee;
 
@@ -148,9 +143,9 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
     }
 
     function test_UpdatesOfferSameEscrow() external {
-        // Update amount and price such that escrow stays the same
-        // Original: 10e18 * 100e6 * 4 / 1e18 = 4000e6
-        // New:      20e18 * 50e6  * 4 / 1e18 = 4000e6
+        // Update amount and price such that worst-case escrow stays the same
+        // Original: _worstCaseEscrow(10e18, 100e6, 4)
+        // New: _worstCaseEscrow(20e18, 50e6, 4) — same since amount*price is unchanged
         uint256 newAmount = 20e18;
         uint256 newPrice = 50e6;
 
@@ -175,8 +170,8 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
 
     function test_UpdatesOfferCollectsAdditionalEscrow() external {
         uint256 newPrice = 200e6; // double the price
-        uint256 oldEscrow = AMOUNT * PRICE * DURATION / 1e18;
-        uint256 newEscrow = AMOUNT * newPrice * DURATION / 1e18;
+        uint256 oldEscrow = _worstCaseEscrow(AMOUNT, PRICE, DURATION);
+        uint256 newEscrow = _worstCaseEscrow(AMOUNT, newPrice, DURATION);
         uint256 additional = newEscrow - oldEscrow;
 
         // Give buyer tokens and approval for additional escrow
@@ -197,8 +192,8 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
 
     function test_UpdatesOfferRefundsExcessEscrow() external {
         uint256 newPrice = 50e6; // half the price
-        uint256 oldEscrow = AMOUNT * PRICE * DURATION / 1e18;
-        uint256 newEscrow = AMOUNT * newPrice * DURATION / 1e18;
+        uint256 oldEscrow = _worstCaseEscrow(AMOUNT, PRICE, DURATION);
+        uint256 newEscrow = _worstCaseEscrow(AMOUNT, newPrice, DURATION);
         uint256 refund = oldEscrow - newEscrow;
 
         uint256 buyerBalanceBefore = paymentToken.balanceOf(buyer);
@@ -221,15 +216,17 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
         // Update price to 200e6 for remaining 5e18
         uint256 newPrice = 200e6;
 
-        // actualFunds = escrowed - filled * oldPrice * duration / 1e18
-        //             = 4000e6 - 2000e6 = 2000e6
-        // neededFunds = (10e18 - 5e18) * 200e6 * 4 / 1e18 = 4000e6
-        // additional  = 4000e6 - 2000e6 = 2000e6
-        uint256 additional = (AMOUNT - 5e18) * newPrice * DURATION / 1e18 - (AMOUNT - 5e18) * PRICE * DURATION / 1e18;
+        uint256 fill1Payment = _payment(5e18, PRICE, DURATION);
+        uint256 initialEscrow = _worstCaseEscrow(AMOUNT, PRICE, DURATION);
+        uint256 escrowAfterFill = initialEscrow - fill1Payment;
+        uint256 neededForRemaining = _worstCaseEscrow(AMOUNT - 5e18, newPrice, DURATION);
 
-        paymentToken.mint(buyer, additional);
-        vm.prank(buyer);
-        paymentToken.approve(address(marketplace), type(uint256).max);
+        if (neededForRemaining > escrowAfterFill) {
+            uint256 additional = neededForRemaining - escrowAfterFill;
+            paymentToken.mint(buyer, additional);
+            vm.prank(buyer);
+            paymentToken.approve(address(marketplace), type(uint256).max);
+        }
 
         vm.prank(buyer);
         marketplace.updateOffer(offerId, AMOUNT, newPrice);
@@ -240,9 +237,8 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
         vm.prank(buyer);
         marketplace.cancelOffer(offerId);
 
-        // Refund should be (10e18 - 5e18) * 200e6 * 4 / 1e18 = 4000e6
-        uint256 expectedRefund = (AMOUNT - 5e18) * newPrice * DURATION / 1e18;
-        assertEq(paymentToken.balanceOf(buyer), buyerBalanceBefore + expectedRefund);
+        // Refund should be the neededForRemaining (what was set as escrowRemaining in updateOffer)
+        assertEq(paymentToken.balanceOf(buyer), buyerBalanceBefore + neededForRemaining);
     }
 
     function test_UpdateAfterPartialFill_AcceptAtNewPrice() external {
@@ -253,11 +249,17 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
 
         // Update price to 200e6
         uint256 newPrice = 200e6;
-        uint256 additional = (AMOUNT - 5e18) * newPrice * DURATION / 1e18 - (AMOUNT - 5e18) * PRICE * DURATION / 1e18;
+        uint256 fill1Payment = _payment(5e18, PRICE, DURATION);
+        uint256 initialEscrow = _worstCaseEscrow(AMOUNT, PRICE, DURATION);
+        uint256 escrowAfterFill = initialEscrow - fill1Payment;
+        uint256 neededForRemaining = _worstCaseEscrow(AMOUNT - 5e18, newPrice, DURATION);
 
-        paymentToken.mint(buyer, additional);
-        vm.prank(buyer);
-        paymentToken.approve(address(marketplace), type(uint256).max);
+        if (neededForRemaining > escrowAfterFill) {
+            uint256 additional = neededForRemaining - escrowAfterFill;
+            paymentToken.mint(buyer, additional);
+            vm.prank(buyer);
+            paymentToken.approve(address(marketplace), type(uint256).max);
+        }
 
         vm.prank(buyer);
         marketplace.updateOffer(offerId, AMOUNT, newPrice);
@@ -272,11 +274,11 @@ contract BoostMarketplace__UpdateOffer is BaseMarketplaceTest {
         marketplace.acceptOffer(offerId, 5e18, 0);
 
         // seller2 gets paid at new price (minus fee)
-        uint256 totalPayment = 5e18 * newPrice * DURATION / 1e18;
+        uint256 totalPayment = _payment(5e18, newPrice, DURATION);
         uint256 fee = (totalPayment * 100) / 10000; // 1%
         assertEq(paymentToken.balanceOf(seller2), seller2BalanceBefore + totalPayment - fee);
 
-        // Offer fully filled, no remaining escrow
+        // Offer fully filled, no remaining amount
         assertEq(marketplace.getOfferRemaining(offerId), 0);
     }
 }

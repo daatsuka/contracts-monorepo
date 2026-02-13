@@ -52,7 +52,7 @@ contract BoostMarketplace__CreateOffer is BaseMarketplaceTest {
     }
 
     function test_CreatesOfferAndEscrowsFunds() external {
-        uint256 totalEscrow = AMOUNT * PRICE * DURATION / 1e18;
+        uint256 totalEscrow = _worstCaseEscrow(AMOUNT, PRICE, DURATION);
         _setupBuyer(buyer, totalEscrow);
         uint256 expiry = block.timestamp + 7 days;
 

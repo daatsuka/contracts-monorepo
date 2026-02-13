@@ -49,7 +49,7 @@ contract BoostMarketplace__Events is BaseMarketplaceTest {
         uint256 listingId = _createListing(seller, AMOUNT, PRICE, 4);
 
         uint256 fillAmount = 5e18;
-        uint256 totalPayment = fillAmount * PRICE * 2 / 1e18;
+        uint256 totalPayment = _payment(fillAmount, PRICE, 2);
         _setupBuyer(buyer, totalPayment);
 
         vm.expectEmit(true, true, true, true);
@@ -62,7 +62,7 @@ contract BoostMarketplace__Events is BaseMarketplaceTest {
     // ─── OfferEscrowUpdated ───
 
     function test_EmitsOfferEscrowUpdated_OnCreateOffer() external {
-        uint256 totalEscrow = AMOUNT * PRICE * DURATION / 1e18;
+        uint256 totalEscrow = _worstCaseEscrow(AMOUNT, PRICE, DURATION);
         _setupBuyer(buyer, totalEscrow);
 
         vm.expectEmit(true, true, true, true);
@@ -74,7 +74,7 @@ contract BoostMarketplace__Events is BaseMarketplaceTest {
 
     function test_EmitsOfferEscrowUpdated_OnCancelOffer() external {
         uint256 offerId = _createOffer(buyer, AMOUNT, PRICE, DURATION);
-        uint256 totalEscrow = AMOUNT * PRICE * DURATION / 1e18;
+        uint256 totalEscrow = _worstCaseEscrow(AMOUNT, PRICE, DURATION);
 
         vm.expectEmit(true, true, true, true);
         emit IBoostMarketplace.OfferEscrowUpdated(offerId, totalEscrow, 0);
@@ -85,10 +85,10 @@ contract BoostMarketplace__Events is BaseMarketplaceTest {
 
     function test_EmitsOfferEscrowUpdated_OnAcceptOffer() external {
         uint256 offerId = _createOffer(buyer, AMOUNT, PRICE, DURATION);
-        uint256 totalEscrow = AMOUNT * PRICE * DURATION / 1e18;
+        uint256 totalEscrow = _worstCaseEscrow(AMOUNT, PRICE, DURATION);
 
         uint256 fillAmount = 5e18;
-        uint256 fillPayment = fillAmount * PRICE * DURATION / 1e18;
+        uint256 fillPayment = _payment(fillAmount, PRICE, DURATION);
 
         _setupSeller(seller, AMOUNT);
 
@@ -101,10 +101,10 @@ contract BoostMarketplace__Events is BaseMarketplaceTest {
 
     function test_EmitsOfferEscrowUpdated_OnUpdateOffer() external {
         uint256 offerId = _createOffer(buyer, AMOUNT, PRICE, DURATION);
-        uint256 oldEscrow = AMOUNT * PRICE * DURATION / 1e18;
+        uint256 oldEscrow = _worstCaseEscrow(AMOUNT, PRICE, DURATION);
 
         uint256 newPrice = 200e6;
-        uint256 newEscrow = AMOUNT * newPrice * DURATION / 1e18;
+        uint256 newEscrow = _worstCaseEscrow(AMOUNT, newPrice, DURATION);
         uint256 additional = newEscrow - oldEscrow;
 
         paymentToken.mint(buyer, additional);

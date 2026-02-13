@@ -338,8 +338,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(pricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
         require(duration != 0 && duration <= maxDurationWeeks, INVALID_DURATION());
 
-        // 2. Compute required escrow for full order.
-        uint256 totalEscrow = amount * pricePerWeek * duration / PRECISION;
+        // 2. Compute required escrow for full order (worst-case effective duration).
+        uint256 totalEscrow = _maxEscrow(amount, pricePerWeek, duration);
         require(totalEscrow != 0, ZERO_PAYMENT());
 
         // 3. Transfer escrow funds from buyer into marketplace custody.
@@ -409,8 +409,8 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(newAmount <= type(uint128).max, VALUE_TOO_LARGE());
         require(newPricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
 
-        // 2. Recompute escrow needed for remaining fillable amount at new price.
-        uint256 neededFunds = (newAmount - offer.filled) * newPricePerWeek * offer.duration / PRECISION;
+        // 2. Recompute escrow needed for remaining fillable amount at new price (worst-case duration).
+        uint256 neededFunds = _maxEscrow(newAmount - offer.filled, newPricePerWeek, offer.duration);
         require(newAmount == offer.filled || neededFunds != 0, ZERO_PAYMENT());
 
         address paymentToken = offer.paymentToken;
@@ -464,8 +464,10 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(VL_BOOST.isOperator(listing.seller, address(this)), NOT_OPERATOR());
         require(VL_BOOST.delegableBalance(listing.seller) >= fillAmount, INSUFFICIENT_AMOUNT());
 
-        // 3. Compute payment and fee with buyer slippage protection.
-        uint256 totalPayment = fillAmount * listing.pricePerWeek * duration / PRECISION;
+        // 3. Compute endtime first, then price based on actual delivered duration.
+        uint256 endtime = _calculateEndtime(duration);
+        uint256 effectiveDuration = endtime - block.timestamp;
+        uint256 totalPayment = fillAmount * listing.pricePerWeek * effectiveDuration / WEEK / PRECISION;
         require(totalPayment != 0, ZERO_PAYMENT());
         require(totalPayment <= maxTotalPayment, MAX_PAYMENT_EXCEEDED());
         uint256 fee = feeCollector != address(0) ? (totalPayment * feeBps) / 10000 : 0;
@@ -487,7 +489,6 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         }
 
         // 7. Create the boost delegation from seller to buyer for chosen duration.
-        uint256 endtime = _calculateEndtime(duration);
         VL_BOOST.boost(listing.seller, fillAmount, endtime, msg.sender);
 
         // 8. Emit trade execution event.
@@ -513,8 +514,10 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(VL_BOOST.isOperator(msg.sender, address(this)), NOT_OPERATOR());
         require(VL_BOOST.delegableBalance(msg.sender) >= fillAmount, INSUFFICIENT_AMOUNT());
 
-        // 3. Compute gross payment/fee from escrow with seller slippage protection.
-        uint256 totalPayment = fillAmount * offer.pricePerWeek * offer.duration / PRECISION;
+        // 3. Compute endtime first, then price based on actual delivered duration.
+        uint256 endtime = _calculateEndtime(offer.duration);
+        uint256 effectiveDuration = endtime - block.timestamp;
+        uint256 totalPayment = fillAmount * offer.pricePerWeek * effectiveDuration / WEEK / PRECISION;
         require(totalPayment != 0, ZERO_PAYMENT());
         require(totalPayment >= minTotalPayment, MIN_PAYMENT_NOT_MET());
         uint256 fee = feeCollector != address(0) ? (totalPayment * feeBps) / 10000 : 0;
@@ -536,10 +539,17 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         }
 
         // 7. Create delegation from seller to buyer for offer duration.
-        uint256 endtime = _calculateEndtime(offer.duration);
         VL_BOOST.boost(msg.sender, fillAmount, endtime, offer.buyer);
 
-        // 8. Emit offer acceptance event.
+        // 8. Auto-refund leftover escrow when offer is fully filled.
+        if (offer.filled == offer.amount && offer.escrowRemaining > 0) {
+            uint256 leftover = offer.escrowRemaining;
+            offer.escrowRemaining = 0;
+            emit OfferEscrowUpdated(offerId, leftover, 0);
+            IERC20(offer.paymentToken).safeTransfer(offer.buyer, leftover);
+        }
+
+        // 9. Emit offer acceptance event.
         emit OfferAccepted(offerId, msg.sender, fillAmount, totalPayment);
     }
 
@@ -547,13 +557,31 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     /// --- INTERNAL FUNCTIONS
     ///////////////////////////////////////////////////////////////
 
+    /// @notice Compute worst-case escrow for a given amount, price, and duration.
+    /// @dev The effective duration is at most durationWeeks * WEEK + (WEEK - 1) seconds,
+    ///      which occurs when block.timestamp is 1 second past a week boundary.
+    /// @param amount The vlSDT boost amount.
+    /// @param pricePerWeek Price per vlSDT per week.
+    /// @param durationWeeks Duration in weeks.
+    /// @return escrow The maximum possible payment for this order.
+    function _maxEscrow(uint256 amount, uint256 pricePerWeek, uint256 durationWeeks)
+        internal
+        pure
+        returns (uint256 escrow)
+    {
+        uint256 maxEffectiveDuration = durationWeeks * WEEK + (WEEK - 1);
+        escrow = amount * pricePerWeek * maxEffectiveDuration / WEEK / PRECISION;
+    }
+
     /// @notice Calculate week-aligned endtime for delegation.
+    /// @dev Rounds up to the nearest week boundary so the buyer receives at least `durationWeeks`
+    ///      full weeks of boost. The caller pays for the actual delivered seconds, not nominal weeks.
     /// @param durationWeeks Number of weeks.
     /// @return endtime Week-aligned end timestamp.
     function _calculateEndtime(uint256 durationWeeks) internal view returns (uint256 endtime) {
-        // 1. Round current timestamp up to the next week boundary.
-        uint256 nextWeek = ((block.timestamp + WEEK - 1) / WEEK) * WEEK;
-        // 2. Add requested duration (in weeks) to derive delegation endtime.
-        endtime = nextWeek + (durationWeeks * WEEK);
+        // 1. Compute the minimum acceptable endtime (now + requested duration).
+        uint256 target = block.timestamp + durationWeeks * WEEK;
+        // 2. Round up to next week boundary so buyer gets at least durationWeeks full weeks.
+        endtime = ((target + WEEK - 1) / WEEK) * WEEK;
     }
 }

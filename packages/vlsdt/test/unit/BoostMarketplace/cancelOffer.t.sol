@@ -13,7 +13,7 @@ contract BoostMarketplace__CancelOffer is BaseMarketplaceTest {
 
     function setUp() public override {
         super.setUp();
-        totalEscrow = AMOUNT * PRICE * DURATION / 1e18;
+        totalEscrow = _worstCaseEscrow(AMOUNT, PRICE, DURATION);
         offerId = _createOffer(buyer, AMOUNT, PRICE, DURATION);
     }
 
@@ -49,7 +49,7 @@ contract BoostMarketplace__CancelOffer is BaseMarketplaceTest {
         vm.prank(seller);
         marketplace.acceptOffer(offerId, fillAmount, 0);
 
-        uint256 usedEscrow = fillAmount * PRICE * DURATION / 1e18;
+        uint256 usedEscrow = _payment(fillAmount, PRICE, DURATION);
         uint256 expectedRefund = totalEscrow - usedEscrow;
 
         uint256 buyerBalanceBefore = paymentToken.balanceOf(buyer);

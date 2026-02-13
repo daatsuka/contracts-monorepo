@@ -88,7 +88,7 @@ abstract contract BaseMarketplaceTest is Test {
         uint256 pricePerWeek,
         uint256 duration
     ) internal returns (uint256 offerId) {
-        uint256 totalEscrow = amount * pricePerWeek * duration / 1e18;
+        uint256 totalEscrow = _worstCaseEscrow(amount, pricePerWeek, duration);
         _setupBuyer(_buyer, totalEscrow);
         vm.prank(_buyer);
         offerId = marketplace.createOffer(
@@ -98,5 +98,27 @@ abstract contract BaseMarketplaceTest is Test {
             address(paymentToken),
             block.timestamp + 7 days
         );
+    }
+
+    // Helper: Compute effective duration in seconds for a given durationWeeks.
+    function _effectiveDuration(uint256 durationWeeks) internal view returns (uint256) {
+        uint256 target = block.timestamp + durationWeeks * WEEK;
+        uint256 endtime = ((target + WEEK - 1) / WEEK) * WEEK;
+        return endtime - block.timestamp;
+    }
+
+    // Helper: Compute payment based on effective (actual delivered) duration.
+    function _payment(uint256 amount, uint256 pricePerWeek, uint256 durationWeeks) internal view returns (uint256) {
+        return amount * pricePerWeek * _effectiveDuration(durationWeeks) / WEEK / 1e18;
+    }
+
+    // Helper: Compute worst-case escrow for an offer (max possible effective duration).
+    function _worstCaseEscrow(uint256 amount, uint256 pricePerWeek, uint256 durationWeeks)
+        internal
+        pure
+        returns (uint256)
+    {
+        uint256 maxEffDur = durationWeeks * WEEK + (WEEK - 1);
+        return amount * pricePerWeek * maxEffDur / WEEK / 1e18;
     }
 }

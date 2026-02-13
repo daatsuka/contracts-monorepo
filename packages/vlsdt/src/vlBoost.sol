@@ -236,9 +236,12 @@ contract vlBoost is IvlBoost {
         require(msg.sender == delegator || _operators[delegator][msg.sender], NOT_OPERATOR());
 
         // 2. Align the expiry to a week boundary and validate duration constraints.
+        //    Upper bound uses ceil-aligned timestamp so marketplace round-up endtimes
+        //    at non-boundary timestamps don't exceed the max duration check.
         uint256 alignedEndtime = (endtime / WEEK) * WEEK;
+        uint256 nextWeek = ((block.timestamp + WEEK - 1) / WEEK) * WEEK;
         require(alignedEndtime > block.timestamp, INVALID_EXPIRY());
-        require(alignedEndtime <= block.timestamp + MAX_DURATION_WEEKS * WEEK, INVALID_EXPIRY());
+        require(alignedEndtime <= nextWeek + MAX_DURATION_WEEKS * WEEK, INVALID_EXPIRY());
 
         // 3. Refresh delegator state, compute available voting power, and enforce capacity.
         uint256 currentDelegated = _checkpointWrite(delegator, true);
