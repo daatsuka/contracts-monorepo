@@ -87,12 +87,12 @@ contract vlBoost is IvlBoost {
     /// @param user The user address.
     /// @return Adjusted boost balance.
     function balanceOf(address user) external view override returns (uint256) {
-        uint256 votingPwr = vlSDT.balanceOf(user);
-        (uint256 delegatedAmt,) = _checkpointRead(user, true);
-        (uint256 receivedAmt,) = _checkpointRead(user, false);
+        uint256 votingPower = vlSDT.balanceOf(user);
+        (uint256 delegatedAmount,) = _checkpointRead(user, true);
+        (uint256 receivedAmount,) = _checkpointRead(user, false);
 
-        uint256 base = delegatedAmt >= votingPwr ? 0 : votingPwr - delegatedAmt;
-        return base + receivedAmt;
+        uint256 base = delegatedAmount >= votingPower ? 0 : votingPower - delegatedAmount;
+        return base + receivedAmount;
     }
 
     /// @notice Total supply delegates to vlSDT (delegations cancel out in aggregate).
@@ -245,10 +245,10 @@ contract vlBoost is IvlBoost {
 
         // 3. Refresh delegator state, compute available voting power, and enforce capacity.
         uint256 currentDelegated = _checkpointWrite(delegator, true);
-        uint256 votingPwr = vlSDT.balanceOf(delegator);
-        if (currentDelegated > votingPwr) currentDelegated = votingPwr;
+        uint256 votingPower = vlSDT.balanceOf(delegator);
+        if (currentDelegated > votingPower) currentDelegated = votingPower;
 
-        uint256 available = votingPwr - currentDelegated;
+        uint256 available = votingPower - currentDelegated;
         require(amount <= available, INSUFFICIENT_BALANCE());
 
         // 4. Book delegated-out amount and register when it expires.
@@ -276,10 +276,10 @@ contract vlBoost is IvlBoost {
     /// @param account The account to check.
     /// @return Available boost that can be delegated.
     function delegableBalance(address account) external view override returns (uint256) {
-        uint256 votingPwr = vlSDT.balanceOf(account);
+        uint256 votingPower = vlSDT.balanceOf(account);
         (uint256 currentDelegated,) = _checkpointRead(account, true);
-        if (currentDelegated >= votingPwr) return 0;
-        return votingPwr - currentDelegated;
+        if (currentDelegated >= votingPower) return 0;
+        return votingPower - currentDelegated;
     }
 
     /// @notice Get total active delegated out amount for a user.
