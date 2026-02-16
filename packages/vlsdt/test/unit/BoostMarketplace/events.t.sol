@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {BaseMarketplaceTest} from "test/Base.t.sol";
-import {IBoostMarketplace, BuyOffer} from "src/interfaces/IBoostMarketplace.sol";
+import {IBoostMarketplace, BuyOffer, CommittedBalanceCause} from "src/interfaces/IBoostMarketplace.sol";
 
 contract BoostMarketplace__Events is BaseMarketplaceTest {
     uint256 constant AMOUNT = 10e18;
@@ -15,7 +15,7 @@ contract BoostMarketplace__Events is BaseMarketplaceTest {
         _setupSeller(seller, AMOUNT);
 
         vm.expectEmit(true, true, true, true);
-        emit IBoostMarketplace.CommittedBalanceUpdated(seller, 0, AMOUNT, "listing_created");
+        emit IBoostMarketplace.CommittedBalanceUpdated(seller, 0, AMOUNT, CommittedBalanceCause.ListingCreated);
 
         vm.prank(seller);
         marketplace.createListing(AMOUNT, PRICE, 4, address(paymentToken), 0);
@@ -25,7 +25,7 @@ contract BoostMarketplace__Events is BaseMarketplaceTest {
         uint256 listingId = _createListing(seller, AMOUNT, PRICE, 4);
 
         vm.expectEmit(true, true, true, true);
-        emit IBoostMarketplace.CommittedBalanceUpdated(seller, AMOUNT, 0, "listing_cancelled");
+        emit IBoostMarketplace.CommittedBalanceUpdated(seller, AMOUNT, 0, CommittedBalanceCause.ListingCancelled);
 
         vm.prank(seller);
         marketplace.cancelListing(listingId);
@@ -39,7 +39,7 @@ contract BoostMarketplace__Events is BaseMarketplaceTest {
         boostRegistry.setDelegableBalance(seller, newAmount);
 
         vm.expectEmit(true, true, true, true);
-        emit IBoostMarketplace.CommittedBalanceUpdated(seller, AMOUNT, newAmount, "listing_updated");
+        emit IBoostMarketplace.CommittedBalanceUpdated(seller, AMOUNT, newAmount, CommittedBalanceCause.ListingUpdated);
 
         vm.prank(seller);
         marketplace.updateListing(listingId, newAmount, PRICE);
@@ -53,7 +53,7 @@ contract BoostMarketplace__Events is BaseMarketplaceTest {
         _setupBuyer(buyer, totalPayment);
 
         vm.expectEmit(true, true, true, true);
-        emit IBoostMarketplace.CommittedBalanceUpdated(seller, AMOUNT, AMOUNT - fillAmount, "listing_filled");
+        emit IBoostMarketplace.CommittedBalanceUpdated(seller, AMOUNT, AMOUNT - fillAmount, CommittedBalanceCause.ListingFilled);
 
         vm.prank(buyer);
         marketplace.fillListing(listingId, fillAmount, 2, type(uint256).max);

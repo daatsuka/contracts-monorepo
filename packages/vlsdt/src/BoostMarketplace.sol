@@ -5,7 +5,7 @@ import {IvlBoost} from "src/interfaces/IvlBoost.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import {SellListing, BuyOffer, IBoostMarketplace} from "src/interfaces/IBoostMarketplace.sol";
+import {SellListing, BuyOffer, CommittedBalanceCause, IBoostMarketplace} from "src/interfaces/IBoostMarketplace.sol";
 
 /// @title BoostMarketplace
 /// @notice On-chain order book for vlSDT boost delegation trading.
@@ -229,7 +229,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         // 3. Reserve seller capacity so it cannot be over-listed.
         uint256 oldCommitted = committedBalance[msg.sender];
         committedBalance[msg.sender] = oldCommitted + amount;
-        emit CommittedBalanceUpdated(msg.sender, oldCommitted, oldCommitted + amount, "listing_created");
+        emit CommittedBalanceUpdated(msg.sender, oldCommitted, oldCommitted + amount, CommittedBalanceCause.ListingCreated);
 
         // 4. Allocate a new listing ID and persist listing data.
         listingId = nextListingId++;
@@ -260,7 +260,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         uint256 remaining = listing.amount - listing.filled;
         uint256 oldCommitted = committedBalance[listing.seller];
         committedBalance[listing.seller] = oldCommitted - remaining;
-        emit CommittedBalanceUpdated(listing.seller, oldCommitted, oldCommitted - remaining, "listing_cancelled");
+        emit CommittedBalanceUpdated(listing.seller, oldCommitted, oldCommitted - remaining, CommittedBalanceCause.ListingCancelled);
 
         // 3. Remove listing from storage and emit cancellation.
         delete _listings[listingId];
@@ -300,7 +300,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         uint256 oldCommitted = committedBalance[msg.sender];
         uint256 newCommitted = oldCommitted - oldRemaining + newRemaining;
         committedBalance[msg.sender] = newCommitted;
-        emit CommittedBalanceUpdated(msg.sender, oldCommitted, newCommitted, "listing_updated");
+        emit CommittedBalanceUpdated(msg.sender, oldCommitted, newCommitted, CommittedBalanceCause.ListingUpdated);
 
         // 4. Persist updated listing price/amount and emit update.
         listing.amount = uint128(newAmount);
@@ -477,7 +477,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         listing.filled = uint128(uint256(listing.filled) + fillAmount);
         uint256 oldCommitted = committedBalance[listing.seller];
         committedBalance[listing.seller] = oldCommitted - fillAmount;
-        emit CommittedBalanceUpdated(listing.seller, oldCommitted, oldCommitted - fillAmount, "listing_filled");
+        emit CommittedBalanceUpdated(listing.seller, oldCommitted, oldCommitted - fillAmount, CommittedBalanceCause.ListingFilled);
 
         // 5. Transfer seller proceeds directly from buyer.
         IERC20(listing.paymentToken).safeTransferFrom(msg.sender, listing.seller, sellerPayment);

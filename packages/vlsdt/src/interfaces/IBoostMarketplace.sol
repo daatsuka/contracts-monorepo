@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
+/// @notice Cause of a committed balance change.
+enum CommittedBalanceCause {
+    ListingCreated,
+    ListingCancelled,
+    ListingUpdated,
+    ListingFilled
+}
+
 /// @notice Sell listing for boost capacity.
 struct SellListing {
     address seller;
@@ -83,12 +91,12 @@ interface IBoostMarketplace {
     /// @param seller The seller address.
     /// @param oldBalance Previous committed balance.
     /// @param newBalance New committed balance.
-    /// @param cause What triggered the change (e.g. "listing_created").
+    /// @param cause What triggered the change.
     event CommittedBalanceUpdated(
         address indexed seller,
         uint256 oldBalance,
         uint256 newBalance,
-        bytes32 cause
+        CommittedBalanceCause cause
     );
 
     /// @notice Emitted when an offer's escrowed funds change.
