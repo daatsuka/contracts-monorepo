@@ -189,31 +189,27 @@ contract vlBoost is IvlBoost {
         newTs = block.timestamp;
     }
 
-    /// @notice Write checkpoint to storage and return updated balance.
+    /// @notice Write checkpoint for both delegated and received to storage.
     /// @param user The user address.
-    /// @param isDelegated True for delegated, false for received.
-    /// @return balance The updated balance (also written to storage).
-    function _checkpointWrite(address user, bool isDelegated) internal returns (uint256 balance) {
-        // 1. Compute the up-to-date balance in memory.
+    /// @return delegated The updated delegated-out balance.
+    /// @return received The updated received balance.
+    function _checkpointWrite(address user) internal returns (uint256 delegated, uint256 received) {
         uint256 newTs;
-        (balance, newTs) = _checkpointRead(user, isDelegated);
 
-        // 2. Persist the refreshed balance and checkpoint timestamp in storage.
-        if (isDelegated) {
-            delegatedTotal[user] = balance;
-            delegatedLastUpdate[user] = newTs;
-        } else {
-            receivedTotal[user] = balance;
-            receivedLastUpdate[user] = newTs;
-        }
+        (delegated, newTs) = _checkpointRead(user, true);
+        delegatedTotal[user] = delegated;
+        delegatedLastUpdate[user] = newTs;
+
+        (received, newTs) = _checkpointRead(user, false);
+        receivedTotal[user] = received;
+        receivedLastUpdate[user] = newTs;
     }
 
     /// @notice Checkpoint a user's delegated and received balances.
     /// @dev Updates storage with current balances after processing expirations.
     /// @param user The user address to checkpoint.
     function checkpointUser(address user) external override {
-        _checkpointWrite(user, true);
-        _checkpointWrite(user, false);
+        _checkpointWrite(user);
     }
 
     ////////////////////////////////////////////////////////////////
@@ -244,7 +240,7 @@ contract vlBoost is IvlBoost {
         require(alignedEndtime <= nextWeek + MAX_DURATION_WEEKS * WEEK, INVALID_EXPIRY());
 
         // 3. Refresh delegator state, compute available voting power, and enforce capacity.
-        uint256 currentDelegated = _checkpointWrite(delegator, true);
+        (uint256 currentDelegated,) = _checkpointWrite(delegator);
         uint256 votingPower = vlSDT.balanceOf(delegator);
         if (currentDelegated > votingPower) currentDelegated = votingPower;
 
@@ -256,7 +252,7 @@ contract vlBoost is IvlBoost {
         delegatedExpiring[delegator][alignedEndtime] += amount;
 
         // 5. Book delegated-in amount for recipient with the same expiry bucket.
-        uint256 currentReceived = _checkpointWrite(recipient, false);
+        (, uint256 currentReceived) = _checkpointWrite(recipient);
         receivedTotal[recipient] = currentReceived + amount;
         receivedExpiring[recipient][alignedEndtime] += amount;
 
