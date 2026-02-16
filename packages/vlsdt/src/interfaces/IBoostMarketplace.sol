@@ -15,12 +15,12 @@ struct SellListing {
 /// @notice Buy offer for boost.
 struct BuyOffer {
     address buyer;
+    uint96 pricePerWeek;     // price per vlSDT per week
     address paymentToken;
-    uint128 amount;          // vlSDT boost amount wanted
-    uint128 filled;          // amount already filled
-    uint128 pricePerWeek;    // price per vlSDT per week
     uint32 duration;         // weeks of boost wanted
     uint64 expiry;           // required, funds locked until then
+    uint128 amount;          // vlSDT boost amount wanted
+    uint128 filled;          // amount already filled
     uint256 escrowRemaining; // remaining escrow in contract for this offer
 }
 

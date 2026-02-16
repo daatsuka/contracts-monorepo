@@ -335,7 +335,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(expiry > block.timestamp, INVALID_EXPIRY());
         require(expiry <= type(uint64).max, VALUE_TOO_LARGE());
         require(amount <= type(uint128).max, VALUE_TOO_LARGE());
-        require(pricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
+        require(pricePerWeek <= type(uint96).max, VALUE_TOO_LARGE());
         require(duration != 0 && duration <= maxDurationWeeks, INVALID_DURATION());
 
         // 2. Compute required escrow for full order (worst-case effective duration).
@@ -350,12 +350,12 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         _offers[offerId] = BuyOffer({
             buyer: msg.sender,
+            pricePerWeek: uint96(pricePerWeek),
             paymentToken: paymentToken,
-            amount: uint128(amount),
-            filled: 0,
-            pricePerWeek: uint128(pricePerWeek),
             duration: uint32(duration),
             expiry: uint64(expiry),
+            amount: uint128(amount),
+            filled: 0,
             escrowRemaining: totalEscrow
         });
 
@@ -407,7 +407,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(newAmount >= minOrderAmount, BELOW_MINIMUM());
         require(newAmount >= offer.filled, INSUFFICIENT_AMOUNT());
         require(newAmount <= type(uint128).max, VALUE_TOO_LARGE());
-        require(newPricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
+        require(newPricePerWeek <= type(uint96).max, VALUE_TOO_LARGE());
 
         // 2. Recompute escrow needed for remaining fillable amount at new price (worst-case duration).
         uint256 neededFunds = _maxEscrow(newAmount - offer.filled, newPricePerWeek, offer.duration);
@@ -426,7 +426,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         uint256 oldEscrowRemaining = offer.escrowRemaining;
 
         offer.amount = uint128(newAmount);
-        offer.pricePerWeek = uint128(newPricePerWeek);
+        offer.pricePerWeek = uint96(newPricePerWeek);
         offer.escrowRemaining = neededFunds;
 
         // 5. Emit escrow delta and offer update events.
