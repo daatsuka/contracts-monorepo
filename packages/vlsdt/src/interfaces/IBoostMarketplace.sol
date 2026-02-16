@@ -85,7 +85,6 @@ interface IBoostMarketplace {
     event MinOrderAmountUpdated(uint256 oldMinOrderAmount, uint256 newMinOrderAmount);
     event MinFillAmountUpdated(uint256 oldMinFillAmount, uint256 newMinFillAmount);
     event MaxDurationWeeksUpdated(uint256 oldMaxDurationWeeks, uint256 newMaxDurationWeeks);
-    event GovernanceTransferred(address indexed oldGovernance, address indexed newGovernance);
 
     /// @notice Emitted when a seller's committed balance changes.
     /// @param seller The seller address.
@@ -126,7 +125,6 @@ interface IBoostMarketplace {
     error BELOW_MINIMUM();
     error NOT_OWNER();
     error NOT_OPERATOR();
-    error AUTH_GOVERNANCE_ONLY();
     error INVALID_FEE();
     error MAX_PAYMENT_EXCEEDED();
     error EXCEEDS_AVAILABLE_CAPACITY();

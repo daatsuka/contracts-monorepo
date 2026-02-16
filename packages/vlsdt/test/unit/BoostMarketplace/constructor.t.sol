@@ -26,7 +26,7 @@ contract BoostMarketplace__Constructor is Test {
     }
 
     function test_RevertGiven_GovernanceIsZero() external {
-        vm.expectRevert(IBoostMarketplace.ZERO_ADDRESS.selector);
+        vm.expectRevert(abi.encodeWithSignature("OwnableInvalidOwner(address)", address(0)));
         new BoostMarketplace(
             address(registry),
             address(0),
@@ -63,7 +63,7 @@ contract BoostMarketplace__Constructor is Test {
         );
 
         assertEq(address(marketplace.VL_BOOST()), address(registry));
-        assertEq(marketplace.governance(), gov);
+        assertEq(marketplace.owner(), gov);
         assertEq(marketplace.feeCollector(), collector);
         assertEq(marketplace.minOrderAmount(), 1e18);
         assertEq(marketplace.minFillAmount(), 0.1e18);

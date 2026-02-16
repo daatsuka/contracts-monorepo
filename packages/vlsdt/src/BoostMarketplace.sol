@@ -3,6 +3,7 @@ pragma solidity 0.8.28;
 
 import {IvlBoost} from "src/interfaces/IvlBoost.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {Ownable2Step, Ownable} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {SellListing, BuyOffer, CommittedBalanceCause, IBoostMarketplace} from "src/interfaces/IBoostMarketplace.sol";
@@ -12,7 +13,7 @@ import {SellListing, BuyOffer, CommittedBalanceCause, IBoostMarketplace} from "s
 /// @dev WARNING: payment tokens are assumed to be standard ERC20s with exact transfer semantics.
 ///      Fee-on-transfer, rebasing, or other exotic token mechanics can break escrow accounting.
 /// @custom:contact contact@stakedao.org
-contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
+contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
     ////////////////////////////////////////////////////////////////
@@ -31,12 +32,6 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     ////////////////////////////////////////////////////////////////
     /// --- STORAGE
     ///////////////////////////////////////////////////////////////
-
-    /// @notice Governance address.
-    address public governance;
-
-    /// @notice Future governance for 2-step transfer.
-    address public futureGovernance;
 
     /// @notice Fee collector address.
     address public feeCollector;
@@ -73,15 +68,6 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     mapping(address => uint256) public committedBalance;
 
     ////////////////////////////////////////////////////////////////
-    /// --- MODIFIERS
-    ///////////////////////////////////////////////////////////////
-
-    modifier onlyGovernance() {
-        require(msg.sender == governance, AUTH_GOVERNANCE_ONLY());
-        _;
-    }
-
-    ////////////////////////////////////////////////////////////////
     /// --- CONSTRUCTOR
     ///////////////////////////////////////////////////////////////
 
@@ -92,13 +78,11 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         uint256 _minOrderAmount,
         uint256 _minFillAmount,
         uint256 _maxDurationWeeks
-    ) {
-        require(_governance != address(0), ZERO_ADDRESS());
+    ) Ownable(_governance) {
         require(_boostRegistry != address(0), ZERO_ADDRESS());
 
         VL_BOOST = IvlBoost(_boostRegistry);
         require(_maxDurationWeeks <= VL_BOOST.MAX_DURATION_WEEKS(), EXCEEDS_VL_BOOST_MAX_DURATION());
-        governance = _governance;
         feeCollector = _feeCollector;
         minOrderAmount = _minOrderAmount;
         minFillAmount = _minFillAmount;
@@ -113,41 +97,27 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     /// --- GOVERNANCE
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Transfer governance (2-step).
-    function transferGovernance(address _futureGovernance) external onlyGovernance {
-        futureGovernance = _futureGovernance;
-    }
-
-    /// @notice Accept governance transfer.
-    function acceptGovernance() external {
-        require(msg.sender == futureGovernance, AUTH_GOVERNANCE_ONLY());
-        address oldGovernance = governance;
-        governance = futureGovernance;
-        futureGovernance = address(0);
-        emit GovernanceTransferred(oldGovernance, governance);
-    }
-
     /// @notice Set fee in basis points (max 10000).
-    function setFee(uint256 _feeBps) external onlyGovernance {
+    function setFee(uint256 _feeBps) external onlyOwner {
         require(_feeBps <= 10000, INVALID_FEE());
         emit FeeUpdated(feeBps, _feeBps);
         feeBps = _feeBps;
     }
 
     /// @notice Set fee collector.
-    function setFeeCollector(address _feeCollector) external onlyGovernance {
+    function setFeeCollector(address _feeCollector) external onlyOwner {
         emit FeeCollectorUpdated(feeCollector, _feeCollector);
         feeCollector = _feeCollector;
     }
 
     /// @notice Set minimum order amount.
-    function setMinOrderAmount(uint256 _minOrderAmount) external onlyGovernance {
+    function setMinOrderAmount(uint256 _minOrderAmount) external onlyOwner {
         emit MinOrderAmountUpdated(minOrderAmount, _minOrderAmount);
         minOrderAmount = _minOrderAmount;
     }
 
     /// @notice Set minimum fill amount.
-    function setMinFillAmount(uint256 _minFillAmount) external onlyGovernance {
+    function setMinFillAmount(uint256 _minFillAmount) external onlyOwner {
         emit MinFillAmountUpdated(minFillAmount, _minFillAmount);
         minFillAmount = _minFillAmount;
     }
@@ -155,7 +125,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     /// @notice Set maximum duration in weeks.
     /// @dev Capped at the registry's MAX_DURATION_WEEKS to prevent creating orders
     ///      that the registry would reject.
-    function setMaxDurationWeeks(uint256 _maxDurationWeeks) external onlyGovernance {
+    function setMaxDurationWeeks(uint256 _maxDurationWeeks) external onlyOwner {
         require(_maxDurationWeeks <= VL_BOOST.MAX_DURATION_WEEKS(), EXCEEDS_VL_BOOST_MAX_DURATION());
         emit MaxDurationWeeksUpdated(maxDurationWeeks, _maxDurationWeeks);
         maxDurationWeeks = _maxDurationWeeks;

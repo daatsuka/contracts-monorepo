@@ -1,53 +1,54 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {BaseMarketplaceTest} from "test/Base.t.sol";
 import {IBoostMarketplace} from "src/interfaces/IBoostMarketplace.sol";
 
 contract BoostMarketplace__Governance is BaseMarketplaceTest {
-    address public newGovernance = makeAddr("newGovernance");
+    address public newOwner = makeAddr("newOwner");
 
-    // --- transferGovernance ---
+    // --- transferOwnership ---
 
-    function test_transferGovernance_RevertGiven_NotGovernance() external {
+    function test_transferOwnership_RevertGiven_NotOwner() external {
         vm.prank(seller);
-        vm.expectRevert(IBoostMarketplace.AUTH_GOVERNANCE_ONLY.selector);
-        marketplace.transferGovernance(newGovernance);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, seller));
+        marketplace.transferOwnership(newOwner);
     }
 
-    function test_transferGovernance_SetsFutureGovernance() external {
+    function test_transferOwnership_SetsPendingOwner() external {
         vm.prank(governance);
-        marketplace.transferGovernance(newGovernance);
-        assertEq(marketplace.futureGovernance(), newGovernance);
+        marketplace.transferOwnership(newOwner);
+        assertEq(marketplace.pendingOwner(), newOwner);
     }
 
-    // --- acceptGovernance ---
+    // --- acceptOwnership ---
 
-    function test_acceptGovernance_RevertGiven_NotFutureGovernance() external {
+    function test_acceptOwnership_RevertGiven_NotPendingOwner() external {
         vm.prank(governance);
-        marketplace.transferGovernance(newGovernance);
+        marketplace.transferOwnership(newOwner);
 
         vm.prank(seller);
-        vm.expectRevert(IBoostMarketplace.AUTH_GOVERNANCE_ONLY.selector);
-        marketplace.acceptGovernance();
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, seller));
+        marketplace.acceptOwnership();
     }
 
-    function test_acceptGovernance_TransfersGovernance() external {
+    function test_acceptOwnership_TransfersOwnership() external {
         vm.prank(governance);
-        marketplace.transferGovernance(newGovernance);
+        marketplace.transferOwnership(newOwner);
 
-        vm.prank(newGovernance);
-        marketplace.acceptGovernance();
+        vm.prank(newOwner);
+        marketplace.acceptOwnership();
 
-        assertEq(marketplace.governance(), newGovernance);
-        assertEq(marketplace.futureGovernance(), address(0));
+        assertEq(marketplace.owner(), newOwner);
+        assertEq(marketplace.pendingOwner(), address(0));
     }
 
     // --- setFee ---
 
-    function test_setFee_RevertGiven_NotGovernance() external {
+    function test_setFee_RevertGiven_NotOwner() external {
         vm.prank(seller);
-        vm.expectRevert(IBoostMarketplace.AUTH_GOVERNANCE_ONLY.selector);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, seller));
         marketplace.setFee(200);
     }
 
@@ -66,23 +67,23 @@ contract BoostMarketplace__Governance is BaseMarketplaceTest {
 
     // --- setFeeCollector ---
 
-    function test_setFeeCollector_RevertGiven_NotGovernance() external {
+    function test_setFeeCollector_RevertGiven_NotOwner() external {
         vm.prank(seller);
-        vm.expectRevert(IBoostMarketplace.AUTH_GOVERNANCE_ONLY.selector);
-        marketplace.setFeeCollector(newGovernance);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, seller));
+        marketplace.setFeeCollector(newOwner);
     }
 
     function test_setFeeCollector_UpdatesCollector() external {
         vm.prank(governance);
-        marketplace.setFeeCollector(newGovernance);
-        assertEq(marketplace.feeCollector(), newGovernance);
+        marketplace.setFeeCollector(newOwner);
+        assertEq(marketplace.feeCollector(), newOwner);
     }
 
     // --- setMinOrderAmount ---
 
-    function test_setMinOrderAmount_RevertGiven_NotGovernance() external {
+    function test_setMinOrderAmount_RevertGiven_NotOwner() external {
         vm.prank(seller);
-        vm.expectRevert(IBoostMarketplace.AUTH_GOVERNANCE_ONLY.selector);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, seller));
         marketplace.setMinOrderAmount(2e18);
     }
 
@@ -94,9 +95,9 @@ contract BoostMarketplace__Governance is BaseMarketplaceTest {
 
     // --- setMinFillAmount ---
 
-    function test_setMinFillAmount_RevertGiven_NotGovernance() external {
+    function test_setMinFillAmount_RevertGiven_NotOwner() external {
         vm.prank(seller);
-        vm.expectRevert(IBoostMarketplace.AUTH_GOVERNANCE_ONLY.selector);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, seller));
         marketplace.setMinFillAmount(0.2e18);
     }
 
@@ -108,9 +109,9 @@ contract BoostMarketplace__Governance is BaseMarketplaceTest {
 
     // --- setMaxDurationWeeks ---
 
-    function test_setMaxDurationWeeks_RevertGiven_NotGovernance() external {
+    function test_setMaxDurationWeeks_RevertGiven_NotOwner() external {
         vm.prank(seller);
-        vm.expectRevert(IBoostMarketplace.AUTH_GOVERNANCE_ONLY.selector);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, seller));
         marketplace.setMaxDurationWeeks(104);
     }
 
@@ -126,5 +127,4 @@ contract BoostMarketplace__Governance is BaseMarketplaceTest {
         vm.expectRevert(IBoostMarketplace.EXCEEDS_VL_BOOST_MAX_DURATION.selector);
         marketplace.setMaxDurationWeeks(53);
     }
-
 }
