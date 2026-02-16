@@ -229,6 +229,7 @@ contract vlBoost is IvlBoost {
         // 1. Validate caller permissions and basic inputs.
         require(amount != 0, ZERO_AMOUNT());
         require(recipient != address(0), ZERO_ADDRESS());
+        require(recipient != delegator, SELF_DELEGATION());
         require(msg.sender == delegator || _operators[delegator][msg.sender], NOT_OPERATOR());
 
         // 2. Align the expiry to a week boundary and validate duration constraints.

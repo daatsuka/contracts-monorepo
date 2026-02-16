@@ -171,15 +171,12 @@ contract vlBoost__Boost is Test {
         assertEq(registry.delegableBalance(delegator), 1000e18 - amount1 - amount2);
     }
 
-    function test_DelegatorCanSelfDelegate() external {
+    function test_RevertGiven_SelfDelegation() external {
         uint256 endtime = block.timestamp + 2 * WEEK;
 
         vm.prank(delegator);
+        vm.expectRevert(IvlBoost.SELF_DELEGATION.selector);
         registry.boost(delegator, AMOUNT, endtime, delegator);
-
-        // Self-delegation: delegatedOut and delegatedIn both increase
-        assertEq(registry.delegatedOut(delegator), AMOUNT);
-        assertEq(registry.delegatedIn(delegator), AMOUNT);
     }
 
     function test_MultipleDelegationsAccumulate() external {

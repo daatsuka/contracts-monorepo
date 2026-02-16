@@ -16,6 +16,7 @@ interface IvlBoost is IERC20Metadata {
     error INSUFFICIENT_BALANCE();
     error NOT_OPERATOR();
     error NON_TRANSFERABLE();
+    error SELF_DELEGATION();
 
     /// @notice Create a boost delegation.
     function boost(address delegator, uint256 amount, uint256 endtime, address recipient) external;
