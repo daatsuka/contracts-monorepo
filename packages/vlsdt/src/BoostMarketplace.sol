@@ -254,19 +254,16 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
         _validateAmountAndPrice(newAmount, newPricePerWeek);
         require(newAmount >= listing.filled, INSUFFICIENT_AMOUNT());
 
-        uint256 oldRemaining = listing.amount - listing.filled;
-        uint256 newRemaining = newAmount - listing.filled;
-
-        // 2. If increasing remaining amount, re-check available delegation capacity.
-        if (newRemaining > oldRemaining) {
-            uint256 delta = newRemaining - oldRemaining;
+        // 2. If increasing amount, re-check available delegation capacity.
+        if (newAmount > listing.amount) {
+            uint256 delta = newAmount - listing.amount;
             uint256 available = VL_BOOST.delegableBalance(msg.sender);
             require(available >= committedBalance[msg.sender] + delta, EXCEEDS_AVAILABLE_CAPACITY());
         }
 
         // 3. Recompute and persist committed capacity for seller.
         uint256 oldCommitted = committedBalance[msg.sender];
-        uint256 newCommitted = oldCommitted + newRemaining - oldRemaining;
+        uint256 newCommitted = oldCommitted + newAmount - listing.amount;
         committedBalance[msg.sender] = newCommitted;
         emit CommittedBalanceUpdated(msg.sender, oldCommitted, newCommitted, CommittedBalanceCause.ListingUpdated);
 
