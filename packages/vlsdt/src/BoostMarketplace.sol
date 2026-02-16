@@ -460,11 +460,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         uint256 remaining = listing.amount - listing.filled;
         require(fillAmount <= remaining, INSUFFICIENT_AMOUNT());
 
-        // 2. Re-validate seller authorization and current delegation capacity.
-        require(VL_BOOST.isOperator(listing.seller, address(this)), NOT_OPERATOR());
-        require(VL_BOOST.delegableBalance(listing.seller) >= fillAmount, INSUFFICIENT_AMOUNT());
-
-        // 3. Compute endtime first, then price based on actual delivered duration.
+        // 2. Compute endtime first, then price based on actual delivered duration.
         uint256 endtime = _calculateEndtime(duration);
         uint256 effectiveDuration = endtime - block.timestamp;
         uint256 totalPayment = fillAmount * listing.pricePerWeek * effectiveDuration / WEEK / PRECISION;
@@ -510,11 +506,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         uint256 remaining = offer.amount - offer.filled;
         require(fillAmount <= remaining, INSUFFICIENT_AMOUNT());
 
-        // 2. Verify seller authorization and delegation capacity.
-        require(VL_BOOST.isOperator(msg.sender, address(this)), NOT_OPERATOR());
-        require(VL_BOOST.delegableBalance(msg.sender) >= fillAmount, INSUFFICIENT_AMOUNT());
-
-        // 3. Compute endtime first, then price based on actual delivered duration.
+        // 2. Compute endtime first, then price based on actual delivered duration.
         uint256 endtime = _calculateEndtime(offer.duration);
         uint256 effectiveDuration = endtime - block.timestamp;
         uint256 totalPayment = fillAmount * offer.pricePerWeek * effectiveDuration / WEEK / PRECISION;

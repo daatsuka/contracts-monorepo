@@ -47,23 +47,6 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         marketplace.acceptOffer(offerId, AMOUNT + 1, 0);
     }
 
-    function test_RevertGiven_SellerNotOperator() external {
-        boostRegistry.setDelegableBalance(seller, AMOUNT);
-        // No operator approval
-        vm.prank(seller);
-        vm.expectRevert(IBoostMarketplace.NOT_OPERATOR.selector);
-        marketplace.acceptOffer(offerId, 1e18, 0);
-    }
-
-    function test_RevertGiven_SellerInsufficientBalance() external {
-        vm.prank(seller);
-        boostRegistry.setOperator(address(marketplace), true);
-        boostRegistry.setDelegableBalance(seller, 0);
-        vm.prank(seller);
-        vm.expectRevert(IBoostMarketplace.INSUFFICIENT_AMOUNT.selector);
-        marketplace.acceptOffer(offerId, 1e18, 0);
-    }
-
     function test_AcceptsOfferCorrectly() external {
         uint256 fillAmount = 5e18;
         uint256 totalPayment = _payment(fillAmount, PRICE, DURATION);

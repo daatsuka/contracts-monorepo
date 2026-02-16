@@ -69,29 +69,6 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         marketplace.fillListing(listingId, AMOUNT + 1, 1, type(uint256).max);
     }
 
-    function test_RevertGiven_SellerNoLongerOperator() external {
-        // Remove operator approval
-        vm.prank(seller);
-        boostRegistry.setOperator(address(marketplace), false);
-
-        uint256 totalPayment = _payment(1e18, PRICE, 1);
-        _setupBuyer(buyer, totalPayment);
-        vm.prank(buyer);
-        vm.expectRevert(IBoostMarketplace.NOT_OPERATOR.selector);
-        marketplace.fillListing(listingId, 1e18, 1, type(uint256).max);
-    }
-
-    function test_RevertGiven_SellerInsufficientBalance() external {
-        // Reduce seller's delegable balance
-        boostRegistry.setDelegableBalance(seller, 0);
-
-        uint256 totalPayment = _payment(1e18, PRICE, 1);
-        _setupBuyer(buyer, totalPayment);
-        vm.prank(buyer);
-        vm.expectRevert(IBoostMarketplace.INSUFFICIENT_AMOUNT.selector);
-        marketplace.fillListing(listingId, 1e18, 1, type(uint256).max);
-    }
-
     function test_FillsListingCorrectly() external {
         uint256 fillAmount = 5e18;
         uint256 duration = 2;
