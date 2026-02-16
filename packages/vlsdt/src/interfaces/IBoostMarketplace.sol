@@ -4,12 +4,12 @@ pragma solidity 0.8.28;
 /// @notice Sell listing for boost capacity.
 struct SellListing {
     address seller;
+    uint96 pricePerWeek;     // price per vlSDT per week (in payment token decimals)
     address paymentToken;
-    uint128 amount;          // vlSDT boost amount available
-    uint128 filled;          // amount already sold
-    uint128 pricePerWeek;    // price per vlSDT per week (in payment token decimals)
     uint32 maxDuration;      // max weeks buyer can purchase
     uint64 expiry;           // 0 = no expiry
+    uint128 amount;          // vlSDT boost amount available
+    uint128 filled;          // amount already sold
 }
 
 /// @notice Buy offer for boost.

@@ -217,7 +217,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(paymentToken != address(0), ZERO_ADDRESS());
         require(expiry <= type(uint64).max, VALUE_TOO_LARGE());
         require(amount <= type(uint128).max, VALUE_TOO_LARGE());
-        require(pricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
+        require(pricePerWeek <= type(uint96).max, VALUE_TOO_LARGE());
         require(expiry == 0 || expiry > block.timestamp, INVALID_EXPIRY());
         require(maxDuration != 0 && maxDuration <= maxDurationWeeks, INVALID_DURATION());
 
@@ -236,12 +236,12 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         _listings[listingId] = SellListing({
             seller: msg.sender,
+            pricePerWeek: uint96(pricePerWeek),
             paymentToken: paymentToken,
-            amount: uint128(amount),
-            filled: 0,
-            pricePerWeek: uint128(pricePerWeek),
             maxDuration: uint32(maxDuration),
-            expiry: uint64(expiry)
+            expiry: uint64(expiry),
+            amount: uint128(amount),
+            filled: 0
         });
 
         // 5. Emit the listing creation event.
@@ -284,7 +284,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
         require(newAmount >= minOrderAmount, BELOW_MINIMUM());
         require(newAmount <= type(uint128).max, VALUE_TOO_LARGE());
         require(newAmount >= listing.filled, INSUFFICIENT_AMOUNT());
-        require(newPricePerWeek <= type(uint128).max, VALUE_TOO_LARGE());
+        require(newPricePerWeek <= type(uint96).max, VALUE_TOO_LARGE());
 
         uint256 oldRemaining = listing.amount - listing.filled;
         uint256 newRemaining = newAmount - listing.filled;
@@ -304,7 +304,7 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
 
         // 4. Persist updated listing price/amount and emit update.
         listing.amount = uint128(newAmount);
-        listing.pricePerWeek = uint128(newPricePerWeek);
+        listing.pricePerWeek = uint96(newPricePerWeek);
         emit ListingUpdated(listingId, newAmount, newPricePerWeek);
     }
 
