@@ -26,6 +26,9 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
     /// @notice vlSDT precision (18 decimals).
     uint256 public constant PRECISION = 1e18;
 
+    /// @notice Maximum fee in basis points (10% = 1000).
+    uint256 public constant MAX_FEE_BPS = 1000;
+
     /// @notice Boost registry for creating delegations.
     IvlBoost public immutable VL_BOOST;
 
@@ -36,7 +39,7 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
     /// @notice Fee collector address.
     address public feeCollector;
 
-    /// @notice Fee in basis points (10000 = 100%).
+    /// @notice Fee in basis points (max 1000 = 10%).
     uint256 public feeBps;
 
     /// @notice Minimum order size in vlSDT.
@@ -99,7 +102,7 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
 
     /// @notice Set fee in basis points (max 10000).
     function setFee(uint256 _feeBps) external onlyOwner {
-        require(_feeBps <= 10000, INVALID_FEE());
+        require(_feeBps <= MAX_FEE_BPS, INVALID_FEE());
         emit FeeUpdated(feeBps, _feeBps);
         feeBps = _feeBps;
     }
