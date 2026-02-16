@@ -266,7 +266,7 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
 
         // 3. Recompute and persist committed capacity for seller.
         uint256 oldCommitted = committedBalance[msg.sender];
-        uint256 newCommitted = oldCommitted - oldRemaining + newRemaining;
+        uint256 newCommitted = oldCommitted + newRemaining - oldRemaining;
         committedBalance[msg.sender] = newCommitted;
         emit CommittedBalanceUpdated(msg.sender, oldCommitted, newCommitted, CommittedBalanceCause.ListingUpdated);
 
