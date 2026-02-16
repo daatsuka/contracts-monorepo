@@ -186,12 +186,9 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
     ) external nonReentrant returns (uint256 listingId) {
         // 1. Validate listing parameters.
         require(amount != 0, ZERO_AMOUNT());
-        require(pricePerWeek != 0, ZERO_PRICE());
-        require(amount >= minOrderAmount, BELOW_MINIMUM());
         require(paymentToken != address(0), ZERO_ADDRESS());
+        _validateAmountAndPrice(amount, pricePerWeek);
         require(expiry <= type(uint64).max, VALUE_TOO_LARGE());
-        require(amount <= type(uint128).max, VALUE_TOO_LARGE());
-        require(pricePerWeek <= type(uint96).max, VALUE_TOO_LARGE());
         require(expiry == 0 || expiry > block.timestamp, INVALID_EXPIRY());
         require(maxDuration != 0 && maxDuration <= maxDurationWeeks, INVALID_DURATION());
 
@@ -254,11 +251,8 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
 
         // 1. Validate ownership and new listing parameters.
         require(listing.seller == msg.sender, NOT_OWNER());
-        require(newPricePerWeek != 0, ZERO_PRICE());
-        require(newAmount >= minOrderAmount, BELOW_MINIMUM());
-        require(newAmount <= type(uint128).max, VALUE_TOO_LARGE());
+        _validateAmountAndPrice(newAmount, newPricePerWeek);
         require(newAmount >= listing.filled, INSUFFICIENT_AMOUNT());
-        require(newPricePerWeek <= type(uint96).max, VALUE_TOO_LARGE());
 
         uint256 oldRemaining = listing.amount - listing.filled;
         uint256 newRemaining = newAmount - listing.filled;
@@ -303,13 +297,10 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
     ) external nonReentrant returns (uint256 offerId) {
         // 1. Validate offer parameters.
         require(amount != 0, ZERO_AMOUNT());
-        require(pricePerWeek != 0, ZERO_PRICE());
-        require(amount >= minOrderAmount, BELOW_MINIMUM());
         require(paymentToken != address(0), ZERO_ADDRESS());
+        _validateAmountAndPrice(amount, pricePerWeek);
         require(expiry > block.timestamp, INVALID_EXPIRY());
         require(expiry <= type(uint64).max, VALUE_TOO_LARGE());
-        require(amount <= type(uint128).max, VALUE_TOO_LARGE());
-        require(pricePerWeek <= type(uint96).max, VALUE_TOO_LARGE());
         require(duration != 0 && duration <= maxDurationWeeks, INVALID_DURATION());
 
         // 2. Compute required escrow for full order (worst-case effective duration).
@@ -377,11 +368,8 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
 
         // 1. Validate ownership and new offer parameters.
         require(offer.buyer == msg.sender, NOT_OWNER());
-        require(newPricePerWeek != 0, ZERO_PRICE());
-        require(newAmount >= minOrderAmount, BELOW_MINIMUM());
+        _validateAmountAndPrice(newAmount, newPricePerWeek);
         require(newAmount >= offer.filled, INSUFFICIENT_AMOUNT());
-        require(newAmount <= type(uint128).max, VALUE_TOO_LARGE());
-        require(newPricePerWeek <= type(uint96).max, VALUE_TOO_LARGE());
 
         // 2. Recompute escrow needed for remaining fillable amount at new price (worst-case duration).
         uint256 neededFunds = _maxEscrow(newAmount - offer.filled, newPricePerWeek, offer.duration);
@@ -522,6 +510,14 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
     ////////////////////////////////////////////////////////////////
     /// --- INTERNAL FUNCTIONS
     ///////////////////////////////////////////////////////////////
+
+    /// @notice Validate common order parameters shared by create and update functions.
+    function _validateAmountAndPrice(uint256 amount, uint256 pricePerWeek) internal view {
+        require(pricePerWeek != 0, ZERO_PRICE());
+        require(amount >= minOrderAmount, BELOW_MINIMUM());
+        require(amount <= type(uint128).max, VALUE_TOO_LARGE());
+        require(pricePerWeek <= type(uint96).max, VALUE_TOO_LARGE());
+    }
 
     /// @notice Compute worst-case escrow for a given amount, price, and duration.
     /// @dev The effective duration is at most durationWeeks * WEEK + (WEEK - 1) seconds,
