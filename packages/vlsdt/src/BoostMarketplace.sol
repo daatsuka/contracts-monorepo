@@ -66,6 +66,10 @@ contract BoostMarketplace is IBoostMarketplace, ReentrancyGuard {
     uint256 public nextOfferId;
 
     /// @notice Committed (listed but unfilled) vlSDT per seller.
+    /// @dev This value can become stale if a seller delegates directly through vlBoost,
+    ///      reducing their delegableBalance below their committedBalance. In that case
+    ///      listings may fail to fill until the seller cancels and recreates them.
+    ///      Integrators should cross-check against vlBoost.delegableBalance().
     mapping(address => uint256) public committedBalance;
 
     ////////////////////////////////////////////////////////////////
