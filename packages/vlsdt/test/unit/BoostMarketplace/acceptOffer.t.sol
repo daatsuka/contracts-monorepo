@@ -59,7 +59,7 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         uint256 feeCollectorBalanceBefore = paymentToken.balanceOf(feeCollector);
 
         vm.expectEmit(true, true, true, true);
-        emit IBoostMarketplace.OfferAccepted(offerId, seller, fillAmount, totalPayment);
+        emit IBoostMarketplace.OfferAccepted(offerId, seller, buyer, fillAmount, totalPayment);
 
         vm.prank(seller);
         marketplace.acceptOffer(offerId, fillAmount, 0);

@@ -287,14 +287,17 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
     /// @param duration Weeks of boost wanted.
     /// @param paymentToken Token to pay with.
     /// @param expiry Expiry timestamp (required).
+    /// @param recipient Address to receive the boost delegation (address(0) = msg.sender).
     /// @return offerId The ID of the created offer.
     function createOffer(
         uint256 amount,
         uint256 pricePerWeek,
         uint256 duration,
         address paymentToken,
-        uint256 expiry
+        uint256 expiry,
+        address recipient
     ) external nonReentrant returns (uint256 offerId) {
+        if (recipient == address(0)) recipient = msg.sender;
         // 1. Validate offer parameters.
         require(amount != 0, ZERO_AMOUNT());
         require(paymentToken != address(0), ZERO_ADDRESS());
@@ -319,13 +322,14 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
             paymentToken: paymentToken,
             duration: uint32(duration),
             expiry: uint64(expiry),
+            recipient: recipient,
             amount: uint128(amount),
             filled: 0,
             escrowRemaining: totalEscrow
         });
 
         // 5. Emit creation and escrow snapshot events.
-        emit OfferCreated(offerId, msg.sender, amount, pricePerWeek, duration, paymentToken);
+        emit OfferCreated(offerId, msg.sender, recipient, amount, pricePerWeek, duration, paymentToken);
         emit OfferEscrowUpdated(offerId, 0, totalEscrow);
     }
 
@@ -405,12 +409,15 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
     /// @param fillAmount Amount of vlSDT boost to buy.
     /// @param duration Weeks of boost to purchase.
     /// @param maxTotalPayment Maximum total payment the buyer is willing to make (slippage protection).
+    /// @param recipient Address to receive the boost delegation (address(0) = msg.sender).
     function fillListing(
         uint256 listingId,
         uint256 fillAmount,
         uint256 duration,
-        uint256 maxTotalPayment
+        uint256 maxTotalPayment,
+        address recipient
     ) external nonReentrant {
+        if (recipient == address(0)) recipient = msg.sender;
         SellListing storage listing = _listings[listingId];
 
         // 1. Validate listing state and requested fill parameters.
@@ -446,11 +453,11 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
             emit FeeCollected(listing.paymentToken, fee);
         }
 
-        // 7. Create the boost delegation from seller to buyer for chosen duration.
-        VL_BOOST.boost(listing.seller, fillAmount, endtime, msg.sender);
+        // 7. Create the boost delegation from seller to recipient for chosen duration.
+        VL_BOOST.boost(listing.seller, fillAmount, endtime, recipient);
 
         // 8. Emit trade execution event.
-        emit ListingFilled(listingId, msg.sender, fillAmount, duration, totalPayment);
+        emit ListingFilled(listingId, msg.sender, recipient, fillAmount, duration, totalPayment);
     }
 
     /// @notice Accept a buy offer (seller action).
@@ -492,8 +499,8 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
             emit FeeCollected(offer.paymentToken, fee);
         }
 
-        // 7. Create delegation from seller to buyer for offer duration.
-        VL_BOOST.boost(msg.sender, fillAmount, endtime, offer.buyer);
+        // 7. Create delegation from seller to recipient for offer duration.
+        VL_BOOST.boost(msg.sender, fillAmount, endtime, offer.recipient);
 
         // 8. Auto-refund leftover escrow when offer is fully filled.
         if (offer.filled == offer.amount && offer.escrowRemaining > 0) {
@@ -504,7 +511,7 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
         }
 
         // 9. Emit offer acceptance event.
-        emit OfferAccepted(offerId, msg.sender, fillAmount, totalPayment);
+        emit OfferAccepted(offerId, msg.sender, offer.recipient, fillAmount, totalPayment);
     }
 
     ////////////////////////////////////////////////////////////////

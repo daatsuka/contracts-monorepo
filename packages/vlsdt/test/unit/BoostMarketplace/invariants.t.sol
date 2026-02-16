@@ -80,7 +80,7 @@ contract MarketplaceHandler is Test {
         registry.setDelegableBalance(SELLER, fillAmount);
 
         vm.prank(BUYER);
-        marketplace.fillListing(listingId, fillAmount, duration, type(uint256).max);
+        marketplace.fillListing(listingId, fillAmount, duration, type(uint256).max, address(0));
     }
 
     function cancelListing(uint8 _listingIdx) external {
@@ -106,7 +106,7 @@ contract MarketplaceHandler is Test {
         token.approve(address(marketplace), escrow);
 
         vm.prank(BUYER);
-        uint256 id = marketplace.createOffer(amount, price, duration, address(token), block.timestamp + 30 days);
+        uint256 id = marketplace.createOffer(amount, price, duration, address(token), block.timestamp + 30 days, address(0));
         offerIds.push(id);
         totalEscrowDeposited += escrow;
     }
@@ -359,7 +359,7 @@ contract BoostMarketplace__DurationCapInvariant is Test {
         if (offerDur == 0 || offerDur > maxDur) {
             vm.prank(buyer);
             vm.expectRevert(IBoostMarketplace.INVALID_DURATION.selector);
-            marketplace.createOffer(amount, price, offerDur, address(token), block.timestamp + 7 days);
+            marketplace.createOffer(amount, price, offerDur, address(token), block.timestamp + 7 days, address(0));
         } else {
             uint256 escrow = amount * price * (offerDur * 7 days + (7 days - 1)) / 7 days / 1e18;
             token.mint(buyer, escrow);
@@ -367,7 +367,7 @@ contract BoostMarketplace__DurationCapInvariant is Test {
             token.approve(address(marketplace), escrow);
 
             vm.prank(buyer);
-            marketplace.createOffer(amount, price, offerDur, address(token), block.timestamp + 7 days);
+            marketplace.createOffer(amount, price, offerDur, address(token), block.timestamp + 7 days, address(0));
         }
     }
 }

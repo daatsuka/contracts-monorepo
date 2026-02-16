@@ -12,43 +12,43 @@ contract BoostMarketplace__CreateOffer is BaseMarketplaceTest {
     function test_RevertGiven_ZeroAmount() external {
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.ZERO_AMOUNT.selector);
-        marketplace.createOffer(0, PRICE, DURATION, address(paymentToken), block.timestamp + 7 days);
+        marketplace.createOffer(0, PRICE, DURATION, address(paymentToken), block.timestamp + 7 days, address(0));
     }
 
     function test_RevertGiven_BelowMinimum() external {
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.BELOW_MINIMUM.selector);
-        marketplace.createOffer(MIN_ORDER_AMOUNT - 1, PRICE, DURATION, address(paymentToken), block.timestamp + 7 days);
+        marketplace.createOffer(MIN_ORDER_AMOUNT - 1, PRICE, DURATION, address(paymentToken), block.timestamp + 7 days, address(0));
     }
 
     function test_RevertGiven_ZeroPrice() external {
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.ZERO_PRICE.selector);
-        marketplace.createOffer(AMOUNT, 0, DURATION, address(paymentToken), block.timestamp + 7 days);
+        marketplace.createOffer(AMOUNT, 0, DURATION, address(paymentToken), block.timestamp + 7 days, address(0));
     }
 
     function test_RevertGiven_ZeroDuration() external {
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.INVALID_DURATION.selector);
-        marketplace.createOffer(AMOUNT, PRICE, 0, address(paymentToken), block.timestamp + 7 days);
+        marketplace.createOffer(AMOUNT, PRICE, 0, address(paymentToken), block.timestamp + 7 days, address(0));
     }
 
     function test_RevertGiven_DurationExceedsMax() external {
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.INVALID_DURATION.selector);
-        marketplace.createOffer(AMOUNT, PRICE, MAX_DURATION_WEEKS + 1, address(paymentToken), block.timestamp + 7 days);
+        marketplace.createOffer(AMOUNT, PRICE, MAX_DURATION_WEEKS + 1, address(paymentToken), block.timestamp + 7 days, address(0));
     }
 
     function test_RevertGiven_ZeroPaymentToken() external {
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.ZERO_ADDRESS.selector);
-        marketplace.createOffer(AMOUNT, PRICE, DURATION, address(0), block.timestamp + 7 days);
+        marketplace.createOffer(AMOUNT, PRICE, DURATION, address(0), block.timestamp + 7 days, address(0));
     }
 
     function test_RevertGiven_ExpiryInPast() external {
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.INVALID_EXPIRY.selector);
-        marketplace.createOffer(AMOUNT, PRICE, DURATION, address(paymentToken), block.timestamp);
+        marketplace.createOffer(AMOUNT, PRICE, DURATION, address(paymentToken), block.timestamp, address(0));
     }
 
     function test_CreatesOfferAndEscrowsFunds() external {
@@ -59,10 +59,10 @@ contract BoostMarketplace__CreateOffer is BaseMarketplaceTest {
         uint256 buyerBalanceBefore = paymentToken.balanceOf(buyer);
 
         vm.expectEmit(true, true, true, true);
-        emit IBoostMarketplace.OfferCreated(1, buyer, AMOUNT, PRICE, DURATION, address(paymentToken));
+        emit IBoostMarketplace.OfferCreated(1, buyer, buyer, AMOUNT, PRICE, DURATION, address(paymentToken));
 
         vm.prank(buyer);
-        uint256 offerId = marketplace.createOffer(AMOUNT, PRICE, DURATION, address(paymentToken), expiry);
+        uint256 offerId = marketplace.createOffer(AMOUNT, PRICE, DURATION, address(paymentToken), expiry, address(0));
 
         assertEq(offerId, 1);
         assertEq(marketplace.nextOfferId(), 2);
@@ -73,6 +73,7 @@ contract BoostMarketplace__CreateOffer is BaseMarketplaceTest {
 
         BuyOffer memory offer = marketplace.getOffer(offerId);
         assertEq(offer.buyer, buyer);
+        assertEq(offer.recipient, buyer);
         assertEq(offer.amount, AMOUNT);
         assertEq(offer.filled, 0);
         assertEq(offer.pricePerWeek, PRICE);

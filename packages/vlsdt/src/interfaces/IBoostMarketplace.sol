@@ -27,6 +27,7 @@ struct BuyOffer {
     address paymentToken;
     uint32 duration;         // weeks of boost wanted
     uint64 expiry;           // required, funds locked until then
+    address recipient;       // who receives the boost delegation (buyer if address(0) at creation)
     uint128 amount;          // vlSDT boost amount wanted
     uint128 filled;          // amount already filled
     uint256 escrowRemaining; // remaining escrow in contract for this offer
@@ -53,6 +54,7 @@ interface IBoostMarketplace {
     event ListingFilled(
         uint256 indexed listingId,
         address indexed buyer,
+        address indexed recipient,
         uint256 amount,
         uint256 duration,
         uint256 totalPaid
@@ -61,6 +63,7 @@ interface IBoostMarketplace {
     event OfferCreated(
         uint256 indexed offerId,
         address indexed buyer,
+        address indexed recipient,
         uint256 amount,
         uint256 pricePerWeek,
         uint256 duration,
@@ -74,6 +77,7 @@ interface IBoostMarketplace {
     event OfferAccepted(
         uint256 indexed offerId,
         address indexed seller,
+        address indexed recipient,
         uint256 amount,
         uint256 totalPaid
     );

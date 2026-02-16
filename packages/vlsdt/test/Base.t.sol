@@ -96,7 +96,8 @@ abstract contract BaseMarketplaceTest is Test {
             pricePerWeek,
             duration,
             address(paymentToken),
-            block.timestamp + 7 days
+            block.timestamp + 7 days,
+            address(0)
         );
     }
 

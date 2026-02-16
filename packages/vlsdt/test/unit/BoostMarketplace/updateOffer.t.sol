@@ -77,7 +77,7 @@ contract BoostMarketplace__UpdateOffer__EscrowConservation is BaseMarketplaceTes
         _setupBuyer(buyer, totalEscrow);
         vm.prank(buyer);
         uint256 offerId = marketplace.createOffer(
-            amount, price, duration, address(paymentToken), block.timestamp + 7 days
+            amount, price, duration, address(paymentToken), block.timestamp + 7 days, address(0)
         );
 
         // Seller accepts partial fill

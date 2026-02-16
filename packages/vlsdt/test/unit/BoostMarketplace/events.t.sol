@@ -56,7 +56,7 @@ contract BoostMarketplace__Events is BaseMarketplaceTest {
         emit IBoostMarketplace.CommittedBalanceUpdated(seller, AMOUNT, AMOUNT - fillAmount, CommittedBalanceCause.ListingFilled);
 
         vm.prank(buyer);
-        marketplace.fillListing(listingId, fillAmount, 2, type(uint256).max);
+        marketplace.fillListing(listingId, fillAmount, 2, type(uint256).max, address(0));
     }
 
     // ─── OfferEscrowUpdated ───
@@ -69,7 +69,7 @@ contract BoostMarketplace__Events is BaseMarketplaceTest {
         emit IBoostMarketplace.OfferEscrowUpdated(1, 0, totalEscrow);
 
         vm.prank(buyer);
-        marketplace.createOffer(AMOUNT, PRICE, DURATION, address(paymentToken), block.timestamp + 7 days);
+        marketplace.createOffer(AMOUNT, PRICE, DURATION, address(paymentToken), block.timestamp + 7 days, address(0));
     }
 
     function test_EmitsOfferEscrowUpdated_OnCancelOffer() external {

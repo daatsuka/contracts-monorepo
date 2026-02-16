@@ -16,7 +16,7 @@ contract BoostMarketplace__ZeroPayment is BaseMarketplaceTest {
         _setupBuyer(buyer, 1e18); // enough for approval
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.ZERO_PAYMENT.selector);
-        marketplace.createOffer(1, 1, 1, address(paymentToken), block.timestamp + 7 days);
+        marketplace.createOffer(1, 1, 1, address(paymentToken), block.timestamp + 7 days, address(0));
     }
 
     function test_RevertGiven_FillListingZeroPayment() external {
@@ -34,7 +34,7 @@ contract BoostMarketplace__ZeroPayment is BaseMarketplaceTest {
         _setupBuyer(buyer, 1e18);
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.ZERO_PAYMENT.selector);
-        marketplace.fillListing(listingId, 1, 1, type(uint256).max);
+        marketplace.fillListing(listingId, 1, 1, type(uint256).max, address(0));
     }
 
     function test_RevertGiven_AcceptOfferZeroPayment() external {
@@ -48,7 +48,7 @@ contract BoostMarketplace__ZeroPayment is BaseMarketplaceTest {
         uint256 escrow = _worstCaseEscrow(1e18, 1, 1);
         _setupBuyer(buyer, escrow);
         vm.prank(buyer);
-        uint256 offerId = marketplace.createOffer(1e18, 1, 1, address(paymentToken), block.timestamp + 7 days);
+        uint256 offerId = marketplace.createOffer(1e18, 1, 1, address(paymentToken), block.timestamp + 7 days, address(0));
 
         // Accept with fillAmount=1 → payment = 1*1*effectiveDuration/WEEK/1e18 = 0
         _setupSeller(seller, 1);
@@ -68,7 +68,7 @@ contract BoostMarketplace__ZeroPayment is BaseMarketplaceTest {
         uint256 escrow = _worstCaseEscrow(amount, price, duration);
         _setupBuyer(buyer, escrow);
         vm.prank(buyer);
-        uint256 offerId = marketplace.createOffer(amount, price, duration, address(paymentToken), block.timestamp + 7 days);
+        uint256 offerId = marketplace.createOffer(amount, price, duration, address(paymentToken), block.timestamp + 7 days, address(0));
 
         // Update to a tiny price that truncates to zero
         // newAmount=1, newPrice=1, duration=1 → worstCaseEscrow = 1*1*(WEEK+WEEK-1)/WEEK/1e18 = 0
