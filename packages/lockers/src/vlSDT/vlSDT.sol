@@ -14,7 +14,7 @@ import {IBoostRegistry} from "../interfaces/IBoostRegistry.sol";
  * @notice Vote Locked SDT - replaces veSDT with flat voting power and 8-week unstake delay
  * @dev Non-transferable ERC20. Mints on stake, burns on unstake.
  *      totalSupply() always equals total voting power.
- *      Stores checkpoints for FeeDistributor to query historical balances.
+ *      Stores checkpoints for satellite contracts to query historical balances.
  *      Uses OpenZeppelin Checkpoints.Trace208 for audited checkpoint management.
  *
  *      Unstake request IDs:
@@ -25,6 +25,11 @@ import {IBoostRegistry} from "../interfaces/IBoostRegistry.sol";
  *      Enabled only when penaltyConfig.penaltyReceiver != address(0).
  *      Penalty decays linearly: penaltyBps = maxPenaltyBps * remainingTime / totalDelay.
  *      Governance updates to maxPenaltyBps require PENALTY_UPDATE_DELAY before taking effect.
+ *
+ *      Operators:
+ *      vlSDT is the single source of truth for operator authorization across all satellite contracts.
+ *      Any contract in the vlSDT ecosystem can call isOperator() to gate privileged actions.
+ *      Governance manages the operator set via setOperatorAuthorization().
  *
  *      Delegation:
  *      unstake() enforces amount + BOOST_REGISTRY.delegatedOut(user) <= balance.
@@ -89,6 +94,11 @@ contract vlSDT is ERC20, Ownable2Step, ReentrancyGuard {
     /// @notice Penalty configuration (penaltyReceiver, maxPenalty, pendingMaxPenalty, effectiveTimestamp)
     PenaltyConfig public penaltyConfig;
 
+    /// @notice Addresses authorized as operators across all satellite contracts in the vlSDT ecosystem
+    /// @dev Satellite contracts call isOperator() to gate privileged actions. The operator role is
+    ///      intentionally agnostic: each satellite contract decides which of its actions operators may perform.
+    mapping(address operator => bool) public operators;
+
     ///////////////////////////////////////////////////////////////
     /// --- EVENTS
     ///////////////////////////////////////////////////////////////
@@ -100,6 +110,7 @@ contract vlSDT is ERC20, Ownable2Step, ReentrancyGuard {
     event PenaltyReceiverSet(address indexed oldFeeDistributor, address indexed newFeeDistributor);
     event MaxPenaltyUpdateScheduled(uint256 currentMaxBps, uint256 pendingMaxBps, uint256 effectiveTimestamp);
     event MaxPenaltyUpdateApplied(uint256 oldMaxBps, uint256 newMaxBps);
+    event OperatorAuthorizationSet(address indexed operator, bool authorized);
     event Withdrawn(uint256 indexed id, address indexed owner, address indexed recipient, uint256 amount);
     event WithdrawnEarly(
         uint256 indexed id, address indexed owner, address indexed recipient, uint256 amount, uint256 penaltyAmount
@@ -449,6 +460,21 @@ contract vlSDT is ERC20, Ownable2Step, ReentrancyGuard {
     }
 
     ///////////////////////////////////////////////////////////////
+    /// --- OPERATORS
+    ///////////////////////////////////////////////////////////////
+
+    /**
+     * @notice Check if an address is an authorized operator
+     * @dev Satellite contracts call this to gate privileged actions. Each contract decides independently
+     *      which of its functions operators may invoke.
+     * @param operator Address to check
+     * @return authorized True if authorized, false otherwise
+     */
+    function isOperator(address operator) external view returns (bool authorized) {
+        authorized = operators[operator];
+    }
+
+    ///////////////////////////////////////////////////////////////
     /// --- GOVERNANCE
     ///////////////////////////////////////////////////////////////
 
@@ -488,6 +514,19 @@ contract vlSDT is ERC20, Ownable2Step, ReentrancyGuard {
         penaltyConfig.effectiveTimestamp = effectiveAt;
 
         emit MaxPenaltyUpdateScheduled(uint256(config.maxPenaltyBps), _newMaxPenaltyBps, uint256(effectiveAt));
+    }
+
+    /**
+     * @notice Authorize or revoke an operator across the vlSDT ecosystem
+     * @dev The operator role is agnostic: satellite contracts call isOperator() and decide
+     *      independently which of their privileged actions operators may perform.
+     *      Only callable by owner (governance).
+     * @param operator Address to authorize or revoke
+     * @param authorized True to authorize, false to revoke
+     */
+    function setOperatorAuthorization(address operator, bool authorized) external onlyOwner {
+        operators[operator] = authorized;
+        emit OperatorAuthorizationSet(operator, authorized);
     }
 
     /**

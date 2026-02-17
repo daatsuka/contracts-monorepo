@@ -99,9 +99,6 @@ contract FeeDistributor is Ownable2Step, ReentrancyGuard {
     /// @notice Last claimed epoch timestamp per user
     mapping(address user => uint256 epoch) public lastClaimedEpoch;
 
-    /// @notice Addresses authorized to claim rewards for other users
-    mapping(address operator => bool) public operators;
-
     /// @notice Address to receive tokens on emergency recovery
     address public emergencyAddress;
 
@@ -117,7 +114,6 @@ contract FeeDistributor is Ownable2Step, ReentrancyGuard {
     event Deposited(address indexed depositor, uint256 amount);
     event Recovered(address indexed emergencyAddress, address indexed token, uint256 amount);
     event EmergencyAddressUpdated(address indexed newEmergencyAddress);
-    event OperatorAuthorizationSet(address indexed operator, bool authorized);
     event Killed();
 
     error ContractKilled();
@@ -127,9 +123,9 @@ contract FeeDistributor is Ownable2Step, ReentrancyGuard {
     error NoStakers();
     error OnlyOperator();
 
-    /// @notice Modifier to check if the caller is an authorized operator
+    /// @notice Modifier to check if the caller is an authorized operator in the vlSDT galaxy of contracts
     modifier onlyOperator() {
-        require(operators[msg.sender], OnlyOperator());
+        require(VLSDT.isOperator(msg.sender), OnlyOperator());
         _;
     }
 
@@ -489,16 +485,5 @@ contract FeeDistributor is Ownable2Step, ReentrancyGuard {
         require(_emergencyAddress != address(0), ZeroAddress());
         emergencyAddress = _emergencyAddress;
         emit EmergencyAddressUpdated(_emergencyAddress);
-    }
-
-    /**
-     * @notice Give authorization to a operator to claim rewards for another users
-     * @dev Only callable by owner.
-     * @param operator Address to set authorization for
-     * @param authorized Whether the operator is authorized
-     */
-    function setOperatorAuthorization(address operator, bool authorized) external onlyOwner {
-        operators[operator] = authorized;
-        emit OperatorAuthorizationSet(operator, authorized);
     }
 }

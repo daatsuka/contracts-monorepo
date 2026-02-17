@@ -68,6 +68,9 @@ interface IVlSDT {
     /// @notice Emitted when a pending maximum penalty update is applied
     event MaxPenaltyUpdateApplied(uint256 oldMaxBps, uint256 newMaxBps);
 
+    /// @notice Emitted when an operator authorization is set or revoked
+    event OperatorAuthorizationSet(address indexed operator, bool authorized);
+
     // =========================================================================
     //                                 ERRORS
     // =========================================================================
@@ -108,6 +111,7 @@ interface IVlSDT {
 
     function nonce() external view returns (uint96);
     function unstakeDelay() external view returns (uint160);
+    function operators(address operator) external view returns (bool);
 
     function unstakeRequests(uint256 id) external view returns (uint160 amount, uint48 deadline, uint48 createdAt);
     function penaltyConfig()
@@ -181,6 +185,8 @@ interface IVlSDT {
     function setPenaltyReceiver(address _penaltyReceiver) external;
     function scheduleMaxPenaltyUpdate(uint256 _newMaxPenaltyBps) external;
     function applyMaxPenaltyUpdate() external;
+    function setOperatorAuthorization(address operator, bool authorized) external;
+    function isOperator(address operator) external view returns (bool);
 
     // =========================================================================
     //                         OWNABLE2STEP FUNCTIONS

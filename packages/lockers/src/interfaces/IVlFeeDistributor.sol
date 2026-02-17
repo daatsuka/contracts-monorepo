@@ -29,6 +29,7 @@ interface IVlFeeDistributor {
     error ZeroAmount();
     error CannotRecoverRewardToken();
     error NoStakers();
+    error OnlyOperator();
 
     ////////////////////////////////////////////////////////////////
     /// --- CONSTANTS
@@ -135,9 +136,4 @@ interface IVlFeeDistributor {
     /// @notice Update emergency return address
     /// @param _emergencyAddress New emergency return address
     function setEmergencyAddress(address _emergencyAddress) external;
-
-    /// @notice Give authorization to a operator to claim rewards for another users
-    /// @param operator Address to set authorization for
-    /// @param authorized Whether the operator is authorized
-    function setOperatorAuthorization(address operator, bool authorized) external;
 }
