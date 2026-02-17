@@ -6,15 +6,31 @@ import {Ownable2Step, Ownable} from "@openzeppelin/contracts/access/Ownable2Step
 import {ERC20, IERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 import {Checkpoints} from "@openzeppelin/contracts/utils/structs/Checkpoints.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {IBoostRegistry} from "../interfaces/IBoostRegistry.sol";
 
-/// @title vlSDT
-/// @notice Vote Locked SDT - replaces veSDT with flat voting power and 8-week unstake delay
-/// @dev Non-transferable ERC20. Mints on stake, burns on unstake.
-///      totalSupply() always equals total voting power.
-///      Stores checkpoints for FeeDistributor to query historical balances.
-///      Uses OpenZeppelin Checkpoints.Trace208 for audited checkpoint management.
-contract vlSDT is ERC20, Ownable2Step {
+/**
+ * @title vlSDT
+ * @notice Vote Locked SDT - replaces veSDT with flat voting power and 8-week unstake delay
+ * @dev Non-transferable ERC20. Mints on stake, burns on unstake.
+ *      totalSupply() always equals total voting power.
+ *      Stores checkpoints for FeeDistributor to query historical balances.
+ *      Uses OpenZeppelin Checkpoints.Trace208 for audited checkpoint management.
+ *
+ *      Unstake request IDs:
+ *      Encoded as (nonce << 160) | owner. To recover owner: address(uint160(id)).
+ *      To recover nonce: uint96(id >> 160). Required for off-chain indexing and event parsing.
+ *
+ *      Early exit:
+ *      Enabled only when penaltyConfig.penaltyReceiver != address(0).
+ *      Penalty decays linearly: penaltyBps = maxPenaltyBps * remainingTime / totalDelay.
+ *      Governance updates to maxPenaltyBps require PENALTY_UPDATE_DELAY before taking effect.
+ *
+ *      Delegation:
+ *      unstake() enforces amount + BOOST_REGISTRY.delegatedOut(user) <= balance.
+ *      stake(), cancelUnstake(), and withdraw() are unaffected by delegation.
+ */
+contract vlSDT is ERC20, Ownable2Step, ReentrancyGuard {
     using Checkpoints for Checkpoints.Trace208;
     using SafeCast for uint256;
 
@@ -26,10 +42,26 @@ contract vlSDT is ERC20, Ownable2Step {
     address public constant VE_SDT = DAO.VESDT;
     address public immutable BOOST_REGISTRY;
 
-    /// @dev Packed into single slot.
+    /// @notice Grace period before penalty updates take effect
+    /// @dev Protects users from being front-run by governance penalty increases
+    uint256 public constant PENALTY_UPDATE_DELAY = 7 days;
+
+    ///////////////////////////////////////////////////////////////
+    /// --- STRUCTS
+    ///////////////////////////////////////////////////////////////
+
     struct UnstakeRequest {
-        uint208 amount;
+        uint160 amount;
         uint48 deadline;
+        uint48 createdAt;
+    }
+
+    /// @notice Penalty configuration with 2-step update mechanism
+    struct PenaltyConfig {
+        address penaltyReceiver;
+        uint24 maxPenaltyBps;
+        uint24 pendingMaxPenaltyBps;
+        uint48 effectiveTimestamp;
     }
 
     ///////////////////////////////////////////////////////////////
@@ -54,15 +86,28 @@ contract vlSDT is ERC20, Ownable2Step {
     /// @dev Trace208:{uint48 key, uint208 value}. The key is the timestamp and the value is the total supply
     Checkpoints.Trace208 internal _totalSupplyCheckpoints;
 
+    /// @notice Penalty configuration (penaltyReceiver, maxPenalty, pendingMaxPenalty, effectiveTimestamp)
+    PenaltyConfig public penaltyConfig;
+
     ///////////////////////////////////////////////////////////////
-    /// --- EVENTS / ERRORS / CONSTRUCTOR
+    /// --- EVENTS
     ///////////////////////////////////////////////////////////////
 
     event Staked(address indexed caller, address indexed recipient, uint256 amount);
     event UnstakeRequested(uint256 indexed id, address indexed owner, uint256 amount, uint256 deadline);
     event UnstakeCancelled(uint256 indexed id, address indexed owner, uint256 amount);
-    event Withdrawn(uint256 indexed id, address indexed owner, address indexed recipient, uint256 amount);
     event UnstakeDelaySet(uint256 oldUnstakeDelay, uint256 newUnstakeDelay);
+    event PenaltyReceiverSet(address indexed oldFeeDistributor, address indexed newFeeDistributor);
+    event MaxPenaltyUpdateScheduled(uint256 currentMaxBps, uint256 pendingMaxBps, uint256 effectiveTimestamp);
+    event MaxPenaltyUpdateApplied(uint256 oldMaxBps, uint256 newMaxBps);
+    event Withdrawn(uint256 indexed id, address indexed owner, address indexed recipient, uint256 amount);
+    event WithdrawnEarly(
+        uint256 indexed id, address indexed owner, address indexed recipient, uint256 amount, uint256 penaltyAmount
+    );
+
+    ///////////////////////////////////////////////////////////////
+    /// --- ERRORS / CONSTRUCTOR
+    ///////////////////////////////////////////////////////////////
 
     error NonTransferable();
     error AmountMustBeGreaterThanZero();
@@ -72,13 +117,28 @@ contract vlSDT is ERC20, Ownable2Step {
     error Unauthorized();
     error UnstakeRequestNotFound();
     error UnstakeRequestNotExpired();
+    error UnstakeRequestAlreadyExpired();
+    error EarlyExitDisabled();
+    error InvalidPenalty();
+    error NoPendingUpdate();
+    error UpdateNotEffectiveYet();
+
+    ///////////////////////////////////////////////////////////////
+    /// --- CONSTRUCTOR
+    ///////////////////////////////////////////////////////////////
 
     /// @param _owner The owner of the contract
     /// @param _boostRegistry The address of the BoostRegistry contract
+    /// @dev The unstake delay is set to 8 weeks
+    ///      The initial penalty is set to 25%
+    ///      The penalty receiver is set to address(0), disabling early exit until governance enables it
     constructor(address _owner, address _boostRegistry) ERC20("Vote Locked SDT", "vlSDT") Ownable(_owner) {
         require(_boostRegistry != address(0), BoostRegistryCannotBeZeroAddress());
         BOOST_REGISTRY = _boostRegistry;
         _setUnstakeDelay(8 weeks);
+        penaltyConfig = PenaltyConfig({
+            penaltyReceiver: address(0), maxPenaltyBps: 2500, pendingMaxPenaltyBps: 0, effectiveTimestamp: 0
+        });
     }
 
     ///////////////////////////////////////////////////////////////
@@ -146,7 +206,8 @@ contract vlSDT is ERC20, Ownable2Step {
         id = (uint256(nonce++) << 160) | uint256(uint160(msg.sender));
 
         uint48 deadline = uint48(block.timestamp + uint256(unstakeDelay));
-        unstakeRequests[id] = UnstakeRequest({amount: amount.toUint208(), deadline: deadline});
+        unstakeRequests[id] =
+            UnstakeRequest({amount: amount.toUint160(), deadline: deadline, createdAt: uint48(block.timestamp)});
 
         _burn(msg.sender, amount);
         _checkpoint(msg.sender, balance - amount);
@@ -167,7 +228,7 @@ contract vlSDT is ERC20, Ownable2Step {
         require(msg.sender == owner, Unauthorized());
 
         UnstakeRequest memory request = unstakeRequests[id];
-        uint208 amount = request.amount;
+        uint160 amount = request.amount;
         require(amount > 0, UnstakeRequestNotFound());
 
         delete unstakeRequests[id];
@@ -183,6 +244,10 @@ contract vlSDT is ERC20, Ownable2Step {
         emit UnstakeDelaySet(uint256(unstakeDelay), _unstakeDelay);
         unstakeDelay = _unstakeDelay.toUint160();
     }
+
+    ///////////////////////////////////////////////////////////////
+    /// --- WITHDRAWAL
+    ///////////////////////////////////////////////////////////////
 
     /**
      * @notice Withdraw SDT after unstake delay has passed
@@ -200,7 +265,7 @@ contract vlSDT is ERC20, Ownable2Step {
         require(msg.sender == owner, Unauthorized());
 
         UnstakeRequest memory request = unstakeRequests[id];
-        uint208 amount = request.amount;
+        uint160 amount = request.amount;
         require(amount > 0, UnstakeRequestNotFound());
         require(block.timestamp >= request.deadline, UnstakeRequestNotExpired());
 
@@ -208,6 +273,85 @@ contract vlSDT is ERC20, Ownable2Step {
         IERC20(SDT).transfer(recipient, amount);
 
         emit Withdrawn(id, owner, recipient, uint256(amount));
+    }
+
+    /**
+     * @notice Withdraw SDT early by paying a time-based penalty
+     * @dev Penalty decreases linearly from maxPenaltyBps at t=createdAt to 0% at t=deadline.
+     *      Penalty SDT is transferred to penaltyReceiver for redistribution to vlSDT holders.
+     *      Feature is disabled when penaltyReceiver == address(0).
+     *      vlSDT is already burned during unstake(), so boost delegation is unaffected.
+     * @param id The unstake request ID
+     * @param recipient Address to receive the SDT (after penalty)
+     */
+    function withdrawEarly(uint256 id, address recipient) external nonReentrant {
+        require(recipient != address(0), RecipientCannotBeZeroAddress());
+        PenaltyConfig memory config = penaltyConfig;
+        require(config.penaltyReceiver != address(0), EarlyExitDisabled());
+
+        // Extract owner from ID = (nonce << 160) | owner
+        address owner = address(uint160(id));
+        require(msg.sender == owner, Unauthorized());
+
+        UnstakeRequest memory request = unstakeRequests[id];
+        require(request.amount > 0, UnstakeRequestNotFound());
+        require(block.timestamp < uint256(request.deadline), UnstakeRequestAlreadyExpired());
+        (uint256 penaltyAmount,, uint256 userReceives) = _calculatePenalty(request, config.maxPenaltyBps);
+
+        delete unstakeRequests[id];
+
+        // Transfer penalty to penaltyReceiver for redistribution to vlSDT holders
+        if (penaltyAmount > 0) IERC20(SDT).transfer(config.penaltyReceiver, penaltyAmount);
+        // Transfer remaining SDT to recipient
+        IERC20(SDT).transfer(recipient, userReceives);
+
+        emit WithdrawnEarly(id, owner, recipient, uint256(request.amount), penaltyAmount);
+    }
+
+    ///////////////////////////////////////////////////////////////
+    /// --- PENALTY
+    ///////////////////////////////////////////////////////////////
+
+    /**
+     * @notice Calculate the penalty for early withdrawal of a specific unstake request
+     * @dev Returns current penalty amount and basis points based on remaining time.
+     *      Penalty naturally rounds down (user-friendly).
+     * @param id The unstake request ID
+     * @return penaltyAmount Amount of SDT that would be paid as penalty (in wei)
+     * @return penaltyBps Current penalty in basis points (e.g., 2500 = 25%)
+     * @return userReceives Amount of SDT user would receive after penalty (in wei)
+     * @return canWithdrawEarly Whether early withdrawal is currently allowed
+     */
+    function calculatePenalty(uint256 id)
+        external
+        view
+        returns (uint256 penaltyAmount, uint256 penaltyBps, uint256 userReceives, bool canWithdrawEarly)
+    {
+        UnstakeRequest memory request = unstakeRequests[id];
+        PenaltyConfig memory config = penaltyConfig;
+
+        if (request.amount == 0) return (0, 0, 0, false);
+        if (config.penaltyReceiver == address(0)) return (0, 0, 0, false);
+        if (block.timestamp >= uint256(request.deadline)) return (0, 0, 0, false);
+
+        canWithdrawEarly = true;
+        (penaltyAmount, penaltyBps, userReceives) = _calculatePenalty(request, config.maxPenaltyBps);
+    }
+
+    function _calculatePenalty(UnstakeRequest memory request, uint24 maxPenaltyBps)
+        internal
+        view
+        returns (uint256 penaltyAmount, uint256 penaltyBps, uint256 userReceives)
+    {
+        uint256 elapsed = block.timestamp - uint256(request.createdAt);
+        uint256 totalDelay = uint256(request.deadline) - uint256(request.createdAt);
+        uint256 remainingTime = totalDelay - elapsed;
+
+        penaltyBps = (uint256(maxPenaltyBps) * remainingTime) / totalDelay;
+
+        uint256 amount = uint256(request.amount);
+        penaltyAmount = (amount * penaltyBps) / 10_000;
+        userReceives = amount - penaltyAmount;
     }
 
     ///////////////////////////////////////////////////////////////
@@ -315,5 +459,57 @@ contract vlSDT is ERC20, Ownable2Step {
      */
     function setUnstakeDelay(uint256 _unstakeDelay) external onlyOwner {
         _setUnstakeDelay(_unstakeDelay);
+    }
+
+    /**
+     * @notice Set the penalty receiver address for receiving penalty SDT
+     * @dev Setting to address(0) disables the early exit feature.
+     *      Only callable by owner (governance).
+     * @param _penaltyReceiver New penalty receiver address (or address(0) to disable)
+     */
+    function setPenaltyReceiver(address _penaltyReceiver) external onlyOwner {
+        emit PenaltyReceiverSet(penaltyConfig.penaltyReceiver, _penaltyReceiver);
+        penaltyConfig.penaltyReceiver = _penaltyReceiver;
+    }
+
+    /**
+     * @notice Schedule an update to the maximum penalty
+     * @dev Gives users PENALTY_UPDATE_DELAY time before the new penalty takes effect.
+     *      Can be called again to override a pending update (resets the cooldown).
+     *      To effectively cancel a pending update, call with the current maxPenaltyBps value.
+     * @param _newMaxPenaltyBps New maximum penalty in basis points (e.g., 5000 = 50%)
+     */
+    function scheduleMaxPenaltyUpdate(uint256 _newMaxPenaltyBps) external onlyOwner {
+        require(_newMaxPenaltyBps <= 10_000, InvalidPenalty());
+
+        uint48 effectiveAt = uint48(block.timestamp + PENALTY_UPDATE_DELAY);
+        PenaltyConfig storage config = penaltyConfig;
+        penaltyConfig.pendingMaxPenaltyBps = uint24(_newMaxPenaltyBps);
+        penaltyConfig.effectiveTimestamp = effectiveAt;
+
+        emit MaxPenaltyUpdateScheduled(uint256(config.maxPenaltyBps), _newMaxPenaltyBps, uint256(effectiveAt));
+    }
+
+    /**
+     * @notice Apply a pending maximum penalty update
+     * @dev Can be called by anyone after effectiveTimestamp.
+     *      Reverts if no pending update or if grace period hasn't elapsed.
+     */
+    function applyMaxPenaltyUpdate() external {
+        PenaltyConfig memory config = penaltyConfig;
+
+        uint256 effectiveTimestamp = uint256(config.effectiveTimestamp);
+        require(effectiveTimestamp != 0, NoPendingUpdate());
+        require(block.timestamp >= effectiveTimestamp, UpdateNotEffectiveYet());
+
+        uint24 newMax = config.pendingMaxPenaltyBps;
+        penaltyConfig = PenaltyConfig({
+            penaltyReceiver: config.penaltyReceiver,
+            maxPenaltyBps: newMax,
+            pendingMaxPenaltyBps: 0,
+            effectiveTimestamp: 0
+        });
+
+        emit MaxPenaltyUpdateApplied(uint256(config.maxPenaltyBps), uint256(newMax));
     }
 }

@@ -12,12 +12,27 @@ interface IVlSDT {
     //                                 STRUCTS
     // =========================================================================
 
-    /// @notice Unstake request data (packed into single slot)
+    /// @notice Unstake request data (packed into single slot: uint160 + uint48 + uint48 = 256 bits)
     /// @param amount The amount of SDT to withdraw
     /// @param deadline The timestamp when withdrawal becomes available
+    /// @param createdAt The timestamp when the unstake was requested (for penalty calculation)
     struct UnstakeRequest {
-        uint208 amount;
+        uint160 amount;
         uint48 deadline;
+        uint48 createdAt;
+    }
+
+    /// @notice Penalty configuration with 2-step update mechanism (packed into single slot)
+    /// @param penaltyReceiver Address that receives penalty SDT (address(0) disables early exit)
+    /// @param maxPenaltyBps Current maximum penalty in basis points
+    /// @param pendingMaxPenaltyBps Scheduled future maximum penalty in basis points
+    /// @param effectiveTimestamp When pendingMaxPenaltyBps becomes active (0 = no pending update)
+    struct PenaltyConfig {
+        address penaltyReceiver;        // 160 bits - kill switch when address(0)
+        uint24 maxPenaltyBps;           //  24 bits
+        uint24 pendingMaxPenaltyBps;    //  24 bits
+        uint48 effectiveTimestamp;      //  48 bits
+        // total: 256 bits, 1 slot
     }
 
     // =========================================================================
@@ -25,216 +40,155 @@ interface IVlSDT {
     // =========================================================================
 
     /// @notice Emitted when SDT is staked for vlSDT
-    /// @param caller The address that initiated the stake
-    /// @param recipient The address receiving the voting power
-    /// @param amount The amount staked
     event Staked(address indexed caller, address indexed recipient, uint256 amount);
 
     /// @notice Emitted when an unstake is requested
-    /// @param id The unique unstake request ID
-    /// @param owner The owner of the unstake request
-    /// @param amount The amount being unstaked
-    /// @param deadline The timestamp when withdrawal becomes available
     event UnstakeRequested(uint256 indexed id, address indexed owner, uint256 amount, uint256 deadline);
 
     /// @notice Emitted when an unstake request is cancelled
-    /// @param id The unstake request ID
-    /// @param owner The owner who cancelled
-    /// @param amount The amount restored to voting power
     event UnstakeCancelled(uint256 indexed id, address indexed owner, uint256 amount);
 
     /// @notice Emitted when SDT is withdrawn after unstake delay
-    /// @param id The unstake request ID
-    /// @param owner The owner of the request
-    /// @param recipient The address receiving the SDT
-    /// @param amount The amount withdrawn
     event Withdrawn(uint256 indexed id, address indexed owner, address indexed recipient, uint256 amount);
+
+    /// @notice Emitted when the unstake delay is updated
+    event UnstakeDelaySet(uint256 oldUnstakeDelay, uint256 newUnstakeDelay);
+
+    /// @notice Emitted when a user withdraws early with penalty
+    event WithdrawnEarly(
+        uint256 indexed id, address indexed owner, address indexed recipient, uint256 amount, uint256 penaltyAmount
+    );
+
+    /// @notice Emitted when the penalty receiver address is updated
+    event PenaltyReceiverSet(address indexed oldPenaltyReceiver, address indexed newPenaltyReceiver);
+
+    /// @notice Emitted when a maximum penalty update is scheduled
+    event MaxPenaltyUpdateScheduled(uint256 currentMaxBps, uint256 pendingMaxBps, uint256 effectiveTimestamp);
+
+    /// @notice Emitted when a pending maximum penalty update is applied
+    event MaxPenaltyUpdateApplied(uint256 oldMaxBps, uint256 newMaxBps);
 
     // =========================================================================
     //                                 ERRORS
     // =========================================================================
 
-    /// @notice Thrown when attempting to transfer vlSDT (non-transferable)
     error NonTransferable();
-
-    /// @notice Thrown when amount is zero
     error AmountMustBeGreaterThanZero();
-
-    /// @notice Thrown when unstake amount exceeds usable (non-delegated) balance
     error AmountExceedsUsableBalance();
-
-    /// @notice Thrown when recipient is zero address
     error RecipientCannotBeZeroAddress();
-
-    /// @notice Thrown when caller is not authorized
+    error BoostRegistryCannotBeZeroAddress();
     error Unauthorized();
-
-    /// @notice Thrown when unstake request doesn't exist
     error UnstakeRequestNotFound();
-
-    /// @notice Thrown when trying to withdraw before deadline
     error UnstakeRequestNotExpired();
+    error UnstakeRequestAlreadyExpired();
+    error EarlyExitDisabled();
+    error InvalidPenalty();
+    error NoPendingUpdate();
+    error UpdateNotEffectiveYet();
 
     // =========================================================================
     //                               CONSTANTS
     // =========================================================================
 
-    /// @notice The SDT token address
     // solhint-disable-next-line func-name-mixedcase
     function SDT() external view returns (address);
 
-    /// @notice The veSDT contract address (for migration)
     // solhint-disable-next-line func-name-mixedcase
     function VE_SDT() external view returns (address);
 
-    /// @notice The BoostRegistry contract address (for delegation tracking)
     // solhint-disable-next-line func-name-mixedcase
     function BOOST_REGISTRY() external view returns (address);
+
+    // solhint-disable-next-line func-name-mixedcase
+    function PENALTY_UPDATE_DELAY() external view returns (uint256);
 
     // =========================================================================
     //                            STATE VARIABLES
     // =========================================================================
 
-    /// @notice Global nonce for generating unique unstake IDs
     function nonce() external view returns (uint96);
-
-    /// @notice The delay before unstaked SDT can be withdrawn
     function unstakeDelay() external view returns (uint160);
 
-    /// @notice Set the unstake delay
-    /// @param _unstakeDelay The new unstake delay
-    function setUnstakeDelay(uint256 _unstakeDelay) external;
-
-    /// @notice Get an unstake request by ID
-    /// @param id The unstake request ID
-    /// @return amount The amount to withdraw
-    /// @return deadline The withdrawal deadline timestamp
-    function unstakeRequests(uint256 id) external view returns (uint208 amount, uint48 deadline);
+    function unstakeRequests(uint256 id) external view returns (uint160 amount, uint48 deadline, uint48 createdAt);
+    function penaltyConfig()
+        external
+        view
+        returns (address penaltyReceiver, uint24 maxPenaltyBps, uint24 pendingMaxPenaltyBps, uint48 effectiveTimestamp);
 
     // =========================================================================
     //                          ERC20 VIEW FUNCTIONS
     // =========================================================================
 
-    /// @notice Token name
     function name() external view returns (string memory);
-
-    /// @notice Token symbol
     function symbol() external view returns (string memory);
-
-    /// @notice Token decimals
     function decimals() external view returns (uint8);
-
-    /// @notice Total supply of vlSDT (equals total voting power)
     function totalSupply() external view returns (uint256);
-
-    /// @notice Get balance of an address
-    /// @param account The address to query
-    /// @return The vlSDT balance
     function balanceOf(address account) external view returns (uint256);
 
     // =========================================================================
     //                      ERC20 DISABLED FUNCTIONS
     // =========================================================================
 
-    /// @notice DISABLED - Always reverts with NonTransferable()
     function transfer(address to, uint256 amount) external returns (bool);
-
-    /// @notice DISABLED - Always reverts with NonTransferable()
     function transferFrom(address from, address to, uint256 amount) external returns (bool);
-
-    /// @notice DISABLED - Always reverts with NonTransferable()
     function approve(address spender, uint256 amount) external returns (bool);
-
-    /// @notice DISABLED - Always returns 0
     function allowance(address owner, address spender) external view returns (uint256);
 
     // =========================================================================
     //                              STAKING
     // =========================================================================
 
-    /// @notice Stake SDT to receive vlSDT voting power
-    /// @dev Caller must have approved this contract to spend SDT.
-    /// @param amount Amount of SDT to stake
-    /// @param recipient Address to receive the voting power
     function stake(uint256 amount, address recipient) external;
-
-    /// @notice Request to unstake vlSDT
-    /// @dev Burns vlSDT immediately. SDT becomes withdrawable after unstakeDelay.
-    /// @param amount Amount to unstake
-    /// @return id The unstake request ID for later withdrawal
     function unstake(uint256 amount) external returns (uint256 id);
-
-    /// @notice Cancel a pending unstake request
-    /// @dev Restores voting power by minting vlSDT back to owner.
-    /// @param id The unstake request ID
     function cancelUnstake(uint256 id) external;
 
     // =========================================================================
     //                             WITHDRAWAL
     // =========================================================================
 
-    /// @notice Withdraw SDT after unstake delay has passed
-    /// @dev Only the owner (encoded in ID) can withdraw.
-    /// @param id The unstake request ID
-    /// @param recipient Address to receive the SDT
     function withdraw(uint256 id, address recipient) external;
+    function withdrawEarly(uint256 id, address recipient) external;
 
     // =========================================================================
     //                              MIGRATION
     // =========================================================================
 
-    /// @notice Credit migrated tokens from veSDT
-    /// @dev Only callable by veSDT contract during migration.
-    /// @param user The user migrating
-    /// @param amount The amount of SDT being migrated
     function migrateFrom(address user, uint256 amount) external;
+
+    // =========================================================================
+    //                           VIEW FUNCTIONS
+    // =========================================================================
+
+    function calculatePenalty(uint256 id)
+        external
+        view
+        returns (uint256 penaltyAmount, uint256 penaltyBps, uint256 userReceives, bool canWithdrawEarly);
 
     // =========================================================================
     //                             CHECKPOINTS
     // =========================================================================
 
-    /// @notice Get user's balance at a specific past timestamp
-    /// @dev Used by FeeDistributor to compute reward shares.
-    /// @param user The address to query
-    /// @param timestamp The past timestamp to query
-    /// @return balance The user's balance at that timestamp
     function balanceOfAt(address user, uint256 timestamp) external view returns (uint256 balance);
-
-    /// @notice Get total supply at a specific past timestamp
-    /// @dev Used by FeeDistributor to compute reward shares.
-    /// @param timestamp The past timestamp to query
-    /// @return supply The total supply at that timestamp
     function totalSupplyAt(uint256 timestamp) external view returns (uint256 supply);
-
-    /// @notice Get the number of checkpoints for a user
-    /// @param user The address to query
-    /// @return nbrOfCheckpoints The number of checkpoints
     function numCheckpoints(address user) external view returns (uint256 nbrOfCheckpoints);
-
-    /// @notice Get a specific checkpoint for a user
-    /// @param user The address to query
-    /// @param index The checkpoint index
-    /// @return timestamp The checkpoint timestamp
-    /// @return balance The balance at that checkpoint
     function checkpoints(address user, uint256 index) external view returns (uint48 timestamp, uint208 balance);
+
+    // =========================================================================
+    //                           GOVERNANCE
+    // =========================================================================
+
+    function setUnstakeDelay(uint256 _unstakeDelay) external;
+    function setPenaltyReceiver(address _penaltyReceiver) external;
+    function scheduleMaxPenaltyUpdate(uint256 _newMaxPenaltyBps) external;
+    function applyMaxPenaltyUpdate() external;
 
     // =========================================================================
     //                         OWNABLE2STEP FUNCTIONS
     // =========================================================================
 
-    /// @notice Get the current owner
     function owner() external view returns (address);
-
-    /// @notice Get the pending owner (for 2-step transfer)
     function pendingOwner() external view returns (address);
-
-    /// @notice Start ownership transfer to a new address
-    /// @param newOwner The address to transfer ownership to
     function transferOwnership(address newOwner) external;
-
-    /// @notice Accept pending ownership transfer
     function acceptOwnership() external;
-
-    /// @notice Renounce ownership (owner only)
     function renounceOwnership() external;
 }
