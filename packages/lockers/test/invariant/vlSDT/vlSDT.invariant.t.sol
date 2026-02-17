@@ -60,13 +60,14 @@ contract vlSDTInvariantTest is Test {
         targetContract(address(handler));
 
         // Target specific functions
-        bytes4[] memory selectors = new bytes4[](6);
+        bytes4[] memory selectors = new bytes4[](7);
         selectors[0] = vlSDTHandler.stake.selector;
         selectors[1] = vlSDTHandler.stakeFor.selector;
         selectors[2] = vlSDTHandler.unstake.selector;
         selectors[3] = vlSDTHandler.cancelUnstake.selector;
         selectors[4] = vlSDTHandler.withdraw.selector;
         selectors[5] = vlSDTHandler.warpTime.selector;
+        selectors[6] = vlSDTHandler.setOperatorAuthorization.selector;
 
         targetSelector(FuzzSelector({addr: address(handler), selectors: selectors}));
 
@@ -279,6 +280,24 @@ contract vlSDTInvariantTest is Test {
     }
 
     // =============================================================
+    //                   OPERATOR INVARIANTS
+    // =============================================================
+
+    /// @notice Operator state in vlSDT must match what the handler set
+    /// @dev Verifies that ghost_operatorAuthorized tracks contract state correctly
+    function invariant_operatorStateMatchesHandler() external view {
+        address[] memory actors = actorManager.getActors();
+
+        for (uint256 i = 0; i < actors.length; i++) {
+            address actor = actors[i];
+            bool contractState = vlsdt.isOperator(actor);
+            bool handlerState = handler.ghost_operatorAuthorized(actor);
+
+            assertEq(contractState, handlerState, "Operator state mismatch between contract and handler");
+        }
+    }
+
+    // =============================================================
     //                   AFTER INVARIANT HOOK
     // =============================================================
 
@@ -291,6 +310,7 @@ contract vlSDTInvariantTest is Test {
         console.log("  - Cancels:", handler.calls_cancelUnstake());
         console.log("  - Withdraws:", handler.calls_withdraw());
         console.log("  - Time warps:", handler.calls_warpTime());
+        console.log("  - Operator sets:", handler.calls_setOperatorAuthorization());
         console.log("");
         console.log("Final state:");
         console.log("  - Total supply:", vlsdt.totalSupply());

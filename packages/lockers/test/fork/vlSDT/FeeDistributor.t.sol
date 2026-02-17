@@ -749,7 +749,7 @@ contract VlSDTFeeDistributorTest is Test {
     }
 
     ////////////////////////////////////////////////////////////////
-    /// --- OPERATOR CLAIM TESTS
+    /// --- VLSDT OPERATOR MANAGEMENT TESTS
     ////////////////////////////////////////////////////////////////
 
     function test_setOperatorAuthorization_onlyOwner() external {
@@ -757,43 +757,52 @@ contract VlSDTFeeDistributorTest is Test {
 
         vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, alice));
         vm.prank(alice);
-        feeDistributor.setOperatorAuthorization(operator, true);
+        vlsdt.setOperatorAuthorization(operator, true);
     }
 
-    function test_setOperatorAuthorization_setsAuthorization() external {
+    function test_setOperatorAuthorization_setsTrue() external {
         address operator = makeAddr("operator");
 
-        assertFalse(feeDistributor.operators(operator));
+        assertFalse(vlsdt.operators(operator));
+        assertFalse(vlsdt.isOperator(operator));
 
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, true);
+        vlsdt.setOperatorAuthorization(operator, true);
 
-        assertTrue(feeDistributor.operators(operator));
+        assertTrue(vlsdt.operators(operator));
+        assertTrue(vlsdt.isOperator(operator));
     }
 
-    function test_setOperatorAuthorization_unsetsAuthorization() external {
+    function test_setOperatorAuthorization_setsFalse() external {
         address operator = makeAddr("operator");
 
-        // Set authorization
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, true);
-        assertTrue(feeDistributor.operators(operator));
+        vlsdt.setOperatorAuthorization(operator, true);
+        assertTrue(vlsdt.operators(operator));
 
-        // Unset authorization
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, false);
-        assertFalse(feeDistributor.operators(operator));
+        vlsdt.setOperatorAuthorization(operator, false);
+        assertFalse(vlsdt.operators(operator));
+        assertFalse(vlsdt.isOperator(operator));
     }
 
     function test_setOperatorAuthorization_emitsEvent() external {
         address operator = makeAddr("operator");
 
         vm.expectEmit(true, false, false, true);
-        emit FeeDistributor.OperatorAuthorizationSet(operator, true);
+        emit vlSDT.OperatorAuthorizationSet(operator, true);
 
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, true);
+        vlsdt.setOperatorAuthorization(operator, true);
     }
+
+    function test_isOperator_returnsFalseForUnknown() external view {
+        assertFalse(vlsdt.isOperator(address(0xdead)));
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- OPERATOR CLAIM TESTS
+    ////////////////////////////////////////////////////////////////
 
     function test_operatorClaim_revertsWhenNotOperator() external {
         uint256 startTime = feeDistributor.START_TIME();
@@ -817,7 +826,7 @@ contract VlSDTFeeDistributorTest is Test {
         // Setup operator
         address operator = makeAddr("operator");
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, true);
+        vlsdt.setOperatorAuthorization(operator, true);
 
         // Alice stakes and earns rewards
         _stakeAs(alice, 1000e18);
@@ -842,7 +851,7 @@ contract VlSDTFeeDistributorTest is Test {
         // Setup operator
         address operator = makeAddr("operator");
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, true);
+        vlsdt.setOperatorAuthorization(operator, true);
 
         // Alice stakes and earns rewards
         _stakeAs(alice, 1000e18);
@@ -869,7 +878,7 @@ contract VlSDTFeeDistributorTest is Test {
         // Setup operator
         address operator = makeAddr("operator");
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, true);
+        vlsdt.setOperatorAuthorization(operator, true);
 
         _stakeAs(alice, 1000e18);
         _warpToNextEpoch();
@@ -891,7 +900,7 @@ contract VlSDTFeeDistributorTest is Test {
         // Setup operator
         address operator = makeAddr("operator");
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, true);
+        vlsdt.setOperatorAuthorization(operator, true);
 
         _stakeAs(alice, 1000e18);
         _warpToNextEpoch();
@@ -908,7 +917,7 @@ contract VlSDTFeeDistributorTest is Test {
     function test_operatorClaim_revertsWithZeroAddress() external {
         address operator = makeAddr("operator");
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, true);
+        vlsdt.setOperatorAuthorization(operator, true);
 
         vm.expectRevert(FeeDistributor.ZeroAddress.selector);
         vm.prank(operator);
@@ -918,7 +927,7 @@ contract VlSDTFeeDistributorTest is Test {
     function test_operatorClaim_revertsWhenKilled() external {
         address operator = makeAddr("operator");
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, true);
+        vlsdt.setOperatorAuthorization(operator, true);
 
         vm.prank(governance);
         feeDistributor.kill();
@@ -935,7 +944,7 @@ contract VlSDTFeeDistributorTest is Test {
         // Setup operator
         address operator = makeAddr("operator");
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, true);
+        vlsdt.setOperatorAuthorization(operator, true);
 
         _stakeAs(alice, 1000e18);
         _warpToNextEpoch();
@@ -967,7 +976,7 @@ contract VlSDTFeeDistributorTest is Test {
         // Setup operator
         address operator = makeAddr("operator");
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, true);
+        vlsdt.setOperatorAuthorization(operator, true);
 
         // Multiple users stake
         _stakeAs(alice, 500e18);
@@ -996,7 +1005,7 @@ contract VlSDTFeeDistributorTest is Test {
         // Setup operator
         address operator = makeAddr("operator");
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, true);
+        vlsdt.setOperatorAuthorization(operator, true);
 
         _stakeAs(alice, 1000e18);
         _warpToNextEpoch();
@@ -1009,7 +1018,7 @@ contract VlSDTFeeDistributorTest is Test {
 
         // Revoke operator
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, false);
+        vlsdt.setOperatorAuthorization(operator, false);
 
         // More rewards accumulate
         _warpToNextEpoch();
@@ -1029,7 +1038,7 @@ contract VlSDTFeeDistributorTest is Test {
         // Setup operator
         address operator = makeAddr("operator");
         vm.prank(governance);
-        feeDistributor.setOperatorAuthorization(operator, true);
+        vlsdt.setOperatorAuthorization(operator, true);
 
         _stakeAs(alice, 1000e18);
         _warpToNextEpoch();
@@ -1039,6 +1048,41 @@ contract VlSDTFeeDistributorTest is Test {
         // Alice can still claim directly
         uint256 claimed = _claimFor(alice);
         assertGt(claimed, 0);
+    }
+
+    function test_operatorClaim_operatorRevokedInVlSDT_cannotClaim() external {
+        uint256 startTime = feeDistributor.START_TIME();
+        vm.warp(startTime);
+
+        // Setup operator via vlSDT
+        address operator = makeAddr("operator");
+        vm.prank(governance);
+        vlsdt.setOperatorAuthorization(operator, true);
+
+        _stakeAs(alice, 1000e18);
+        _warpToNextEpoch();
+        _deposit(100e18);
+        _warpToNextEpoch();
+
+        // Operator can claim successfully
+        vm.prank(operator);
+        uint256 claimed = feeDistributor.claim(alice);
+        assertGt(claimed, 0);
+
+        // Revoke operator in vlSDT
+        vm.prank(governance);
+        vlsdt.setOperatorAuthorization(operator, false);
+        assertFalse(vlsdt.isOperator(operator));
+
+        // More rewards accumulate
+        _warpToNextEpoch();
+        _deposit(100e18);
+        _warpToNextEpoch();
+
+        // Revoked operator can no longer claim via FeeDistributor
+        vm.expectRevert(FeeDistributor.OnlyOperator.selector);
+        vm.prank(operator);
+        feeDistributor.claim(alice);
     }
 
     ////////////////////////////////////////////////////////////////

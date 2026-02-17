@@ -20,6 +20,7 @@ contract vlSDTHandler is Test {
     vlSDT public immutable vlsdt;
     IERC20 public immutable sdt;
     ActorManager public immutable actorManager;
+    address public immutable owner;
 
     // =============================================================
     //                        GHOST VARIABLES
@@ -58,6 +59,9 @@ contract vlSDTHandler is Test {
     /// @notice Mapping of actor to their active request IDs
     mapping(address actor => EnumerableSet.UintSet) internal _actorRequestIds;
 
+    /// @notice Set of addresses that have been authorized as operators by the owner handler
+    mapping(address operator => bool) public ghost_operatorAuthorized;
+
     // =============================================================
     //                        CALL COUNTERS
     // =============================================================
@@ -67,6 +71,7 @@ contract vlSDTHandler is Test {
     uint256 public calls_cancelUnstake;
     uint256 public calls_withdraw;
     uint256 public calls_warpTime;
+    uint256 public calls_setOperatorAuthorization;
 
     // =============================================================
     //                        CONSTRUCTOR
@@ -76,6 +81,7 @@ contract vlSDTHandler is Test {
         vlsdt = _vlsdt;
         sdt = IERC20(_sdt);
         actorManager = _actorManager;
+        owner = _vlsdt.owner();
         ghost_lastSeenNonce = _vlsdt.nonce();
     }
 
@@ -235,6 +241,20 @@ contract vlSDTHandler is Test {
         delete ghost_requestOwner[id];
         delete ghost_requestAmount[id];
         delete ghost_requestDeadline[id];
+    }
+
+    /// @notice Authorize or revoke an operator (owner-only action)
+    /// @param actorSeed Seed for operator address selection
+    /// @param authorized Whether to authorize or revoke
+    function setOperatorAuthorization(uint256 actorSeed, bool authorized) external {
+        address operator = actorManager.getActor(actorSeed);
+
+        vm.prank(owner);
+        vlsdt.setOperatorAuthorization(operator, authorized);
+
+        ghost_operatorAuthorized[operator] = authorized;
+        ghost_totalOperations++;
+        calls_setOperatorAuthorization++;
     }
 
     /// @notice Advance time to test deadline scenarios
