@@ -7,29 +7,24 @@ import {Script} from "forge-std/src/Script.sol";
 import {IVeSDT} from "src/interfaces/IVeSDT.sol";
 import {vlSDT} from "src/vlSDT/vlSDT.sol";
 
-contract MigrateVESDTtoVLSDT is Script {
+contract MigrateVESDT is Script {
     address internal constant VE_SDT = DAO.VESDT;
 
-    function run() public returns (vlSDT vlsdt, address veSDTImplementation, address veSDTProxy) {
+    function run() public returns (address veSDTProxy, address veSDTImplementation) {
+        address vlsdt = vm.envAddress("VLSDT");
+
         veSDTProxy = VE_SDT;
         address proxyAdmin = IVeSDT(veSDTProxy).admin();
-
-        address boostRegistry = vm.envAddress("BOOST_REGISTRY");
 
         vm.startBroadcast();
         require(msg.sender == proxyAdmin, "Only the admin of veSDT can migrate");
 
-        // 1. Deploy vlSDT contract and transfer governance to DAO
-        vlsdt = new vlSDT(DAO.GOVERNANCE, boostRegistry);
-
-        // 2. Deploy the version 2 of the veSDT implementation
+        // Migrate veSDT to the v2 implementation
         veSDTImplementation = deployCode("src/vlSDT/veSDT.json");
-
-        // 3. Upgrade the veSDT proxy to the version 2 implementation
         ITransparentUpgradeableProxy(veSDTProxy)
-            .upgradeToAndCall(veSDTImplementation, abi.encodeWithSelector(IVeSDT.initialize.selector, address(vlsdt)));
+            .upgradeToAndCall(veSDTImplementation, abi.encodeWithSelector(IVeSDT.initialize.selector, vlsdt));
 
-        require(IVeSDT(veSDTProxy).vlSDT() == address(vlsdt), "veSDT not upgraded to vlSDT");
+        require(IVeSDT(veSDTProxy).vlSDT() == vlsdt, "veSDT not upgraded to vlSDT");
         vm.stopBroadcast();
     }
 }
