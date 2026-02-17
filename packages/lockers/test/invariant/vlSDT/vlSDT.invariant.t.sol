@@ -216,7 +216,7 @@ contract vlSDTInvariantTest is Test {
         uint256[] memory ids = handler.getActiveRequestIds();
 
         for (uint256 i = 0; i < ids.length; i++) {
-            (uint208 amount,) = vlsdt.unstakeRequests(ids[i]);
+            (uint160 amount,,) = vlsdt.unstakeRequests(ids[i]);
             assertGt(amount, 0, "Active request has zero amount");
         }
     }
@@ -228,7 +228,7 @@ contract vlSDTInvariantTest is Test {
 
         for (uint256 i = 0; i < ids.length; i++) {
             uint256 id = ids[i];
-            (, uint48 deadline) = vlsdt.unstakeRequests(id);
+            (, uint48 deadline,) = vlsdt.unstakeRequests(id);
             uint256 expectedDeadline = handler.ghost_requestDeadline(id);
 
             assertEq(deadline, expectedDeadline, "Request deadline mismatch");
@@ -241,7 +241,7 @@ contract vlSDTInvariantTest is Test {
 
         for (uint256 i = 0; i < ids.length; i++) {
             uint256 id = ids[i];
-            (uint208 contractAmount,) = vlsdt.unstakeRequests(id);
+            (uint160 contractAmount,,) = vlsdt.unstakeRequests(id);
             uint256 handlerAmount = handler.ghost_requestAmount(id);
 
             assertEq(contractAmount, handlerAmount, "Request amount mismatch");
