@@ -336,14 +336,20 @@ abstract contract CurveMorphoMarketDeployer is Script {
         }
 
         if (inputs.market.initialSupply > 0) {
+            uint256 decimals = IERC20Metadata(inputs.oracle.quoteAsset).decimals();
+            uint256 divisor = 10 ** decimals;
+            uint256 whole = inputs.market.initialSupply / divisor;
+            uint256 fractional = inputs.market.initialSupply % divisor;
+            string memory fracStr = vm.toString(fractional);
+            while (bytes(fracStr).length < decimals) {
+                fracStr = string(abi.encodePacked("0", fracStr));
+            }
             prompt = prompt.append(
                 "You are about to pre-seed the market with ",
-                vm.toString(inputs.market.initialSupply / 10 ** IERC20Metadata(inputs.oracle.quoteAsset).decimals()),
-                "."
-            );
-
-            prompt = prompt.append(
-                vm.toString(inputs.market.initialSupply % 10 ** IERC20Metadata(inputs.oracle.quoteAsset).decimals()),
+                vm.toString(whole),
+                ".",
+                fracStr,
+                " ",
                 IERC20Metadata(inputs.oracle.quoteAsset).symbol(),
                 ".\n\n"
             );
