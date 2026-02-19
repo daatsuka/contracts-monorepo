@@ -551,7 +551,7 @@ contract VlSDTFeeDistributorTest is Test {
 
         // Check the event is emitted (we can't predict exact values easily)
         vm.expectEmit(true, false, false, false);
-        emit FeeDistributor.Claimed(alice, 0, 0);
+        emit FeeDistributor.Claimed(alice, alice, 0, 0);
         _claimFor(alice);
     }
 
@@ -816,7 +816,7 @@ contract VlSDTFeeDistributorTest is Test {
         // Bob is not an operator
         vm.expectRevert(FeeDistributor.OnlyOperator.selector);
         vm.prank(bob);
-        feeDistributor.claim(alice);
+        feeDistributor.claim(alice, alice);
     }
 
     function test_operatorClaim_claimsForUser() external {
@@ -838,7 +838,7 @@ contract VlSDTFeeDistributorTest is Test {
 
         // Operator claims for Alice
         vm.prank(operator);
-        uint256 claimed = feeDistributor.claim(alice);
+        uint256 claimed = feeDistributor.claim(alice, alice);
 
         assertGt(claimed, 0);
         assertEq(rewardToken.balanceOf(alice), aliceBalanceBefore + claimed);
@@ -864,7 +864,7 @@ contract VlSDTFeeDistributorTest is Test {
 
         // Operator claims for Alice
         vm.prank(operator);
-        uint256 claimed = feeDistributor.claim(alice);
+        uint256 claimed = feeDistributor.claim(alice, alice);
 
         // Tokens should go to Alice, not operator
         assertEq(rewardToken.balanceOf(operator), operatorBalanceBefore);
@@ -888,7 +888,7 @@ contract VlSDTFeeDistributorTest is Test {
         assertEq(feeDistributor.lastClaimedEpoch(alice), 0);
 
         vm.prank(operator);
-        feeDistributor.claim(alice);
+        feeDistributor.claim(alice, alice);
 
         assertGt(feeDistributor.lastClaimedEpoch(alice), 0);
     }
@@ -908,20 +908,20 @@ contract VlSDTFeeDistributorTest is Test {
         _warpToNextEpoch();
 
         vm.expectEmit(true, false, false, false);
-        emit FeeDistributor.Claimed(alice, 0, 0);
+        emit FeeDistributor.Claimed(alice, alice, 0, 0);
 
         vm.prank(operator);
-        feeDistributor.claim(alice);
+        feeDistributor.claim(alice, alice);
     }
 
-    function test_operatorClaim_revertsWithZeroAddress() external {
+    function test_operatorClaim_revertsWithZeroUser() external {
         address operator = makeAddr("operator");
         vm.prank(governance);
         vlsdt.setOperatorAuthorization(operator, true);
 
         vm.expectRevert(FeeDistributor.ZeroAddress.selector);
         vm.prank(operator);
-        feeDistributor.claim(address(0));
+        feeDistributor.claim(address(0), alice);
     }
 
     function test_operatorClaim_revertsWhenKilled() external {
@@ -934,7 +934,7 @@ contract VlSDTFeeDistributorTest is Test {
 
         vm.expectRevert(FeeDistributor.ContractKilled.selector);
         vm.prank(operator);
-        feeDistributor.claim(alice);
+        feeDistributor.claim(alice, alice);
     }
 
     function test_operatorClaim_autoCheckpointsAfterDeadline() external {
@@ -963,7 +963,7 @@ contract VlSDTFeeDistributorTest is Test {
         vm.warp(block.timestamp + TOKEN_CHECKPOINT_DEADLINE + 1);
 
         vm.prank(operator);
-        uint256 claimed = feeDistributor.claim(alice);
+        uint256 claimed = feeDistributor.claim(alice, alice);
 
         // User should receive tokens from both deposits
         assertGt(claimed, 0);
@@ -988,8 +988,8 @@ contract VlSDTFeeDistributorTest is Test {
 
         // Operator claims for both
         vm.startPrank(operator);
-        uint256 aliceClaimed = feeDistributor.claim(alice);
-        uint256 bobClaimed = feeDistributor.claim(bob);
+        uint256 aliceClaimed = feeDistributor.claim(alice, alice);
+        uint256 bobClaimed = feeDistributor.claim(bob, bob);
         vm.stopPrank();
 
         // Both should have received rewards
@@ -1014,7 +1014,7 @@ contract VlSDTFeeDistributorTest is Test {
 
         // Operator can claim
         vm.prank(operator);
-        feeDistributor.claim(alice);
+        feeDistributor.claim(alice, alice);
 
         // Revoke operator
         vm.prank(governance);
@@ -1028,7 +1028,7 @@ contract VlSDTFeeDistributorTest is Test {
         // Operator can no longer claim
         vm.expectRevert(FeeDistributor.OnlyOperator.selector);
         vm.prank(operator);
-        feeDistributor.claim(alice);
+        feeDistributor.claim(alice, alice);
     }
 
     function test_userCanStillClaimWhenOperatorExists() external {
@@ -1066,7 +1066,7 @@ contract VlSDTFeeDistributorTest is Test {
 
         // Operator can claim successfully
         vm.prank(operator);
-        uint256 claimed = feeDistributor.claim(alice);
+        uint256 claimed = feeDistributor.claim(alice, alice);
         assertGt(claimed, 0);
 
         // Revoke operator in vlSDT
@@ -1082,7 +1082,127 @@ contract VlSDTFeeDistributorTest is Test {
         // Revoked operator can no longer claim via FeeDistributor
         vm.expectRevert(FeeDistributor.OnlyOperator.selector);
         vm.prank(operator);
-        feeDistributor.claim(alice);
+        feeDistributor.claim(alice, alice);
+    }
+
+    ////////////////////////////////////////////////////////////////
+    /// --- OPERATOR CLAIM WITH CUSTOM RECEIVER TESTS
+    ////////////////////////////////////////////////////////////////
+
+    function test_operatorClaim_sendsToCustomReceiver() external {
+        uint256 startTime = feeDistributor.START_TIME();
+        vm.warp(startTime);
+
+        address operator = makeAddr("operator");
+        vm.prank(governance);
+        vlsdt.setOperatorAuthorization(operator, true);
+
+        address receiver = makeAddr("receiver");
+
+        _stakeAs(alice, 1000e18);
+        _warpToNextEpoch();
+        _deposit(100e18);
+        _warpToNextEpoch();
+
+        uint256 aliceBalanceBefore = rewardToken.balanceOf(alice);
+        uint256 receiverBalanceBefore = rewardToken.balanceOf(receiver);
+
+        vm.prank(operator);
+        uint256 claimed = feeDistributor.claim(alice, receiver);
+
+        assertGt(claimed, 0);
+        assertEq(rewardToken.balanceOf(alice), aliceBalanceBefore, "User balance should not change");
+        assertEq(rewardToken.balanceOf(receiver), receiverBalanceBefore + claimed, "Receiver should get tokens");
+    }
+
+    function test_operatorClaim_revertsWithZeroReceiver() external {
+        address operator = makeAddr("operator");
+        vm.prank(governance);
+        vlsdt.setOperatorAuthorization(operator, true);
+
+        vm.expectRevert(FeeDistributor.ZeroAddress.selector);
+        vm.prank(operator);
+        feeDistributor.claim(alice, address(0));
+    }
+
+    function test_operatorClaim_emitsClaimedEventWithCustomReceiver() external {
+        uint256 startTime = feeDistributor.START_TIME();
+        vm.warp(startTime);
+
+        address operator = makeAddr("operator");
+        vm.prank(governance);
+        vlsdt.setOperatorAuthorization(operator, true);
+
+        address receiver = makeAddr("receiver");
+
+        _stakeAs(alice, 1000e18);
+        _warpToNextEpoch();
+        _deposit(100e18);
+        _warpToNextEpoch();
+
+        vm.expectEmit(true, true, false, false);
+        emit FeeDistributor.Claimed(alice, receiver, 0, 0);
+
+        vm.prank(operator);
+        feeDistributor.claim(alice, receiver);
+    }
+
+    function test_operatorClaim_customReceiverUpdatesLastClaimedEpoch() external {
+        uint256 startTime = feeDistributor.START_TIME();
+        vm.warp(startTime);
+
+        address operator = makeAddr("operator");
+        vm.prank(governance);
+        vlsdt.setOperatorAuthorization(operator, true);
+
+        address receiver = makeAddr("receiver");
+
+        _stakeAs(alice, 1000e18);
+        _warpToNextEpoch();
+        _deposit(100e18);
+        _warpToNextEpoch();
+
+        assertEq(feeDistributor.lastClaimedEpoch(alice), 0);
+
+        vm.prank(operator);
+        feeDistributor.claim(alice, receiver);
+
+        assertGt(feeDistributor.lastClaimedEpoch(alice), 0, "User's lastClaimedEpoch should be updated");
+    }
+
+    function test_operatorClaim_userCanClaimRemainingAfterOperatorClaimsToReceiver() external {
+        uint256 startTime = feeDistributor.START_TIME();
+        vm.warp(startTime);
+
+        address operator = makeAddr("operator");
+        vm.prank(governance);
+        vlsdt.setOperatorAuthorization(operator, true);
+
+        address receiver = makeAddr("receiver");
+
+        _stakeAs(alice, 1000e18);
+        _warpToNextEpoch();
+        _deposit(100e18);
+        _warpToNextEpoch();
+
+        // Operator claims for alice, sends to receiver
+        vm.prank(operator);
+        uint256 operatorClaimed = feeDistributor.claim(alice, receiver);
+        assertGt(operatorClaimed, 0);
+
+        // Alice tries to claim directly (nothing left for the same epochs)
+        uint256 aliceClaimed = _claimFor(alice);
+        assertEq(aliceClaimed, 0, "No rewards left to claim for same epochs");
+
+        // New rewards accumulate
+        _deposit(200e18);
+        _warpToNextEpoch();
+
+        // Alice can claim new rewards directly
+        uint256 aliceBalanceBefore = rewardToken.balanceOf(alice);
+        uint256 aliceNewClaimed = _claimFor(alice);
+        assertGt(aliceNewClaimed, 0, "Alice should claim new rewards");
+        assertEq(rewardToken.balanceOf(alice), aliceBalanceBefore + aliceNewClaimed, "Alice receives new rewards directly");
     }
 
     ////////////////////////////////////////////////////////////////

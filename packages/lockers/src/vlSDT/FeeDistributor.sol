@@ -110,7 +110,7 @@ contract FeeDistributor is Ownable2Step, ReentrancyGuard {
     ///////////////////////////////////////////////////////////////
 
     event CheckpointToken(uint256 indexed time, uint256 tokens);
-    event Claimed(address indexed user, uint256 amount, uint256 claimUpToEpoch);
+    event Claimed(address indexed user, address indexed receiver, uint256 amount, uint256 claimUpToEpoch);
     event Deposited(address indexed depositor, uint256 amount);
     event Recovered(address indexed emergencyAddress, address indexed token, uint256 amount);
     event EmergencyAddressUpdated(address indexed newEmergencyAddress);
@@ -193,27 +193,36 @@ contract FeeDistributor is Ownable2Step, ReentrancyGuard {
      */
     function claim() external nonReentrant whenNotKilled returns (uint256 amount) {
         require(msg.sender != address(0), ZeroAddress());
-        amount = _claim(msg.sender);
+        amount = _claim(msg.sender, msg.sender);
     }
 
     /**
      * @notice Claim accumulated rewards for a specific user
      * @dev Only callable by operators.
      * @param user Address to claim for
+     * @param receiver Address to receive the tokens
      * @return amount Total tokens claimed
      */
-    function claim(address user) external onlyOperator nonReentrant whenNotKilled returns (uint256 amount) {
+    function claim(address user, address receiver)
+        external
+        onlyOperator
+        nonReentrant
+        whenNotKilled
+        returns (uint256 amount)
+    {
         require(user != address(0), ZeroAddress());
-        amount = _claim(user);
+        require(receiver != address(0), ZeroAddress());
+        amount = _claim(user, receiver);
     }
 
     /**
      * @notice Internal claim logic for a single user
      * @dev Computes claimable amount, updates state, transfers tokens.
      * @param user Address to claim for
+     * @param receiver Address to receive the tokens
      * @return amount Tokens claimed
      */
-    function _claim(address user) internal returns (uint256 amount) {
+    function _claim(address user, address receiver) internal returns (uint256 amount) {
         // Auto-checkpoint if deadline passed
         if (block.timestamp > lastTokenTime + TOKEN_CHECKPOINT_DEADLINE) _checkpointToken();
 
@@ -225,10 +234,10 @@ contract FeeDistributor is Ownable2Step, ReentrancyGuard {
 
         if (amount > 0) {
             tokenLastBalance -= amount;
-            REWARD_TOKEN.safeTransfer(user, amount);
+            REWARD_TOKEN.safeTransfer(receiver, amount);
         }
 
-        emit Claimed(user, amount, lastProcessedEpoch);
+        emit Claimed(user, receiver, amount, lastProcessedEpoch);
     }
 
     /**

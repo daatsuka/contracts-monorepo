@@ -14,7 +14,7 @@ interface IVlFeeDistributor {
     ////////////////////////////////////////////////////////////////
 
     event CheckpointToken(uint256 indexed time, uint256 tokens);
-    event Claimed(address indexed user, uint256 amount, uint256 claimUpToEpoch);
+    event Claimed(address indexed user, address indexed receiver, uint256 amount, uint256 claimUpToEpoch);
     event Deposited(address indexed depositor, uint256 amount);
     event Recovered(address indexed emergencyAddress, address indexed token, uint256 amount);
     event EmergencyAddressUpdated(address indexed newEmergencyAddress);
@@ -104,6 +104,13 @@ interface IVlFeeDistributor {
     /// @return amount Total tokens claimed
     function claim() external returns (uint256 amount);
 
+    /// @notice Claim accumulated rewards for a specific user
+    /// @dev Only callable by operators.
+    /// @param user Address to claim for
+    /// @param receiver Address to receive the tokens
+    /// @return amount Total tokens claimed
+    function claim(address user, address receiver) external returns (uint256 amount);
+
     ////////////////////////////////////////////////////////////////
     /// --- VIEW FUNCTIONS
     ////////////////////////////////////////////////////////////////
@@ -116,6 +123,11 @@ interface IVlFeeDistributor {
     /// @notice Get the current epoch start timestamp
     /// @return timestamp Epoch start timestamp
     function currentEpoch() external view returns (uint256 timestamp);
+
+    /// @notice Get the epoch start timestamp for a given timestamp
+    /// @param _timestamp Timestamp to get the epoch for
+    /// @return timestamp Epoch start timestamp
+    function epochAt(uint256 _timestamp) external pure returns (uint256 timestamp);
 
     /// @notice Get tokens distributed for a specific epoch
     /// @param epoch Epoch start timestamp
