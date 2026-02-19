@@ -269,65 +269,27 @@ Harvesting is how CRV is actually claimed from gauges and made available to user
 
 ### Contract Relationship Diagram
 
-```
-                                    ┌──────────────────┐
-                                    │ ProtocolController │
-                                    │ (Central Registry) │
-                                    └────────┬─────────┘
-                                             │ registers all components
-               ┌─────────────────────────────┼─────────────────────────────┐
-               │                             │                             │
-    ┌──────────▼──────────┐     ┌────────────▼────────────┐    ┌──────────▼──────────┐
-    │    RewardVault       │     │      Accountant          │    │     Allocator        │
-    │  (per gauge/pool)    │     │  (one per protocol)      │    │  (OnlyBoostAllocator)│
-    │                      │     │                          │    │                      │
-    │ - User deposits/     │────▶│ - Tracks CRV rewards     │    │ - Decides Locker vs  │
-    │   withdraws here     │     │ - checkpoint() on every  │    │   Sidecar split      │
-    │ - Mints/burns shares │     │   user action            │    │ - Quadratic boost    │
-    │ - Manages extra      │     │ - harvest() claims CRV   │    │   optimization       │
-    │   rewards (CVX, etc) │     │ - claim() pays users     │    └──────────────────────┘
-    └──────────┬───────────┘     └────────────┬────────────┘
-               │                              │
-               │ transfers LP to              │ calls harvest/flush
-               │ Locker & Sidecar             ▼
-               │                 ┌────────────────────────┐
-               │                 │   Strategy              │
-               │                 │  (CurveStrategy)        │
-               │                 │                         │
-               │                 │ - deposit/withdraw LP   │
-               │                 │ - harvest CRV rewards   │
-               │                 │ - Executes via Gateway  │
-               │                 └─────────┬──────────────┘
-               │                           │
-               │              ┌────────────┼────────────┐
-               │              │ execTransactionFromModule │
-               │              ▼                          ▼
-               │   ┌──────────────────┐      ┌───────────────────┐
-               │   │  Gateway (Safe)   │      │  ConvexSidecar    │
-               │   │                   │      │  (per gauge)      │
-               │   │ - Gnosis Safe     │      │                   │
-               │   │ - Owns the Locker │      │ - Stakes LP on    │
-               │   │ - Strategy is a   │      │   Convex Booster  │
-               │   │   registered      │      │ - Claims CRV from │
-               │   │   Safe module     │      │   BaseRewardPool  │
-               │   └────────┬──────────┘      └────────┬──────────┘
-               │            │ instructs                 │ deposits into
-               ▼            ▼                           ▼
-    ┌──────────────────┐       ┌───────────────────┐  ┌──────────────────┐
-    │  Locker           │       │  RewardReceiver   │  │  Convex Booster  │
-    │                   │       │  (per vault)      │  │  (external)      │
-    │ - Holds veCRV     │       │                   │  └──────────────────┘
-    │ - Stakes LP in    │       │ - Receives extra  │
-    │   Curve gauges    │◀──────│   rewards from    │
-    │ - Earns boosted   │       │   gauge           │
-    │   CRV rewards     │       │ - Forwards to     │
-    └────────┬─────────┘       │   RewardVault     │
-             │ stakes into      └───────────────────┘
-             ▼
-    ┌──────────────────┐
-    │  Curve Gauge      │
-    │  (external)       │
-    └──────────────────┘
+```mermaid
+flowchart TD
+    RV[RewardVault<br/><i>per gauge</i>]
+
+    RV -->|checkpoint| ACC[Accountant<br/><i>per protocol</i>]
+    RV -->|queries split| Allocator[Allocator<br/><i>OnlyBoostAllocator</i>]
+    RV -->|LP to Locker| LOCKER
+    RV -->|LP to Sidecar| SC
+
+    ACC -->|harvest / flush| STRAT[Strategy<br/><i>CurveStrategy</i>]
+
+    STRAT -->|execTransactionFromModule| GW[Gateway<br/><i>Gnosis Safe</i>]
+    STRAT -->|deposit / withdraw / claim| SC[ConvexSidecar<br/><i>per gauge</i>]
+
+    GW -->|instructs| LOCKER[Locker<br/><i>holds veCRV</i>]
+
+    LOCKER -->|stakes LP| GAUGE[Curve Gauge<br/><i>external</i>]
+    SC -->|deposits LP| BOOSTER[Convex Booster<br/><i>external</i>]
+
+    GAUGE -->|extra rewards| RR[RewardReceiver<br/><i>per vault</i>]
+    RR -->|forwards to| RV
 ```
 
 ### Shared vs Per-Vault Contracts
