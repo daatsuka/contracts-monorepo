@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {SidecarFactory} from "src/SidecarFactory.sol";
-import {IAuraBoosterLite} from "@interfaces/aura/IAuraBoosterLite.sol";
+import {IAuraBooster} from "@interfaces/aura/IAuraBooster.sol";
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {AuraSidecarL2} from "src/integrations/balancer/L2/AuraSidecarL2.sol";
 
@@ -11,12 +11,13 @@ import {AuraSidecarL2} from "src/integrations/balancer/L2/AuraSidecarL2.sol";
 /// @custom:github @stake-dao
 /// @custom:contact contact@stakedao.org
 
-/// @notice Factory contract for deploying AuraSidecarL2 instances on L2 networks.
+/// @notice L2 variant of AuraSidecarFactory.
+///
 ///         Key differences from mainnet AuraSidecarFactory:
-///         - Uses IAuraBoosterLite interface instead of IAuraBooster
-///         - Instantiates AuraSidecarL2 instead of AuraSidecar
+///         - Encodes rewardReceiver in immutable args (offset 20)
+///         - Uses same IAuraBooster interface (BoosterLite has compatible poolInfo)
 contract AuraSidecarFactoryL2 is SidecarFactory {
-    /// @notice Aura BoosterLite contract address
+    /// @notice Aura Booster contract address
     address public immutable BOOSTER;
 
     /// @notice Error emitted when the pool is shutdown
@@ -40,14 +41,14 @@ contract AuraSidecarFactoryL2 is SidecarFactory {
         return create(gauge, args);
     }
 
-    /// @notice Validates the gauge and arguments for Aura on L2
+    /// @notice Validates the gauge and arguments for Aura
     function _isValidGauge(address gauge, bytes memory args) internal view override {
         require(args.length == 32, InvalidArguments());
 
         uint256 pid = abi.decode(args, (uint256));
 
-        // Get the pool info from Aura BoosterLite
-        (,, address balancerGauge,,, bool isShutdown) = IAuraBoosterLite(BOOSTER).poolInfo(pid);
+        // Get the pool info from Aura Booster
+        (,, address balancerGauge,,, bool isShutdown) = IAuraBooster(BOOSTER).poolInfo(pid);
 
         // Ensure the pool is not shutdown
         if (isShutdown) revert PoolShutdown();
@@ -60,15 +61,15 @@ contract AuraSidecarFactoryL2 is SidecarFactory {
     function _create(address gauge, bytes memory args) internal override returns (address sidecarAddress) {
         uint256 pid = abi.decode(args, (uint256));
 
-        // Get the BPT token and base reward pool from Aura BoosterLite
-        (address bptToken,,, address baseRewardPool,,) = IAuraBoosterLite(BOOSTER).poolInfo(pid);
+        // Get the BPT token and base reward pool from Aura Booster
+        (address bptToken,,, address baseRewardPool,,) = IAuraBooster(BOOSTER).poolInfo(pid);
 
         address rewardReceiver = PROTOCOL_CONTROLLER.rewardReceiver(gauge);
         require(rewardReceiver != address(0), VaultNotDeployed());
 
         // Encode the immutable arguments for the clone
-        // Layout: [bptToken (20), gauge (20), baseRewardPool (20), pid (32)]
-        bytes memory data = abi.encodePacked(bptToken, gauge, baseRewardPool, pid);
+        // Layout: [bptToken (20), rewardReceiver (20), baseRewardPool (20), pid (32)]
+        bytes memory data = abi.encodePacked(bptToken, rewardReceiver, baseRewardPool, pid);
 
         // Create a deterministic salt
         bytes32 salt = keccak256(data);

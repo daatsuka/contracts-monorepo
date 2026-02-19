@@ -2,7 +2,6 @@
 pragma solidity 0.8.28;
 
 /// Interfaces
-import {IAuraBoosterLite} from "@interfaces/aura/IAuraBoosterLite.sol";
 import {IAuraBaseRewardPool} from "@interfaces/aura/IAuraBaseRewardPool.sol";
 import {IStashToken} from "@interfaces/aura/IStashToken.sol";
 
@@ -18,11 +17,11 @@ import {ImmutableArgsParser} from "src/libraries/ImmutableArgsParser.sol";
 /// @custom:github @stake-dao
 /// @custom:contact contact@stakedao.org
 
-/// @notice Sidecar for managing Aura rewards and deposits for Balancer pools on L2 networks.
+/// @notice L2 variant of AuraSidecar.
+///
 ///         Key differences from mainnet AuraSidecar:
-///         - Uses IAuraBoosterLite instead of ERC4626-style deposit on BaseRewardPool
-///         - `_initialize()` approves the BOOSTER (not the reward pool)
-///         - `_deposit()` calls `BoosterLite.deposit(pid, amount, true)` instead of `baseRewardPool.deposit(amount, self)`
+///         - Stores rewardReceiver in immutable args instead of reading from protocol controller
+///         - Claims all rewards (BAL + AURA + extras) in _claim() instead of separate claimExtraRewards()
 contract AuraSidecarL2 is Sidecar {
     using SafeERC20 for IERC20;
     using ImmutableArgsParser for address;
@@ -34,11 +33,8 @@ contract AuraSidecarL2 is Sidecar {
     /// @notice Aura Reward Token address
     IERC20 public immutable AURA;
 
-    /// @notice Aura BoosterLite address
+    /// @notice Aura Booster address
     address public immutable BOOSTER;
-
-    /// @notice Thrown when the reward receiver is not set
-    error RewardReceiverNotSet();
 
     //////////////////////////////////////////////////////
     // --- CLONE IMMUTABLES (via ImmutableArgsParser)
@@ -49,8 +45,8 @@ contract AuraSidecarL2 is Sidecar {
         return IERC20(address(this).readAddress(0));
     }
 
-    /// @notice Balancer gauge associated with the sidecar - offset 20
-    function gauge() public view returns (address _gauge) {
+    /// @notice Reward receiver address - offset 20
+    function rewardReceiver() public view override returns (address _rewardReceiver) {
         return address(this).readAddress(20);
     }
 
@@ -62,11 +58,6 @@ contract AuraSidecarL2 is Sidecar {
     /// @notice Pool ID on Aura - offset 60
     function pid() public view returns (uint256 _pid) {
         return address(this).readUint256(60);
-    }
-
-    function rewardReceiver() public view override returns (address _rewardReceiver) {
-        _rewardReceiver = PROTOCOL_CONTROLLER.rewardReceiver(gauge());
-        if (_rewardReceiver == address(0)) revert RewardReceiverNotSet();
     }
 
     //////////////////////////////////////////////////////
@@ -84,43 +75,62 @@ contract AuraSidecarL2 is Sidecar {
     // --- INITIALIZATION
     //////////////////////////////////////////////////////
 
-    /// @notice Initialize by approving the BoosterLite to spend BPT
-    /// @dev Key difference from mainnet: approve BOOSTER, not BaseRewardPool
+    /// @notice Initialize by approving the BaseRewardPool to spend BPT
     function _initialize() internal override {
-        require(asset().allowance(address(this), BOOSTER) == 0, AlreadyInitialized());
+        address rewardPool = address(baseRewardPool());
+        require(asset().allowance(address(this), rewardPool) == 0, AlreadyInitialized());
 
-        asset().forceApprove(BOOSTER, type(uint256).max);
+        asset().forceApprove(rewardPool, type(uint256).max);
     }
 
     //////////////////////////////////////////////////////
     // --- SIDECAR OPERATIONS
     //////////////////////////////////////////////////////
 
-    /// @notice Deposit BPT into Aura via BoosterLite
-    /// @dev Key difference from mainnet: uses BoosterLite.deposit(pid, amount, stake)
+    /// @notice Deposit BPT into Aura
     function _deposit(uint256 amount) internal override {
-        IAuraBoosterLite(BOOSTER).deposit(pid(), amount, true);
+        baseRewardPool().deposit(amount, address(this));
     }
 
     /// @notice Withdraw BPT from Aura
     function _withdraw(uint256 amount, address receiver) internal override {
-        // Withdraw from Aura reward pool without claiming rewards
         baseRewardPool().withdrawAndUnwrap(amount, false);
-
-        // Transfer BPT to receiver
         asset().safeTransfer(receiver, amount);
     }
 
-    /// @notice Claim BAL rewards from Aura
+    /// @notice Claim all rewards from Aura and distribute
+    /// @dev On L2, claims BAL + AURA + extras in one pass
     function _claim() internal override returns (uint256 rewardTokenAmount) {
-        // Claim BAL (reward token) without extra rewards
-        baseRewardPool().getReward(address(this), false);
+        // Claim with extra rewards
+        baseRewardPool().getReward(address(this), true);
 
+        // Send BAL (reward token) to accountant
         rewardTokenAmount = REWARD_TOKEN.balanceOf(address(this));
-
         if (rewardTokenAmount > 0) {
-            // Send BAL to accountant
             REWARD_TOKEN.safeTransfer(ACCOUNTANT, rewardTokenAmount);
+        }
+
+        address receiver = rewardReceiver();
+
+        // Send AURA to reward receiver
+        uint256 auraBalance = AURA.balanceOf(address(this));
+        if (auraBalance > 0) {
+            AURA.safeTransfer(receiver, auraBalance);
+        }
+
+        // Handle extra reward tokens
+        address[] memory extraRewardTokens = getRewardTokens();
+        for (uint256 i; i < extraRewardTokens.length;) {
+            address token = extraRewardTokens[i];
+            if (token != address(REWARD_TOKEN) && token != address(AURA)) {
+                uint256 balance = IERC20(token).balanceOf(address(this));
+                if (balance > 0) {
+                    IERC20(token).safeTransfer(receiver, balance);
+                }
+            }
+            unchecked {
+                ++i;
+            }
         }
     }
 
@@ -154,36 +164,5 @@ contract AuraSidecarL2 is Sidecar {
     /// @notice Get pending BAL rewards
     function getPendingRewards() public view override returns (uint256) {
         return baseRewardPool().earned(address(this)) + REWARD_TOKEN.balanceOf(address(this));
-    }
-
-    //////////////////////////////////////////////////////
-    // --- EXTRA AURA OPERATIONS
-    //////////////////////////////////////////////////////
-
-    /// @notice Claim AURA and extra rewards, send to reward receiver
-    function claimExtraRewards() external {
-        address[] memory extraRewardTokens = getRewardTokens();
-
-        // Claim with extra rewards
-        baseRewardPool().getReward(address(this), true);
-
-        address receiver = rewardReceiver();
-
-        // Send AURA to reward receiver
-        uint256 auraBalance = AURA.balanceOf(address(this));
-        if (auraBalance > 0) {
-            AURA.safeTransfer(receiver, auraBalance);
-        }
-
-        // Handle extra reward tokens
-        for (uint256 i; i < extraRewardTokens.length;) {
-            uint256 balance = IERC20(extraRewardTokens[i]).balanceOf(address(this));
-            if (balance > 0) {
-                IERC20(extraRewardTokens[i]).safeTransfer(receiver, balance);
-            }
-            unchecked {
-                ++i;
-            }
-        }
     }
 }
