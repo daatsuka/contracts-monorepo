@@ -8,7 +8,7 @@ import {CurveFactoryL2} from "src/integrations/curve/L2/CurveFactoryL2.sol";
 import {ILiquidityGauge, IL2LiquidityGauge} from "@interfaces/curve/ILiquidityGauge.sol";
 import {CurveStrategyL2} from "src/integrations/curve/L2/CurveStrategyL2.sol";
 import {ConvexSidecarL2} from "src/integrations/curve/L2/ConvexSidecarL2.sol";
-import {OnlyBoostAllocator} from "src/integrations/curve/OnlyBoostAllocator.sol";
+import {OnlyBoostAllocatorL2} from "src/integrations/curve/OnlyBoostAllocatorL2.sol";
 import {ConvexSidecarFactoryL2} from "src/integrations/curve/L2/ConvexSidecarFactoryL2.sol";
 import {IL2Booster} from "@interfaces/convex/IL2Booster.sol";
 import {ERC20Mock} from "test/mocks/ERC20Mock.sol";
@@ -105,15 +105,13 @@ abstract contract CurveL2Integration is BaseIntegrationTest {
             );
 
             /// 3c. Deploy the OnlyBoostAllocator contract.
-            allocator = new OnlyBoostAllocator({
+            allocator = new OnlyBoostAllocatorL2({
                 _locker: config.base.locker,
                 _gateway: address(gateway),
                 _protocolController: address(protocolController),
                 _sidecarFactory: sidecarFactory,
                 _boostProvider: config.base.boostProvider,
-                _sidecarBoostHolder: config.convex.convexBoostHolder,
-                _protocolId: config.base.protocolId,
-                _gaugeController: config.base.gaugeController
+                _sidecarBoostHolder: config.convex.convexBoostHolder
             });
         }
 
