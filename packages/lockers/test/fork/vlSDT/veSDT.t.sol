@@ -375,9 +375,9 @@ contract VESDTTest is Test {
 
     // --- Force migration validation ---
 
-    function test_forceMigrate_revertsIfNotAdmin() public {
+    function test_forceMigrate_revertsIfNotAuthorized() public {
         vm.prank(alice);
-        vm.expectRevert();
+        vm.expectRevert("Not authorized");
         veSDT.forceMigrate(bob);
     }
 
@@ -385,6 +385,66 @@ contract VESDTTest is Test {
         vm.prank(governance);
         vm.expectRevert();
         veSDT.forceMigrate(charlie);
+    }
+
+    // --- Force migration by operator ---
+
+    function test_forceMigrate_worksForOperator() public {
+        address operator = makeAddr("operator");
+        vm.prank(governance);
+        vlsdt.setOperatorAuthorization(operator, true);
+
+        uint256 lockedAmount = _getLockedAmount(alice);
+
+        vm.prank(operator);
+        veSDT.forceMigrate(alice);
+
+        assertEq(vlsdt.balanceOf(alice), lockedAmount);
+        assertEq(_getLockedAmount(alice), 0);
+    }
+
+    function test_forceMigrate_operatorCanMigrateMultipleUsers() public {
+        address operator = makeAddr("operator");
+        vm.prank(governance);
+        vlsdt.setOperatorAuthorization(operator, true);
+
+        uint256 aliceAmount = _getLockedAmount(alice);
+        uint256 bobAmount = _getLockedAmount(bob);
+
+        vm.startPrank(operator);
+        veSDT.forceMigrate(alice);
+        veSDT.forceMigrate(bob);
+        vm.stopPrank();
+
+        assertEq(vlsdt.balanceOf(alice), aliceAmount);
+        assertEq(vlsdt.balanceOf(bob), bobAmount);
+    }
+
+    function test_forceMigrate_revertsForRevokedOperator() public {
+        address operator = makeAddr("operator");
+
+        vm.startPrank(governance);
+        vlsdt.setOperatorAuthorization(operator, true);
+        vlsdt.setOperatorAuthorization(operator, false);
+        vm.stopPrank();
+
+        vm.prank(operator);
+        vm.expectRevert("Not authorized");
+        veSDT.forceMigrate(alice);
+    }
+
+    function test_forceMigrate_emitsMigrateEventWithOperatorAsSender() public {
+        address operator = makeAddr("operator");
+        vm.prank(governance);
+        vlsdt.setOperatorAuthorization(operator, true);
+
+        uint256 lockedAmount = _getLockedAmount(alice);
+
+        vm.expectEmit(true, true, false, true);
+        emit IVeSDT.Migrate(operator, alice, lockedAmount, block.timestamp);
+
+        vm.prank(operator);
+        veSDT.forceMigrate(alice);
     }
 
     // --- Force migration events ---
@@ -521,10 +581,6 @@ contract VESDTTest is Test {
         assertEq(veSDT.vlSDT(), address(vlsdt));
     }
 
-    function test_veBoost_returnsConstantAddress() public view {
-        assertEq(veSDT.veBoost(), 0x47B3262C96BB55A8D2E4F8E3Fed29D2eAB6dB6e9);
-    }
-
     function test_locked_returnsZeroAfterMigration() public {
         vm.prank(alice);
         veSDT.migrate();
@@ -549,12 +605,6 @@ contract VESDTTest is Test {
         vm.prank(alice);
         vm.expectRevert();
         veSDT.commit_transfer_ownership(alice);
-    }
-
-    function test_applyTransferOwnership_onlyAdmin() public {
-        vm.prank(alice);
-        vm.expectRevert();
-        veSDT.apply_transfer_ownership();
     }
 
     function test_acceptTransferOwnership_onlyFutureAdmin() public {

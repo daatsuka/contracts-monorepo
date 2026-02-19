@@ -83,8 +83,11 @@ interface IVeSDT {
     /// @notice Token decimals
     function decimals() external view returns (uint256);
 
-    /// @notice Whether the contract has been initialized
+    /// @notice Whether the contract has been initialized (v1)
     function initialized() external view returns (bool);
+
+    /// @notice Whether the contract has been initialized (v2)
+    function initializedV2() external view returns (bool);
 
     // =========================================================================
     //                          CONSTANT GETTERS (v2)
@@ -93,10 +96,6 @@ interface IVeSDT {
     /// @notice Get the vlSDT contract address (constant)
     /// @return The vlSDT address for migration
     function vlSDT() external view returns (address);
-
-    /// @notice Get the veBoost contract address (constant)
-    /// @return The veBoost address (0x47B3262C96BB55A8D2E4F8E3Fed29D2eAB6dB6e9)
-    function veBoost() external view returns (address);
 
     // =========================================================================
     //                         DISABLED FUNCTIONS (v2)
@@ -223,10 +222,6 @@ interface IVeSDT {
     /// @notice Accept pending ownership transfer (called by future_admin)
     // solhint-disable-next-line func-name-mixedcase
     function accept_transfer_ownership() external;
-
-    /// @notice Apply ownership transfer (called by current admin)
-    // solhint-disable-next-line func-name-mixedcase
-    function apply_transfer_ownership() external;
 
     /// @notice Commit a new smart wallet checker
     /// @param addr New checker address

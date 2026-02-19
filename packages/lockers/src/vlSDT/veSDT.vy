@@ -21,7 +21,7 @@
      - All deposit functions disabled (create_lock, increase_amount,
        increase_unlock_time, deposit_for, deposit_for_from)
      - Added migrate() for users to move to vlSDT
-     - Added forceMigrate() for governance to migrate users
+     - Added forceMigrate() for governance and operators to migrate users
      - Both migration functions check delegation status (protects boost buyers)
 """
 
@@ -79,6 +79,7 @@ interface SmartWalletChecker:
 # Interface for migration to vlSDT
 interface vlSDTInterface:
     def migrateFrom(user: address, amount: uint256): nonpayable
+    def isOperator(operator: address) -> bool: view
 
 # Interface for checking veBoost delegation
 interface veBoostInterface:
@@ -559,7 +560,11 @@ def forceMigrate(_user: address):
          after their delegation obligations have expired.
     @param _user The user to force migrate
     """
-    assert msg.sender == self.admin # dev: admin only
+    isOperator: bool = vlSDTInterface(self.vlSDT).isOperator(msg.sender)
+    isAdmin: bool = msg.sender == self.admin
+    isAuthorized: bool = isAdmin or isOperator
+    assert isAuthorized, "Not authorized" # dev: admin or operator only
+
     self._migrate(msg.sender, _user)
 
 # The following ERC20/minime-compatible methods are not real balanceOf and supply!
