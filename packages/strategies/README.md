@@ -189,6 +189,24 @@ The Strategy is registered as a **Safe module** on the Gateway, which gives it p
 
 ---
 
+#### 10. ProtocolTimelock — *The Governance Layer*
+
+**What it is:** An OpenZeppelin `TimelockController` that owns the ProtocolController and enforces time-delayed execution of protocol changes.
+
+**What it does:**
+- All governance operations (changing strategy, updating parameters, etc.) must be scheduled with a minimum delay before execution, giving the community time to review.
+- Three roles:
+  - **Proposer**: Schedules operations (typically governance multisig).
+  - **Executor**: Executes operations after the delay has passed (can be permissionless).
+  - **Guardian**: Can immediately execute emergency functions (`pause`, `unpause`, `shutdown`, `unshutdown`) without delay.
+- Guardians can halt deposits or shut down gauges instantly in response to security threats, but cannot change protocol parameters.
+
+**Dashboard:** [timelock.stakedao.org](https://timelock.stakedao.org/)
+
+**Source:** [`src/governance/ProtocolTimelock.sol`](src/governance/ProtocolTimelock.sol)
+
+---
+
 ### End-to-End Flow: Depositing into a Curve Vault
 
 Here's exactly what happens when you deposit 100 DOLA/sUSDe LP tokens:
