@@ -1,26 +1,11 @@
 # Stake DAO Staking v2
 
+Staking v2 is a modular yield aggregation system that deposits LP tokens into protocol gauges (Curve, Balancer) and distributes rewards to users. It uses integral-based accounting for instant, dilution-free reward tracking and combines Stake DAO's veCRV boost with Convex's boost via the [OnlyBoost](https://github.com/stake-dao/only-boost) allocator to maximize CRV yield.
 
-## Overview
-
-Stake DAO Staking v2 is the next-generation yield aggregator protocol, designed to address the limitations of traditional DeFi vaults. It delivers instant, accurate, and portable rewards, eliminates reward dilution, and dramatically reduces harvest costs. This documentation is intended for integrators, contributors, and auditors. **User-facing documentation is available at [https://docs.stakedao.org/](https://docs.stakedao.org/).**
-
-- **Product page:** [https://www.stakedao.org/yield](https://www.stakedao.org/yield)
-- **User documentation:** [https://docs.stakedao.org/strategies](https://docs.stakedao.org/strategies) [WIP]
-
-For detailed flow diagrams and spec-level documentation, see [SPEC.md](./documentation/SPEC.md).
-
-## Key Features
-
-- **Instant reward distribution:** Users receive rewards as soon as they are generated. No more streaming delays.
-- **Zero reward loss on withdrawal:** All accrued rewards are claimable upon withdrawal.
-- **No reward dilution:** The Accountant contract ensures new depositors cannot dilute existing users' rewards.
-- **Cross-vault reward pooling:** Rewards are pooled per protocol, not per vault, enabling more frequent and efficient harvests.
-- **5x lower harvest costs:** Harvester fees are reduced from 0.5% to 0.05%.
-- **Full reward portability:** Users can move between vaults without losing rewards or waiting for ramp-up periods.
-- **Audited and permissioned:** Security and compliance features, including emergency shutdown and granular permissions.
-
-These improvements enable dynamic fund management across all Stake DAO vaults. Staking Architecture v2 is also compatible with [OnlyBoost](https://github.com/stake-dao/only-boost), making it the most attractive solution for liquidity provision on all supported protocols.
+- **Product page:** [stakedao.org/yield](https://www.stakedao.org/yield)
+- **User docs:** [docs.stakedao.org](https://docs.stakedao.org/)
+- **Detailed spec:** [SPEC.md](./documentation/SPEC.md)
+- **Deployed addresses:** [offchain registry](https://github.com/stake-dao/offchain-registry/)
 
 ---
 
