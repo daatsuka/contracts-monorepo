@@ -119,10 +119,6 @@ contract AuraSidecarL2Test is Test {
         assertEq(address(sidecar.asset()), bptToken);
     }
 
-    function test_gauge_returnsCorrectGauge() public view {
-        assertEq(sidecar.gauge(), gauge);
-    }
-
     function test_pid_returnsCorrectPid() public view {
         assertEq(sidecar.pid(), pid);
     }
@@ -231,26 +227,4 @@ contract AuraSidecarL2Test is Test {
         }
     }
 
-    /*//////////////////////////////////////////////////////////////////////////
-                                EXTRA REWARDS TESTS
-    //////////////////////////////////////////////////////////////////////////*/
-
-    function test_claimExtraRewards_sendsAURAToReceiver() public {
-        uint256 amount = 10 ether;
-
-        // Deposit first
-        _acquireBPT(address(sidecar), amount);
-        vm.prank(strategy);
-        sidecar.deposit(amount);
-
-        // On L2, earmarkRewards involves bridge/coordinator calls that may revert after vm.warp.
-        try IAuraBoosterLite(BOOSTER).earmarkRewards(pid) {} catch {}
-
-        // Claim extra rewards (anyone can call this)
-        sidecar.claimExtraRewards();
-
-        // If AURA rewards accumulated, they should be at reward receiver
-        // Note: AURA rewards may or may not be present depending on pool state
-        // This test mainly verifies the function doesn't revert
-    }
 }

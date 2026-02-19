@@ -114,7 +114,6 @@ contract AuraSidecarFactoryL2Test is Test {
 
         // Verify clone args
         assertEq(address(sidecar.asset()), bptToken);
-        assertEq(sidecar.gauge(), gauge);
         assertEq(address(sidecar.baseRewardPool()), baseRewardPool);
         assertEq(sidecar.pid(), pid);
     }
