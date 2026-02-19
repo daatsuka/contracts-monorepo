@@ -68,7 +68,6 @@ Below is a diagram illustrating the deposit and withdraw flow in Staking v2:
 | -------- | ------- |
 | Curve    | Planned |
 | Balancer | Planned |
-| Pendle   | Planned |
 | Yearn    | Planned |
 
 > You can find all the deployed Stake DAO contracts [here](https://github.com/stake-dao/offchain-registry/).

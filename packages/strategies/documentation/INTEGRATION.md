@@ -2,7 +2,7 @@
 
 ## Overview
 
-This guide explains how to wire Stake DAO V2 vaults into your smart contracts. It focuses on builders that custody user funds, automate deposits, or aggregate yield across Curve, Balancer, Pendle, and other supported protocols.
+This guide explains how to wire Stake DAO V2 vaults into your smart contracts. It focuses on builders that custody user funds, automate deposits, or aggregate yield across Curve, Balancer, and other supported protocols.
 
 Stake DAO V2 offers:
 - ERC4626-compliant vaults for predictable deposits and withdrawals
