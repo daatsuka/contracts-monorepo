@@ -1,25 +1,5 @@
 # Stake DAO Staking v2
 
-```
-              #####
-      #################
-    ########################
-  #################################
- ######################################
- #######################################
-########################################
-######       ##########################
- #####       #########################
-  #######   ##############   ## #######
-    #####  ###########      #### ######
-          ###### #####      ##### ######
-         ######   #####     #####  #####
-        ######    #####     #####   #### Staking v2
-```
-
-[![Unit Tests](https://github.com/stake-dao/contracts-monorepo/actions/workflows/strategies_unit-tests.yml/badge.svg?branch=main)](https://github.com/stake-dao/contracts-monorepo/actions/workflows/strategies_unit-tests.yml)
-[![Coverage](https://github.com/stake-dao/contracts-monorepo/actions/workflows/strategies_coverage.yml/badge.svg?branch=main)](https://github.com/stake-dao/contracts-monorepo/actions/workflows/strategies_coverage.yml)
-[![Docs](https://github.com/stake-dao/contracts-monorepo/actions/workflows/strategies_docs.yml/badge.svg?branch=main)](https://github.com/stake-dao/contracts-monorepo/actions/workflows/strategies_docs.yml)
 
 ## Overview
 
@@ -396,14 +376,6 @@ Harvesting is how CRV is actually claimed from gauges and made available to user
 | Fee Receiver | [`0x60136fefE23D269aF41aB72DE483D186dC4318D6`](https://etherscan.io/address/0x60136fefE23D269aF41aB72DE483D186dC4318D6) |
 
 > Per-vault addresses (RewardVault, ConvexSidecar, RewardReceiver) vary by gauge. You can find all deployed vault addresses in the [offchain registry](https://github.com/stake-dao/offchain-registry/).
-
-### Protocol Flow Diagram
-
-Below is a diagram illustrating the deposit and withdraw flow in Staking v2:
-
-![Staking v2 Flow](./documentation/staking-v2-flow.svg)
-
----
 
 ## Integrated Protocols
 
