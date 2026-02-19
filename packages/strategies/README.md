@@ -271,8 +271,8 @@ Harvesting is how CRV is actually claimed from gauges and made available to user
 
 ```
                                     ┌──────────────────┐
-                                    │  ProtocolController│
-                                    │  (Central Registry)│
+                                    │ ProtocolController │
+                                    │ (Central Registry) │
                                     └────────┬─────────┘
                                              │ registers all components
                ┌─────────────────────────────┼─────────────────────────────┐
@@ -288,8 +288,8 @@ Harvesting is how CRV is actually claimed from gauges and made available to user
     │   rewards (CVX, etc) │     │ - claim() pays users     │    └──────────────────────┘
     └──────────┬───────────┘     └────────────┬────────────┘
                │                              │
-               │                              │ calls harvest/flush
-               │                              ▼
+               │ transfers LP to              │ calls harvest/flush
+               │ Locker & Sidecar             ▼
                │                 ┌────────────────────────┐
                │                 │   Strategy              │
                │                 │  (CurveStrategy)        │
@@ -307,28 +307,27 @@ Harvesting is how CRV is actually claimed from gauges and made available to user
                │   │                   │      │  (per gauge)      │
                │   │ - Gnosis Safe     │      │                   │
                │   │ - Owns the Locker │      │ - Stakes LP on    │
-               │   │ - Strategy is a   │      │   Convex          │
+               │   │ - Strategy is a   │      │   Convex Booster  │
                │   │   registered      │      │ - Claims CRV from │
                │   │   Safe module     │      │   BaseRewardPool  │
-               │   └────────┬──────────┘      └───────────────────┘
-               │            │ instructs
-               │            ▼
-               │   ┌──────────────────┐       ┌───────────────────┐
-               │   │  Locker           │       │  RewardReceiver   │
-               │   │                   │       │  (per vault)      │
-               │   │ - Holds veCRV     │       │                   │
-               │   │ - Stakes LP in    │       │ - Receives extra  │
-               │   │   Curve gauges    │◀──────│   rewards from    │
-               │   │ - Earns boosted   │       │   gauge           │
-               │   │   CRV rewards     │       │ - Forwards to     │
-               │   └──────────────────┘       │   RewardVault     │
-               │                              └───────────────────┘
-               │
-               ▼
-        ┌──────────────┐
-        │  Curve Gauge   │  (external — e.g., DOLA/sUSDe gauge)
-        │  Convex Booster│  (external — Convex Finance)
-        └──────────────┘
+               │   └────────┬──────────┘      └────────┬──────────┘
+               │            │ instructs                 │ deposits into
+               ▼            ▼                           ▼
+    ┌──────────────────┐       ┌───────────────────┐  ┌──────────────────┐
+    │  Locker           │       │  RewardReceiver   │  │  Convex Booster  │
+    │                   │       │  (per vault)      │  │  (external)      │
+    │ - Holds veCRV     │       │                   │  └──────────────────┘
+    │ - Stakes LP in    │       │ - Receives extra  │
+    │   Curve gauges    │◀──────│   rewards from    │
+    │ - Earns boosted   │       │   gauge           │
+    │   CRV rewards     │       │ - Forwards to     │
+    └────────┬─────────┘       │   RewardVault     │
+             │ stakes into      └───────────────────┘
+             ▼
+    ┌──────────────────┐
+    │  Curve Gauge      │
+    │  (external)       │
+    └──────────────────┘
 ```
 
 ### Shared vs Per-Vault Contracts
