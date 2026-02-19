@@ -13,7 +13,15 @@ import {OwnerManager} from "@safe/contracts/base/OwnerManager.sol";
 import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
 import {SafeLibrary} from "test/utils/SafeLibrary.sol";
 
-/// @title BaseBalancerDeploy - Base deployment script for Balancer protocol on Ethereum mainnet.
+import {BalancerFactoryL2} from "src/integrations/balancer/L2/BalancerFactoryL2.sol";
+import {BalancerStrategyL2} from "src/integrations/balancer/L2/BalancerStrategyL2.sol";
+import {AuraSidecarL2} from "src/integrations/balancer/L2/AuraSidecarL2.sol";
+import {AuraSidecarFactoryL2} from "src/integrations/balancer/L2/AuraSidecarFactoryL2.sol";
+import {OnlyBoostAllocatorL2} from "src/integrations/curve/OnlyBoostAllocatorL2.sol";
+import {BalancerBoostProviderAdapter} from "src/integrations/balancer/L2/BalancerBoostProviderAdapter.sol";
+import {RewardReceiverL2} from "src/RewardReceiverL2.sol";
+
+/// @title BaseBalancerDeploy - Base deployment script for Balancer protocol on any chain with Aura.
 abstract contract BaseBalancerDeploy is BaseDeploy {
     bytes4 internal constant PROTOCOL_ID = bytes4(keccak256("BALANCER"));
 
@@ -63,94 +71,172 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
         virtual
         doSetup(config.base.chain, config.base.rewardToken, config.base.locker, PROTOCOL_ID, config.base.harvestPolicy)
     {
+        bool isL2 = block.chainid != 1;
+
+        console.log("Deploying strategy for chain", config.base.chain);
+
         // 1. Deploy the Balancer Strategy contract.
         // Accountant is passed directly to avoid chicken-and-egg deployment issues with ProtocolController timelock.
         strategy = address(
             _deployWithCreate3(
-                type(BalancerStrategy).name,
+                isL2 ? type(BalancerStrategyL2).name : type(BalancerStrategy).name,
                 abi.encodePacked(
-                    type(BalancerStrategy).creationCode,
-                    abi.encode(
-                        address(protocolController),
-                        address(accountant),
-                        config.base.locker,
-                        address(gateway),
-                        config.base.minter
-                    )
+                    isL2 ? type(BalancerStrategyL2).creationCode : type(BalancerStrategy).creationCode,
+                    isL2
+                        ? abi.encode(address(protocolController), address(accountant), config.base.locker, address(gateway))
+                        : abi.encode(
+                            address(protocolController),
+                            address(accountant),
+                            config.base.locker,
+                            address(gateway),
+                            config.base.minter
+                        )
                 )
             )
         );
 
+        console.log("Deploying aura sidecar for chain", config.base.chain);
+
         // 2. Deploy the Aura Sidecar implementation.
         sidecarImplementation = address(
             _deployWithCreate3(
-                type(AuraSidecar).name,
+                isL2 ? type(AuraSidecarL2).name : type(AuraSidecar).name,
                 abi.encodePacked(
-                    type(AuraSidecar).creationCode,
+                    isL2 ? type(AuraSidecarL2).creationCode : type(AuraSidecar).creationCode,
                     abi.encode(address(accountant), address(protocolController), config.aura.aura, config.aura.booster)
                 )
             )
         );
 
+        console.log("Deploying aura sidecar factory for chain", config.base.chain);
+
         // 3. Deploy the Aura Sidecar Factory.
         sidecarFactory = address(
             _deployWithCreate3(
-                type(AuraSidecarFactory).name,
+                isL2 ? type(AuraSidecarFactoryL2).name : type(AuraSidecarFactory).name,
                 abi.encodePacked(
-                    type(AuraSidecarFactory).creationCode,
+                    isL2 ? type(AuraSidecarFactoryL2).creationCode : type(AuraSidecarFactory).creationCode,
                     abi.encode(sidecarImplementation, address(protocolController), config.aura.booster)
                 )
             )
         );
 
-        // 4. Deploy the OnlyBoost Allocator (requires sidecarFactory).
-        allocator = Allocator(
-            _deployWithCreate3(
-                type(OnlyBoostAllocator).name,
+        // 4. Deploy the Allocator (requires sidecarFactory).
+        console.log("Deploying allocator for chain", config.base.chain);
+
+        if (isL2) {
+            // Deploy the BalancerBoostProviderAdapter to wrap adjusted_balance_of as balanceOf.
+            address boostProviderAdapter = _deployWithCreate3(
+                type(BalancerBoostProviderAdapter).name,
                 abi.encodePacked(
-                    type(OnlyBoostAllocator).creationCode,
-                    abi.encode(
-                        locker,
-                        address(gateway),
-                        address(protocolController),
-                        sidecarFactory,
-                        config.aura.boostProvider,
-                        config.aura.auraBoostHolder,
-                        PROTOCOL_ID,
-                        config.base.gaugeController
+                    type(BalancerBoostProviderAdapter).creationCode, abi.encode(config.aura.boostProvider)
+                )
+            );
+
+            allocator = Allocator(
+                _deployWithCreate3(
+                    type(OnlyBoostAllocatorL2).name,
+                    abi.encodePacked(
+                        type(OnlyBoostAllocatorL2).creationCode,
+                        abi.encode(
+                            config.base.locker,
+                            address(gateway),
+                            address(protocolController),
+                            sidecarFactory,
+                            boostProviderAdapter,
+                            config.aura.auraBoostHolder
+                        )
                     )
                 )
+            );
+        } else {
+            allocator = Allocator(
+                _deployWithCreate3(
+                    type(OnlyBoostAllocator).name,
+                    abi.encodePacked(
+                        type(OnlyBoostAllocator).creationCode,
+                        abi.encode(
+                            locker,
+                            address(gateway),
+                            address(protocolController),
+                            sidecarFactory,
+                            config.aura.boostProvider,
+                            config.aura.auraBoostHolder,
+                            PROTOCOL_ID,
+                            config.base.gaugeController
+                        )
+                    )
+                )
+            );
+        }
+
+        // 5. Deploy Reward Receiver Implementation (L2 uses RewardReceiverL2).
+        console.log("Deploying reward receiver implementation for chain", config.base.chain);
+
+        isL2
+            ? rewardReceiverImplementation = RewardReceiver(
+                _deployWithCreate3(type(RewardReceiverL2).name, abi.encodePacked(type(RewardReceiverL2).creationCode))
             )
-        );
+            : rewardReceiverImplementation = RewardReceiver(config.shared.rewardReceiverImplementation);
 
-        // 5. Deploy the Balancer Factory.
-        BalancerFactory.ConstructorParams memory factoryParams = BalancerFactory.ConstructorParams({
-            gaugeController: config.base.gaugeController,
-            aura: config.aura.aura,
-            auraBooster: config.aura.booster,
-            protocolController: address(protocolController),
-            accountant: address(accountant),
-            vaultImplementation: address(rewardVaultImplementation),
-            rewardReceiverImplementation: address(rewardReceiverImplementation),
-            rewardReceiverMigrationModule: address(0), // No migration module for new deployment
-            rewardRouter: address(0), // No reward router for now
-            locker: config.base.locker,
-            gateway: address(gateway),
-            auraSidecarFactory: sidecarFactory,
-            registrar: address(registrar)
-        });
+        // 6. Deploy the Balancer Factory.
+        console.log("Deploying factory for chain", config.base.chain);
 
-        factory = address(
-            _deployWithCreate3(
-                type(BalancerFactory).name,
-                abi.encodePacked(type(BalancerFactory).creationCode, abi.encode(factoryParams))
-            )
-        );
+        if (isL2) {
+            factory = address(
+                _deployWithCreate3(
+                    type(BalancerFactoryL2).name,
+                    abi.encodePacked(
+                        type(BalancerFactoryL2).creationCode,
+                        abi.encode(
+                            admin,
+                            address(protocolController),
+                            address(accountant),
+                            address(rewardVaultImplementation),
+                            address(rewardReceiverImplementation),
+                            config.base.locker,
+                            address(gateway),
+                            config.aura.aura,
+                            config.aura.booster,
+                            sidecarFactory,
+                            address(registrar)
+                        )
+                    )
+                )
+            );
+        } else {
+            BalancerFactory.ConstructorParams memory factoryParams = BalancerFactory.ConstructorParams({
+                gaugeController: config.base.gaugeController,
+                aura: config.aura.aura,
+                auraBooster: config.aura.booster,
+                protocolController: address(protocolController),
+                accountant: address(accountant),
+                vaultImplementation: address(rewardVaultImplementation),
+                rewardReceiverImplementation: address(rewardReceiverImplementation),
+                rewardReceiverMigrationModule: address(0),
+                rewardRouter: address(0),
+                locker: config.base.locker,
+                gateway: address(gateway),
+                auraSidecarFactory: sidecarFactory,
+                registrar: address(registrar)
+            });
 
-        // 6. Set protocol fee to 17%.
+            factory = address(
+                _deployWithCreate3(
+                    type(BalancerFactory).name,
+                    abi.encodePacked(type(BalancerFactory).creationCode, abi.encode(factoryParams))
+                )
+            );
+        }
+
+        // 7. Set protocol fee to 17%.
         accountant.setProtocolFeePercent(0.17e18);
 
-        // 7. Log deployed addresses for GenerateTimelockData.s.sol
+        if (isL2) {
+            accountant.setHarvestFeePercent(0);
+        }
+
+        // 8. Log deployed addresses for GenerateTimelockData.s.sol
         _logDeployedAddresses();
     }
 
@@ -205,7 +291,11 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
 
         /// 3. Use existing Reward Vault Implementation (shared with Curve).
         rewardVaultImplementation = RewardVault(config.shared.rewardVaultImplementation);
-        rewardReceiverImplementation = RewardReceiver(config.shared.rewardReceiverImplementation);
+
+        /// On mainnet, use shared RewardReceiver. On L2, deployed in run().
+        if (block.chainid == 1) {
+            rewardReceiverImplementation = RewardReceiver(config.shared.rewardReceiverImplementation);
+        }
 
         owners = new address[](1);
         owners[0] = admin;
@@ -213,9 +303,18 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
         /// 4. Deploy new Gateway Safe for Balancer.
         gateway = _deployGateway();
 
-        /// 5. Use existing Registrar (shared with Curve).
+        /// 5. Use existing Registrar (shared with Curve) or deploy new one.
         /// NOTE: Allocator is deployed in run() after sidecarFactory (OnlyBoostAllocator requires it).
-        registrar = Registrar(config.shared.registrar);
+        if (config.shared.registrar != address(0)) {
+            registrar = Registrar(config.shared.registrar);
+        } else {
+            registrar = Registrar(
+                _deployWithCreate3(
+                    type(Registrar).name,
+                    abi.encodePacked(type(Registrar).creationCode, abi.encode(address(protocolController)))
+                )
+            );
+        }
     }
 
     /// @notice Override _afterSetup to skip ProtocolController configuration.
@@ -223,7 +322,7 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
     ///         (setStrategy, setFactory, setAllocator, setLocker, setGateway, setRegistrar)
     ///         must be done via timelock scheduleBatch/executeBatch.
     ///         See GenerateTimelockData.s.sol for generating the timelock transaction data.
-    function _afterSetup() internal override {
+    function _afterSetup() internal virtual override {
         /// 0. Disable all modules if any.
         _disableAllModules();
 
