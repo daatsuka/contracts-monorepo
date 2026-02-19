@@ -12,6 +12,8 @@ interface IL2LiquidityGauge {
     function reward_tokens(uint256 arg0) external view returns (address);
     function is_killed() external view returns (bool);
     function lp_token() external view returns (address);
+    function authorizer_adaptor() external view returns (address);
+    function bal_pseudo_minter() external view returns (address);
 }
 
 interface ILiquidityGauge is IERC20 {
