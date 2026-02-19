@@ -349,7 +349,9 @@ abstract contract CurveMorphoMarketDeployer is Script {
                 vm.toString(whole),
                 ".",
                 fracStr,
-                " ",
+                " "
+            );
+            prompt = prompt.append(
                 IERC20Metadata(inputs.oracle.quoteAsset).symbol(),
                 ".\n\n"
             );
