@@ -51,8 +51,7 @@ contract GenerateBalancerReceiverUpgradeData is Script {
     address public constant OLD_FACTORY = BalancerStrategy.FACTORY;
 
     /// @notice New factory (deployed via DeployBalancerFactoryV5)
-    /// @dev TODO: Update after deployment
-    address public constant NEW_FACTORY = address(0);
+    address public constant NEW_FACTORY = 0x2Aa11576635d4C66d986CC62D8023D7f40fBA99b;
 
     /// @notice Flag to indicate if running in test mode
     bool public isTest;
@@ -69,23 +68,22 @@ contract GenerateBalancerReceiverUpgradeData is Script {
     }
 
     /// @notice Returns the list of gauge migrations.
-    /// @dev TODO: Fill newReceiver addresses after running MigrateBalancerReceivers.
     function getGaugeMigrations() public pure returns (GaugeMigration[] memory migrations) {
         migrations = new GaugeMigration[](14);
-        migrations[0]  = GaugeMigration({ gauge: 0x42D9eE7049F5dc573fe08330a3597Af17437EbB6, newReceiver: address(0) }); // msUSD/msY
-        migrations[1]  = GaugeMigration({ gauge: 0xDc2Df969EE5E66236B950F5c4c5f8aBe62035df2, newReceiver: address(0) }); // B-80BAL-20WETH/sdBal
-        migrations[2]  = GaugeMigration({ gauge: 0x8Fb6eF455dcB9CF747576fF36196A4c4535b81D6, newReceiver: address(0) }); // wstETH/GOLD
-        migrations[3]  = GaugeMigration({ gauge: 0x62A66eB9aBf7a788F48D0ce7C0C065df9e09dA19, newReceiver: address(0) }); // WETH/rETH
-        migrations[4]  = GaugeMigration({ gauge: 0xcf72A84EdAAE931385E84Fb4c2eDee07a32822A6, newReceiver: address(0) }); // msUSD/USDC
-        migrations[5]  = GaugeMigration({ gauge: 0x9fdD52eFEb601E4Bc78b89C6490505B8aC637E9f, newReceiver: address(0) }); // USDT/GHO/USDC
-        migrations[6]  = GaugeMigration({ gauge: 0xd5A0Eb558d62780B10Ecc202D0049B89F6145073, newReceiver: address(0) }); // wstETH/tETH
-        migrations[7]  = GaugeMigration({ gauge: 0x2F534f93928B99A4759a5C6a75a61b34132a06ff, newReceiver: address(0) }); // WETH/ALCX
-        migrations[8]  = GaugeMigration({ gauge: 0x4eB7C7fD67B9b2C24d9fF1601ccDa5A01bD40c7f, newReceiver: address(0) }); // WETH/SDEX
-        migrations[9]  = GaugeMigration({ gauge: 0x1CCE9d493224A19FcB5f7fBade8478630141CB54, newReceiver: address(0) }); // wstETH/WETH
-        migrations[10] = GaugeMigration({ gauge: 0x70A1c01902DAb7a45dcA1098Ca76A8314dd8aDbA, newReceiver: address(0) }); // WETH/osETH
-        migrations[11] = GaugeMigration({ gauge: 0x275dF57d2B23d53e20322b4bb71Bf1dCb21D0A00, newReceiver: address(0) }); // WETH/AURA
-        migrations[12] = GaugeMigration({ gauge: 0x6bA97C44AecF7CC15B05947c172a6D797cE96693, newReceiver: address(0) }); // AAVE/WETH
-        migrations[13] = GaugeMigration({ gauge: 0x093E02dEC0b5A40c03D84eCdA6058AD91436923f, newReceiver: address(0) }); // WBTC/PAXG/USDC
+        migrations[0]  = GaugeMigration({ gauge: 0x42D9eE7049F5dc573fe08330a3597Af17437EbB6, newReceiver: 0xb93a66C3935E483AA908748E75cBBB56BEc468ce }); // msUSD/msY
+        migrations[1]  = GaugeMigration({ gauge: 0xDc2Df969EE5E66236B950F5c4c5f8aBe62035df2, newReceiver: 0x4f6344DEe88403dcd7bbe3452e136c2df906c561 }); // B-80BAL-20WETH/sdBal
+        migrations[2]  = GaugeMigration({ gauge: 0x8Fb6eF455dcB9CF747576fF36196A4c4535b81D6, newReceiver: 0x33b984246c14Bc3b15fe7fe5e6B584C7389b2ed5 }); // wstETH/GOLD
+        migrations[3]  = GaugeMigration({ gauge: 0x62A66eB9aBf7a788F48D0ce7C0C065df9e09dA19, newReceiver: 0xEaD9Da9EFd03dD1c637ed43A40775B637A515a00 }); // WETH/rETH
+        migrations[4]  = GaugeMigration({ gauge: 0xcf72A84EdAAE931385E84Fb4c2eDee07a32822A6, newReceiver: 0xbaAA2568c0a374103A176dd58F2a9fF345FaC709 }); // msUSD/USDC
+        migrations[5]  = GaugeMigration({ gauge: 0x9fdD52eFEb601E4Bc78b89C6490505B8aC637E9f, newReceiver: 0x0ae5f51F8C4d4720FB68818Dd0FbA05699d9Cadc }); // USDT/GHO/USDC
+        migrations[6]  = GaugeMigration({ gauge: 0xd5A0Eb558d62780B10Ecc202D0049B89F6145073, newReceiver: 0xe9513f1FA20b29691564E1D0fF381D0aC293c619 }); // wstETH/tETH
+        migrations[7]  = GaugeMigration({ gauge: 0x2F534f93928B99A4759a5C6a75a61b34132a06ff, newReceiver: 0x1C4992192AACb78549C54D22AFeD55b28DC48e16 }); // WETH/ALCX
+        migrations[8]  = GaugeMigration({ gauge: 0x4eB7C7fD67B9b2C24d9fF1601ccDa5A01bD40c7f, newReceiver: 0x308255c0B3000d0A77a1fE73c35dD731dCC7b8e7 }); // WETH/SDEX
+        migrations[9]  = GaugeMigration({ gauge: 0x1CCE9d493224A19FcB5f7fBade8478630141CB54, newReceiver: 0xF442E683cA87a7BD37599c5780d0c01312da3940 }); // wstETH/WETH
+        migrations[10] = GaugeMigration({ gauge: 0x70A1c01902DAb7a45dcA1098Ca76A8314dd8aDbA, newReceiver: 0x1293FdbF7610D13398bD55b05326d696639CC361 }); // WETH/osETH
+        migrations[11] = GaugeMigration({ gauge: 0x275dF57d2B23d53e20322b4bb71Bf1dCb21D0A00, newReceiver: 0x2a35827b2459b17241ffc6BbcB024bF20D9c0ac5 }); // WETH/AURA
+        migrations[12] = GaugeMigration({ gauge: 0x6bA97C44AecF7CC15B05947c172a6D797cE96693, newReceiver: 0xd83BD3C7d66ae20A82b59cDcd11dEE9a805AE118 }); // AAVE/WETH
+        migrations[13] = GaugeMigration({ gauge: 0x093E02dEC0b5A40c03D84eCdA6058AD91436923f, newReceiver: 0xb212e69118AC097A18E68297EcD2A28Baf136d5e }); // WBTC/PAXG/USDC
     }
 
     function run() public view {

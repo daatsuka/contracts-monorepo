@@ -43,7 +43,7 @@ library BalancerStrategy {
     address internal constant AURA_SIDECAR_FACTORY = 0x5db4c1A284bf14946CAd63236C98B249D0942505;
 
     address internal constant ALLOCATOR = 0xa1B3d61156d45F3FD293040604dFcB1b0776350a;
-    address internal constant FACTORY = 0x1A77424eB212a9C9580653C019Cda7441850D81D;
+    address internal constant FACTORY = 0x2Aa11576635d4C66d986CC62D8023D7f40fBA99b;
 
     address internal constant VE_BOOST_DELEGATION = 0xFdA13d04E56Ffcc7D2Aa4Ee93FB59b49afeB1688;
 
