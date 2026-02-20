@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
+import {StrategiesCommon} from "./StrategiesEthereum.sol";
+
 library CurveProtocol {
     address internal constant CRV = 0xD533a949740bb3306d119CC777fa900bA034cd52;
     address internal constant VECRV = 0x5f3b5DfEb7B28CDbD7FAba78963EE202a494e2A2;
@@ -50,8 +52,9 @@ library CurveVotemarket {
 
 library CurveStrategy {
     address internal constant ACCOUNTANT = 0x93b4B9bd266fFA8AF68e39EDFa8cFe2A62011Ce0;
-    address internal constant PROTOCOL_TIMELOCK = 0xb27afc7844988948FBd6210AeF4E1362bC2d8E6a;
-    address internal constant PROTOCOL_CONTROLLER = 0x2d8BcE1FaE00a959354aCD9eBf9174337A64d4fb;
+    /// @dev Re-exported from StrategiesCommon for backward compatibility.
+    address internal constant PROTOCOL_TIMELOCK = StrategiesCommon.PROTOCOL_TIMELOCK;
+    address internal constant PROTOCOL_CONTROLLER = StrategiesCommon.PROTOCOL_CONTROLLER;
     address internal constant GATEWAY = 0xe5d6D047DF95c6627326465cB27B64A8b77A8b91;
 
     address internal constant FEE_RECEIVER = 0x60136fefE23D269aF41aB72DE483D186dC4318D6;
@@ -61,14 +64,16 @@ library CurveStrategy {
     address internal constant CONVEX_SIDECAR_IMPLEMENTATION = 0xef7cfFDeF21538B63Cc541bf206BB382d922A216;
     address internal constant CONVEX_SIDECAR_FACTORY = 0x6DFA6232eC23E029d4322115f491a912De9cF9E7;
 
-    address internal constant REGISTRAR = 0x1c3A4d06532D9D1C631F99eC50dD72dA43a5c6De;
+    /// @dev Re-exported from StrategiesCommon for backward compatibility.
+    address internal constant REGISTRAR = StrategiesCommon.REGISTRAR;
     address internal constant FACTORY = 0xEf9bef9AB7b578eb0654F0cD2C75519c9A3f7FE1;
     address internal constant ALLOCATOR = 0xC0238579E281DaE9403B7A3c1D22a14D61D7De69;
 
-    address internal constant REWARD_ROUTER = 0x9A207a85E372fCDAC3014F945a65868f2a05Ba12;
+    /// @dev Re-exported from StrategiesCommon for backward compatibility.
+    address internal constant REWARD_ROUTER = StrategiesCommon.REWARD_ROUTER;
+    address internal constant REWARD_RECEIVER_IMPLEMENTATION = StrategiesCommon.REWARD_RECEIVER_IMPLEMENTATION;
     address internal constant REWARD_RECEIVER_MIGRATION_MODULE = 0x2C043dD5aDEE81c93A5B5C2CCda00DE9c4Cbfd46;
     address internal constant REWARD_VAULT_IMPLEMENTATION = 0x74D8dd40118B13B210D0a1639141cE4458CAe0c0;
-    address internal constant REWARD_RECEIVER_IMPLEMENTATION = 0x78f1bBA3868B67f4994b3e7f7ec9b0485Dc85aD7;
 
     address internal constant ROUTER = 0x0f542fA75c871EB1b93Ef881b73e46acF733392f;
     address internal constant ROUTER_MODULE_DEPOSIT = 0xBf0a5d6a1f9A4098c69cE660F8b115dc8509b7C9;
