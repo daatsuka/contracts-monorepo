@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {Script} from "forge-std/src/Script.sol";
-import {FeeDistributor} from "src/vlSDT/FeeDistributor.sol";
+import {FeeDistributor} from "src/FeeDistributor.sol";
 
 contract DeployFeeDistributor is Script {
     function run() public returns (FeeDistributor feeDistributor, uint256 startTime) {

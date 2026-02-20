@@ -2,24 +2,56 @@
   "abi": [
     {
       "name": "CommitOwnership",
-      "inputs": [{ "name": "admin", "type": "address", "indexed": false }],
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "address",
+          "indexed": false
+        }
+      ],
       "anonymous": false,
       "type": "event"
     },
     {
       "name": "ApplyOwnership",
-      "inputs": [{ "name": "admin", "type": "address", "indexed": false }],
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "address",
+          "indexed": false
+        }
+      ],
       "anonymous": false,
       "type": "event"
     },
     {
       "name": "Deposit",
       "inputs": [
-        { "name": "provider", "type": "address", "indexed": true },
-        { "name": "value", "type": "uint256", "indexed": false },
-        { "name": "locktime", "type": "uint256", "indexed": true },
-        { "name": "type", "type": "int128", "indexed": false },
-        { "name": "ts", "type": "uint256", "indexed": false }
+        {
+          "name": "provider",
+          "type": "address",
+          "indexed": true
+        },
+        {
+          "name": "value",
+          "type": "uint256",
+          "indexed": false
+        },
+        {
+          "name": "locktime",
+          "type": "uint256",
+          "indexed": true
+        },
+        {
+          "name": "type",
+          "type": "int128",
+          "indexed": false
+        },
+        {
+          "name": "ts",
+          "type": "uint256",
+          "indexed": false
+        }
       ],
       "anonymous": false,
       "type": "event"
@@ -27,9 +59,21 @@
     {
       "name": "Withdraw",
       "inputs": [
-        { "name": "provider", "type": "address", "indexed": true },
-        { "name": "value", "type": "uint256", "indexed": false },
-        { "name": "ts", "type": "uint256", "indexed": false }
+        {
+          "name": "provider",
+          "type": "address",
+          "indexed": true
+        },
+        {
+          "name": "value",
+          "type": "uint256",
+          "indexed": false
+        },
+        {
+          "name": "ts",
+          "type": "uint256",
+          "indexed": false
+        }
       ],
       "anonymous": false,
       "type": "event"
@@ -37,8 +81,16 @@
     {
       "name": "Supply",
       "inputs": [
-        { "name": "prevSupply", "type": "uint256", "indexed": false },
-        { "name": "supply", "type": "uint256", "indexed": false }
+        {
+          "name": "prevSupply",
+          "type": "uint256",
+          "indexed": false
+        },
+        {
+          "name": "supply",
+          "type": "uint256",
+          "indexed": false
+        }
       ],
       "anonymous": false,
       "type": "event"
@@ -46,10 +98,26 @@
     {
       "name": "Migrate",
       "inputs": [
-        { "name": "sender", "type": "address", "indexed": true },
-        { "name": "user", "type": "address", "indexed": true },
-        { "name": "amount", "type": "uint256", "indexed": false },
-        { "name": "ts", "type": "uint256", "indexed": false }
+        {
+          "name": "sender",
+          "type": "address",
+          "indexed": true
+        },
+        {
+          "name": "user",
+          "type": "address",
+          "indexed": true
+        },
+        {
+          "name": "amount",
+          "type": "uint256",
+          "indexed": false
+        },
+        {
+          "name": "ts",
+          "type": "uint256",
+          "indexed": false
+        }
       ],
       "anonymous": false,
       "type": "event"
@@ -64,7 +132,12 @@
       "stateMutability": "nonpayable",
       "type": "function",
       "name": "initialize",
-      "inputs": [{ "name": "_vlSDT", "type": "address" }],
+      "inputs": [
+        {
+          "name": "_vlSDT",
+          "type": "address"
+        }
+      ],
       "outputs": [],
       "gas": 77031
     },
@@ -72,7 +145,12 @@
       "stateMutability": "nonpayable",
       "type": "function",
       "name": "commit_transfer_ownership",
-      "inputs": [{ "name": "addr", "type": "address" }],
+      "inputs": [
+        {
+          "name": "addr",
+          "type": "address"
+        }
+      ],
       "outputs": [],
       "gas": 39572
     },
@@ -88,7 +166,12 @@
       "stateMutability": "nonpayable",
       "type": "function",
       "name": "commit_smart_wallet_checker",
-      "inputs": [{ "name": "addr", "type": "address" }],
+      "inputs": [
+        {
+          "name": "addr",
+          "type": "address"
+        }
+      ],
       "outputs": [],
       "gas": 37635
     },
@@ -104,8 +187,18 @@
       "stateMutability": "view",
       "type": "function",
       "name": "get_last_user_slope",
-      "inputs": [{ "name": "addr", "type": "address" }],
-      "outputs": [{ "name": "", "type": "int128" }],
+      "inputs": [
+        {
+          "name": "addr",
+          "type": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "int128"
+        }
+      ],
       "gas": 5031
     },
     {
@@ -113,18 +206,39 @@
       "type": "function",
       "name": "user_point_history__ts",
       "inputs": [
-        { "name": "_addr", "type": "address" },
-        { "name": "_idx", "type": "uint256" }
+        {
+          "name": "_addr",
+          "type": "address"
+        },
+        {
+          "name": "_idx",
+          "type": "uint256"
+        }
       ],
-      "outputs": [{ "name": "", "type": "uint256" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256"
+        }
+      ],
       "gas": 2834
     },
     {
       "stateMutability": "view",
       "type": "function",
       "name": "locked__end",
-      "inputs": [{ "name": "_addr", "type": "address" }],
-      "outputs": [{ "name": "", "type": "uint256" }],
+      "inputs": [
+        {
+          "name": "_addr",
+          "type": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256"
+        }
+      ],
       "gas": 2819
     },
     {
@@ -140,8 +254,14 @@
       "type": "function",
       "name": "deposit_for",
       "inputs": [
-        { "name": "_addr", "type": "address" },
-        { "name": "_value", "type": "uint256" }
+        {
+          "name": "_addr",
+          "type": "address"
+        },
+        {
+          "name": "_value",
+          "type": "uint256"
+        }
       ],
       "outputs": [],
       "gas": 57890
@@ -151,8 +271,14 @@
       "type": "function",
       "name": "deposit_for_from",
       "inputs": [
-        { "name": "_addr", "type": "address" },
-        { "name": "_value", "type": "uint256" }
+        {
+          "name": "_addr",
+          "type": "address"
+        },
+        {
+          "name": "_value",
+          "type": "uint256"
+        }
       ],
       "outputs": [],
       "gas": 57920
@@ -162,8 +288,14 @@
       "type": "function",
       "name": "create_lock",
       "inputs": [
-        { "name": "_value", "type": "uint256" },
-        { "name": "_unlock_time", "type": "uint256" }
+        {
+          "name": "_value",
+          "type": "uint256"
+        },
+        {
+          "name": "_unlock_time",
+          "type": "uint256"
+        }
       ],
       "outputs": [],
       "gas": 57838
@@ -172,7 +304,12 @@
       "stateMutability": "nonpayable",
       "type": "function",
       "name": "increase_amount",
-      "inputs": [{ "name": "_value", "type": "uint256" }],
+      "inputs": [
+        {
+          "name": "_value",
+          "type": "uint256"
+        }
+      ],
       "outputs": [],
       "gas": 677
     },
@@ -180,7 +317,12 @@
       "stateMutability": "nonpayable",
       "type": "function",
       "name": "increase_unlock_time",
-      "inputs": [{ "name": "_unlock_time", "type": "uint256" }],
+      "inputs": [
+        {
+          "name": "_unlock_time",
+          "type": "uint256"
+        }
+      ],
       "outputs": [],
       "gas": 707
     },
@@ -204,7 +346,12 @@
       "stateMutability": "nonpayable",
       "type": "function",
       "name": "forceMigrate",
-      "inputs": [{ "name": "_user", "type": "address" }],
+      "inputs": [
+        {
+          "name": "_user",
+          "type": "address"
+        }
+      ],
       "outputs": [],
       "gas": 75013985
     },
@@ -212,28 +359,60 @@
       "stateMutability": "view",
       "type": "function",
       "name": "balanceOf",
-      "inputs": [{ "name": "addr", "type": "address" }],
-      "outputs": [{ "name": "", "type": "uint256" }]
+      "inputs": [
+        {
+          "name": "addr",
+          "type": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256"
+        }
+      ]
     },
     {
       "stateMutability": "view",
       "type": "function",
       "name": "balanceOf",
       "inputs": [
-        { "name": "addr", "type": "address" },
-        { "name": "_t", "type": "uint256" }
+        {
+          "name": "addr",
+          "type": "address"
+        },
+        {
+          "name": "_t",
+          "type": "uint256"
+        }
       ],
-      "outputs": [{ "name": "", "type": "uint256" }]
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256"
+        }
+      ]
     },
     {
       "stateMutability": "view",
       "type": "function",
       "name": "balanceOfAt",
       "inputs": [
-        { "name": "addr", "type": "address" },
-        { "name": "_block", "type": "uint256" }
+        {
+          "name": "addr",
+          "type": "address"
+        },
+        {
+          "name": "_block",
+          "type": "uint256"
+        }
       ],
-      "outputs": [{ "name": "", "type": "uint256" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256"
+        }
+      ],
       "gas": 1231921
     },
     {
@@ -241,10 +420,21 @@
       "type": "function",
       "name": "getPastVotes",
       "inputs": [
-        { "name": "addr", "type": "address" },
-        { "name": "_block", "type": "uint256" }
+        {
+          "name": "addr",
+          "type": "address"
+        },
+        {
+          "name": "_block",
+          "type": "uint256"
+        }
       ],
-      "outputs": [{ "name": "", "type": "uint256" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256"
+        }
+      ],
       "gas": 1231951
     },
     {
@@ -252,21 +442,46 @@
       "type": "function",
       "name": "totalSupply",
       "inputs": [],
-      "outputs": [{ "name": "", "type": "uint256" }]
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256"
+        }
+      ]
     },
     {
       "stateMutability": "view",
       "type": "function",
       "name": "totalSupply",
-      "inputs": [{ "name": "t", "type": "uint256" }],
-      "outputs": [{ "name": "", "type": "uint256" }]
+      "inputs": [
+        {
+          "name": "t",
+          "type": "uint256"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256"
+        }
+      ]
     },
     {
       "stateMutability": "view",
       "type": "function",
       "name": "totalSupplyAt",
-      "inputs": [{ "name": "_block", "type": "uint256" }],
-      "outputs": [{ "name": "", "type": "uint256" }],
+      "inputs": [
+        {
+          "name": "_block",
+          "type": "uint256"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256"
+        }
+      ],
       "gas": 1354208
     },
     {
@@ -274,7 +489,12 @@
       "type": "function",
       "name": "token",
       "inputs": [],
-      "outputs": [{ "name": "", "type": "address" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "address"
+        }
+      ],
       "gas": 3048
     },
     {
@@ -282,17 +502,33 @@
       "type": "function",
       "name": "supply",
       "inputs": [],
-      "outputs": [{ "name": "", "type": "uint256" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256"
+        }
+      ],
       "gas": 3078
     },
     {
       "stateMutability": "view",
       "type": "function",
       "name": "locked",
-      "inputs": [{ "name": "arg0", "type": "address" }],
+      "inputs": [
+        {
+          "name": "arg0",
+          "type": "address"
+        }
+      ],
       "outputs": [
-        { "name": "amount", "type": "int128" },
-        { "name": "end", "type": "uint256" }
+        {
+          "name": "amount",
+          "type": "int128"
+        },
+        {
+          "name": "end",
+          "type": "uint256"
+        }
       ],
       "gas": 5713
     },
@@ -301,19 +537,41 @@
       "type": "function",
       "name": "epoch",
       "inputs": [],
-      "outputs": [{ "name": "", "type": "uint256" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256"
+        }
+      ],
       "gas": 3138
     },
     {
       "stateMutability": "view",
       "type": "function",
       "name": "point_history",
-      "inputs": [{ "name": "arg0", "type": "uint256" }],
+      "inputs": [
+        {
+          "name": "arg0",
+          "type": "uint256"
+        }
+      ],
       "outputs": [
-        { "name": "bias", "type": "int128" },
-        { "name": "slope", "type": "int128" },
-        { "name": "ts", "type": "uint256" },
-        { "name": "blk", "type": "uint256" }
+        {
+          "name": "bias",
+          "type": "int128"
+        },
+        {
+          "name": "slope",
+          "type": "int128"
+        },
+        {
+          "name": "ts",
+          "type": "uint256"
+        },
+        {
+          "name": "blk",
+          "type": "uint256"
+        }
       ],
       "gas": 10023
     },
@@ -322,14 +580,32 @@
       "type": "function",
       "name": "user_point_history",
       "inputs": [
-        { "name": "arg0", "type": "address" },
-        { "name": "arg1", "type": "uint256" }
+        {
+          "name": "arg0",
+          "type": "address"
+        },
+        {
+          "name": "arg1",
+          "type": "uint256"
+        }
       ],
       "outputs": [
-        { "name": "bias", "type": "int128" },
-        { "name": "slope", "type": "int128" },
-        { "name": "ts", "type": "uint256" },
-        { "name": "blk", "type": "uint256" }
+        {
+          "name": "bias",
+          "type": "int128"
+        },
+        {
+          "name": "slope",
+          "type": "int128"
+        },
+        {
+          "name": "ts",
+          "type": "uint256"
+        },
+        {
+          "name": "blk",
+          "type": "uint256"
+        }
       ],
       "gas": 10268
     },
@@ -337,16 +613,36 @@
       "stateMutability": "view",
       "type": "function",
       "name": "user_point_epoch",
-      "inputs": [{ "name": "arg0", "type": "address" }],
-      "outputs": [{ "name": "", "type": "uint256" }],
+      "inputs": [
+        {
+          "name": "arg0",
+          "type": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256"
+        }
+      ],
       "gas": 3443
     },
     {
       "stateMutability": "view",
       "type": "function",
       "name": "slope_changes",
-      "inputs": [{ "name": "arg0", "type": "uint256" }],
-      "outputs": [{ "name": "", "type": "int128" }],
+      "inputs": [
+        {
+          "name": "arg0",
+          "type": "uint256"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "int128"
+        }
+      ],
       "gas": 3373
     },
     {
@@ -354,7 +650,12 @@
       "type": "function",
       "name": "name",
       "inputs": [],
-      "outputs": [{ "name": "", "type": "string" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "string"
+        }
+      ],
       "gas": 13518
     },
     {
@@ -362,7 +663,12 @@
       "type": "function",
       "name": "symbol",
       "inputs": [],
-      "outputs": [{ "name": "", "type": "string" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "string"
+        }
+      ],
       "gas": 11271
     },
     {
@@ -370,7 +676,12 @@
       "type": "function",
       "name": "decimals",
       "inputs": [],
-      "outputs": [{ "name": "", "type": "uint256" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256"
+        }
+      ],
       "gas": 3348
     },
     {
@@ -378,7 +689,12 @@
       "type": "function",
       "name": "future_smart_wallet_checker",
       "inputs": [],
-      "outputs": [{ "name": "", "type": "address" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "address"
+        }
+      ],
       "gas": 3378
     },
     {
@@ -386,7 +702,12 @@
       "type": "function",
       "name": "smart_wallet_checker",
       "inputs": [],
-      "outputs": [{ "name": "", "type": "address" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "address"
+        }
+      ],
       "gas": 3408
     },
     {
@@ -394,7 +715,12 @@
       "type": "function",
       "name": "admin",
       "inputs": [],
-      "outputs": [{ "name": "", "type": "address" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "address"
+        }
+      ],
       "gas": 3438
     },
     {
@@ -402,7 +728,12 @@
       "type": "function",
       "name": "future_admin",
       "inputs": [],
-      "outputs": [{ "name": "", "type": "address" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "address"
+        }
+      ],
       "gas": 3468
     },
     {
@@ -410,7 +741,12 @@
       "type": "function",
       "name": "initialized",
       "inputs": [],
-      "outputs": [{ "name": "", "type": "bool" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "bool"
+        }
+      ],
       "gas": 3498
     },
     {
@@ -418,7 +754,12 @@
       "type": "function",
       "name": "vlSDT",
       "inputs": [],
-      "outputs": [{ "name": "", "type": "address" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "address"
+        }
+      ],
       "gas": 3528
     },
     {
@@ -426,7 +767,12 @@
       "type": "function",
       "name": "initializedV2",
       "inputs": [],
-      "outputs": [{ "name": "", "type": "bool" }],
+      "outputs": [
+        {
+          "name": "",
+          "type": "bool"
+        }
+      ],
       "gas": 3558
     }
   ],

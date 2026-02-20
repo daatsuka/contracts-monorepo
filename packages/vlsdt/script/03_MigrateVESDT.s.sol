@@ -5,7 +5,7 @@ import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {ITransparentUpgradeableProxy} from "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
 import {Script} from "forge-std/src/Script.sol";
 import {IVeSDT} from "src/interfaces/IVeSDT.sol";
-import {vlSDT} from "src/vlSDT/vlSDT.sol";
+import {vlSDT} from "src/vlSDT.sol";
 
 contract MigrateVESDT is Script {
     address internal constant VE_SDT = DAO.VESDT;
@@ -20,7 +20,7 @@ contract MigrateVESDT is Script {
         require(msg.sender == proxyAdmin, "Only the admin of veSDT can migrate");
 
         // Migrate veSDT to the v2 implementation
-        veSDTImplementation = deployCode("src/vlSDT/veSDT.json");
+        veSDTImplementation = deployCode("src/veSDT.json");
         ITransparentUpgradeableProxy(veSDTProxy)
             .upgradeToAndCall(veSDTImplementation, abi.encodeWithSelector(IVeSDT.initialize.selector, vlsdt));
 

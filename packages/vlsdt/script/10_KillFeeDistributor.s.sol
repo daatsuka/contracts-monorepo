@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Script} from "forge-std/src/Script.sol";
-import {FeeDistributor} from "src/vlSDT/FeeDistributor.sol";
+import {FeeDistributor} from "src/FeeDistributor.sol";
 
 contract KillFeeDistributor is Script {
     function run() public {

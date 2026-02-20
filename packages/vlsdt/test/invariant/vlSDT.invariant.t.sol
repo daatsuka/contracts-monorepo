@@ -4,10 +4,10 @@ pragma solidity 0.8.28;
 import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Test, console} from "forge-std/src/Test.sol";
-import {vlSDT} from "src/vlSDT/vlSDT.sol";
-import {vlSDTHandler} from "test/invariant/vlSDT/vlSDTHandler.sol";
-import {ActorManager} from "test/invariant/vlSDT/ActorManager.sol";
 import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {vlSDT} from "src/vlSDT.sol";
+import {vlSDTHandler} from "test/invariant/vlSDTHandler.sol";
+import {ActorManager} from "test/invariant/ActorManager.sol";
 
 /// @title vlSDTInvariantTest
 /// @notice Invariant tests for the vlSDT contract
@@ -43,11 +43,7 @@ contract vlSDTInvariantTest is Test {
 
         // Deploy vlSDT
         address boostRegistry = makeAddr("boostRegistry");
-        vm.mockCall(
-            boostRegistry,
-            abi.encodeWithSelector(IBoostRegistry.delegatedOut.selector),
-            abi.encode(uint256(0))
-        );
+        vm.mockCall(boostRegistry, abi.encodeWithSelector(IBoostRegistry.delegatedOut.selector), abi.encode(uint256(0)));
         vlsdt = new vlSDT(governance, boostRegistry);
 
         // Deploy actor manager

@@ -1,5 +1,26 @@
 [profile.default]
 extends = "../../foundry-base-config.toml"
+allow_paths = [
+    "node_modules/@openzeppelin/contracts-v4",
+    "node_modules/@openzeppelin/contracts-upgradeable-v4",
+]
+no_match_path = "test/invariant/*" # only run invariant tests on specific schedule
+extra_output = ["storageLayout"]
+
+# The veSDT contract is a legacy contract on the v0.2.16 vyper version.
+# This version doesn't support the cancun EVM version we use for our Solidity
+# contracts, and Foundry doesn't support compiling a Vyper contract with a different
+# EVM version (berlin should have been used here to compile it).
+# That's why we do not compile it by default, and while the veSDT.json file
+# is tracked in the repository.
+skip = ["src/veSDT.vy"]
+fs_permissions = [{ access = "read", path = "./src/veSDT.json" }]
+
+[profile.default.invariant]
+runs = 64
+
+[vyper]
+version = "0.2.16"
 
 [profile.ci]
 extends = "../../foundry-base-config.toml"

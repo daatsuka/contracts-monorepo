@@ -7,7 +7,7 @@ import {ERC20, IERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 import {Checkpoints} from "@openzeppelin/contracts/utils/structs/Checkpoints.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import {IBoostRegistry} from "../interfaces/IBoostRegistry.sol";
+import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
 
 /**
  * @title vlSDT

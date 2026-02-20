@@ -4,8 +4,8 @@ pragma solidity 0.8.28;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {EnumerableSet} from "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
 import {Test} from "forge-std/src/Test.sol";
-import {vlSDT} from "src/vlSDT/vlSDT.sol";
-import {ActorManager} from "test/invariant/vlSDT/ActorManager.sol";
+import {vlSDT} from "src/vlSDT.sol";
+import {ActorManager} from "test/invariant/ActorManager.sol";
 
 /// @title vlSDTHandler
 /// @notice Handler contract for guiding the fuzzer in vlSDT invariant tests

@@ -42,12 +42,7 @@ contract BoostMarketplaceIntegration is Test {
 
         // Deploy BoostMarketplace with real vlBoost
         marketplace = new BoostMarketplace(
-            address(boostRegistry),
-            governance,
-            feeCollector,
-            MIN_ORDER_AMOUNT,
-            MIN_FILL_AMOUNT,
-            MAX_DURATION_WEEKS
+            address(boostRegistry), governance, feeCollector, MIN_ORDER_AMOUNT, MIN_FILL_AMOUNT, MAX_DURATION_WEEKS
         );
 
         // Setup: set fee (1% = 100 bps)
@@ -113,9 +108,7 @@ contract BoostMarketplaceIntegration is Test {
         // Step 6: Verify seller's delegable balance reduced
         uint256 delegableBalanceAfter = boostRegistry.delegableBalance(seller);
         assertEq(
-            delegableBalanceAfter,
-            SELLER_VOTING_POWER - fillAmount,
-            "delegable balance should decrease by fill amount"
+            delegableBalanceAfter, SELLER_VOTING_POWER - fillAmount, "delegable balance should decrease by fill amount"
         );
     }
 
@@ -130,7 +123,8 @@ contract BoostMarketplaceIntegration is Test {
         boostRegistry.setOperator(address(marketplace), true);
 
         vm.prank(seller);
-        uint256 listingId = marketplace.createListing(listingAmount, pricePerWeek, maxDuration, address(paymentToken), 0);
+        uint256 listingId =
+            marketplace.createListing(listingAmount, pricePerWeek, maxDuration, address(paymentToken), 0);
 
         // First fill by buyer
         address buyer2 = makeAddr("buyer2");
@@ -181,8 +175,9 @@ contract BoostMarketplaceIntegration is Test {
 
         // Buyer creates offer
         vm.prank(buyer);
-        uint256 offerId =
-            marketplace.createOffer(offerAmount, pricePerWeek, duration, address(paymentToken), block.timestamp + 7 days, address(0));
+        uint256 offerId = marketplace.createOffer(
+            offerAmount, pricePerWeek, duration, address(paymentToken), block.timestamp + 7 days, address(0)
+        );
 
         // Setup seller
         vm.prank(seller);

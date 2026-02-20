@@ -53,7 +53,9 @@ contract BoostMarketplace__Events is BaseMarketplaceTest {
         _setupBuyer(buyer, totalPayment);
 
         vm.expectEmit(true, true, true, true);
-        emit IBoostMarketplace.CommittedBalanceUpdated(seller, AMOUNT, AMOUNT - fillAmount, CommittedBalanceCause.ListingFilled);
+        emit IBoostMarketplace.CommittedBalanceUpdated(
+            seller, AMOUNT, AMOUNT - fillAmount, CommittedBalanceCause.ListingFilled
+        );
 
         vm.prank(buyer);
         marketplace.fillListing(listingId, fillAmount, 2, type(uint256).max, address(0));

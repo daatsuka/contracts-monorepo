@@ -268,7 +268,8 @@ contract BoostMarketplace__Reentrancy is Test {
         uint256 totalEscrow = 10e18 * 100e6 * maxEffDur4 / 7 days / 1e18;
         _setupBuyer(buyer, totalEscrow);
         vm.prank(buyer);
-        uint256 offerId = marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days, address(0));
+        uint256 offerId =
+            marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days, address(0));
 
         // Arm the attack - when boost() is called, it will try to re-enter acceptOffer
         maliciousRegistry.armAttack(AttackType.AcceptOffer, offerId);
@@ -334,7 +335,8 @@ contract BoostMarketplace__Reentrancy is Test {
         uint256 totalEscrow = 10e18 * 100e6 * maxEffDur4 / 7 days / 1e18;
         _setupBuyer(buyer, totalEscrow);
         vm.prank(buyer);
-        uint256 offerId = marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days, address(0));
+        uint256 offerId =
+            marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days, address(0));
 
         // Arm attack: during acceptOffer's boost() call, try to cancel the offer
         maliciousRegistry.armAttack(AttackType.CancelOffer, offerId);
@@ -357,10 +359,12 @@ contract BoostMarketplace__Reentrancy is Test {
         _setupBuyer(buyer, totalEscrow * 2);
 
         vm.prank(buyer);
-        uint256 offerId1 = marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days, address(0));
+        uint256 offerId1 =
+            marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days, address(0));
 
         vm.prank(buyer);
-        uint256 offerId2 = marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days, address(0));
+        uint256 offerId2 =
+            marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days, address(0));
 
         // Arm the attack - when the refund transfer happens, try to cancel another offer
         maliciousToken.armTransferAttack(offerId2);

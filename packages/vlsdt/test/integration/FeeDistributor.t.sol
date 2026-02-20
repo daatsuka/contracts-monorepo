@@ -3,11 +3,11 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {DAO} from "@address-book/src/DaoEthereum.sol";
-import {FeeDistributor} from "src/vlSDT/FeeDistributor.sol";
-import {vlSDT} from "src/vlSDT/vlSDT.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {FeeDistributor} from "src/FeeDistributor.sol";
 import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {vlSDT} from "src/vlSDT.sol";
 
 contract VlSDTFeeDistributorTest is Test {
     ////////////////////////////////////////////////////////////////
@@ -52,11 +52,7 @@ contract VlSDTFeeDistributorTest is Test {
 
         // 3. Deploy vlSDT
         address boostRegistry = makeAddr("boostRegistry");
-        vm.mockCall(
-            boostRegistry,
-            abi.encodeWithSelector(IBoostRegistry.delegatedOut.selector),
-            abi.encode(uint256(0))
-        );
+        vm.mockCall(boostRegistry, abi.encodeWithSelector(IBoostRegistry.delegatedOut.selector), abi.encode(uint256(0)));
         vlsdt = new vlSDT(governance, boostRegistry);
 
         // 4. Deploy FeeDistributor
@@ -331,7 +327,11 @@ contract VlSDTFeeDistributorTest is Test {
 
         // tokenLastBalance should be less than full balance (partial distribution)
         uint256 tokenBalance = rewardToken.balanceOf(address(feeDistributor));
-        assertLt(feeDistributor.tokenLastBalance(), tokenBalance, "tokenLastBalance should be partial after hitting max epochs");
+        assertLt(
+            feeDistributor.tokenLastBalance(),
+            tokenBalance,
+            "tokenLastBalance should be partial after hitting max epochs"
+        );
 
         // Second checkpoint: processes remaining 5 epochs
         feeDistributor.checkpointToken();
@@ -1202,7 +1202,9 @@ contract VlSDTFeeDistributorTest is Test {
         uint256 aliceBalanceBefore = rewardToken.balanceOf(alice);
         uint256 aliceNewClaimed = _claimFor(alice);
         assertGt(aliceNewClaimed, 0, "Alice should claim new rewards");
-        assertEq(rewardToken.balanceOf(alice), aliceBalanceBefore + aliceNewClaimed, "Alice receives new rewards directly");
+        assertEq(
+            rewardToken.balanceOf(alice), aliceBalanceBefore + aliceNewClaimed, "Alice receives new rewards directly"
+        );
     }
 
     ////////////////////////////////////////////////////////////////

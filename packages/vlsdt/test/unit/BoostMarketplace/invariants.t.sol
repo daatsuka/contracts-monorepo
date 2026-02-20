@@ -106,7 +106,8 @@ contract MarketplaceHandler is Test {
         token.approve(address(marketplace), escrow);
 
         vm.prank(BUYER);
-        uint256 id = marketplace.createOffer(amount, price, duration, address(token), block.timestamp + 30 days, address(0));
+        uint256 id =
+            marketplace.createOffer(amount, price, duration, address(token), block.timestamp + 30 days, address(0));
         offerIds.push(id);
         totalEscrowDeposited += escrow;
     }
@@ -176,7 +177,8 @@ contract MarketplaceHandler is Test {
         uint256 newAmount = bound(uint256(_newAmount), offer.filled > 1e18 ? offer.filled : 1e18, 50e18);
         uint256 newPrice = bound(uint256(_newPrice), 1e6, 500e6);
 
-        uint256 neededFunds = (newAmount - offer.filled) * newPrice * (uint256(offer.duration) * WEEK + (WEEK - 1)) / WEEK / PRECISION;
+        uint256 neededFunds =
+            (newAmount - offer.filled) * newPrice * (uint256(offer.duration) * WEEK + (WEEK - 1)) / WEEK / PRECISION;
         if (newAmount > offer.filled && neededFunds == 0) return; // skip zero-payment updates
 
         if (neededFunds > offer.escrowRemaining) {
@@ -222,9 +224,7 @@ contract BoostMarketplace__Invariants is Test {
         registry = new MockvlBoost();
         token = new MockERC20("USDC", "USDC", 6);
 
-        marketplace = new BoostMarketplace(
-            address(registry), governance, feeCollector, 1e18, 0.1e18, 52
-        );
+        marketplace = new BoostMarketplace(address(registry), governance, feeCollector, 1e18, 0.1e18, 52);
 
         vm.prank(governance);
         marketplace.setFee(100);
@@ -252,11 +252,7 @@ contract BoostMarketplace__Invariants is Test {
             }
         }
 
-        assertGe(
-            token.balanceOf(address(marketplace)),
-            totalEscrow,
-            "marketplace balance must cover all offer escrows"
-        );
+        assertGe(token.balanceOf(address(marketplace)), totalEscrow, "marketplace balance must cover all offer escrows");
     }
 
     /// @notice committedBalance[seller] == sum of remaining for all active listings
@@ -287,9 +283,7 @@ contract BoostMarketplace__Invariants is Test {
         uint256 remaining = token.balanceOf(address(marketplace));
 
         assertEq(
-            deposited,
-            paidOut + refunded + remaining,
-            "token conservation: deposits == payouts + refunds + remaining"
+            deposited, paidOut + refunded + remaining, "token conservation: deposits == payouts + refunds + remaining"
         );
     }
 }
@@ -309,9 +303,7 @@ contract BoostMarketplace__DurationCapInvariant is Test {
     function setUp() public {
         registry = new MockvlBoost();
         token = new MockERC20("USDC", "USDC", 6);
-        marketplace = new BoostMarketplace(
-            address(registry), governance, makeAddr("feeCollector"), 1e18, 0.1e18, 52
-        );
+        marketplace = new BoostMarketplace(address(registry), governance, makeAddr("feeCollector"), 1e18, 0.1e18, 52);
     }
 
     /// @notice Governance cannot set maxDurationWeeks above registry cap

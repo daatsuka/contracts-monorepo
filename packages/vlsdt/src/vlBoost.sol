@@ -155,11 +155,7 @@ contract vlBoost is IvlBoost {
     /// @param isDelegated True for delegated, false for received.
     /// @return balance The current balance after processing expirations.
     /// @return newTs The new timestamp (block.timestamp).
-    function _checkpointRead(address user, bool isDelegated)
-        internal
-        view
-        returns (uint256 balance, uint256 newTs)
-    {
+    function _checkpointRead(address user, bool isDelegated) internal view returns (uint256 balance, uint256 newTs) {
         // 1. Load the current tracked balance bucket (delegated or received).
         balance = isDelegated ? delegatedTotal[user] : receivedTotal[user];
         if (balance == 0) return (0, block.timestamp);
@@ -180,8 +176,7 @@ contract vlBoost is IvlBoost {
             week += WEEK;
             if (week > block.timestamp) break;
 
-            uint256 expiring =
-                isDelegated ? delegatedExpiring[user][week] : receivedExpiring[user][week];
+            uint256 expiring = isDelegated ? delegatedExpiring[user][week] : receivedExpiring[user][week];
             balance = balance > expiring ? balance - expiring : 0;
         }
 
@@ -222,10 +217,7 @@ contract vlBoost is IvlBoost {
     /// @param amount Amount of boost to delegate.
     /// @param endtime Expiry timestamp (will be rounded down to week boundary).
     /// @param recipient Address receiving the delegated boost.
-    function boost(address delegator, uint256 amount, uint256 endtime, address recipient)
-        external
-        override
-    {
+    function boost(address delegator, uint256 amount, uint256 endtime, address recipient) external override {
         // 1. Validate caller permissions and basic inputs.
         require(amount != 0, ZERO_AMOUNT());
         require(recipient != address(0), ZERO_ADDRESS());

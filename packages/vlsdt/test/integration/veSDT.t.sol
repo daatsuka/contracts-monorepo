@@ -4,9 +4,9 @@ pragma solidity 0.8.28;
 import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {ITransparentUpgradeableProxy} from "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
 import {Test} from "forge-std/src/Test.sol";
-import {IVeSDT} from "src/interfaces/IVeSDT.sol";
-import {vlSDT, IERC20} from "src/vlSDT/vlSDT.sol";
 import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {IVeSDT} from "src/interfaces/IVeSDT.sol";
+import {vlSDT, IERC20} from "src/vlSDT.sol";
 
 /**
  * @title veSDT v2 Unit Tests
@@ -60,15 +60,11 @@ contract VESDTTest is Test {
 
         // 3. Deploy vlSDT contract
         address boostRegistry = makeAddr("boostRegistry");
-        vm.mockCall(
-            boostRegistry,
-            abi.encodeWithSelector(IBoostRegistry.delegatedOut.selector),
-            abi.encode(uint256(0))
-        );
+        vm.mockCall(boostRegistry, abi.encodeWithSelector(IBoostRegistry.delegatedOut.selector), abi.encode(uint256(0)));
         vlsdt = new vlSDT(governance, boostRegistry);
 
         // 4. Deploy veSDT v2 implementation
-        address veSDTImplementation = deployCode("src/vlSDT/veSDT.json");
+        address veSDTImplementation = deployCode("src/veSDT.json");
 
         // 5. Create existing locks for test users (alice, bob have locks) before upgrading
         _createLockFor(alice, 1_000_000e18, LOCK_END);
@@ -721,5 +717,4 @@ contract VESDTTest is Test {
         assertEq(sdt.balanceOf(address(vlsdt)), aliceAmount + bobAmount);
         assertEq(sdt.balanceOf(address(veSDT)), totalSDTBefore - aliceAmount - bobAmount);
     }
-
 }

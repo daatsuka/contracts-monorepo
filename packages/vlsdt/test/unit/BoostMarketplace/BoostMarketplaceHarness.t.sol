@@ -13,7 +13,9 @@ contract BoostMarketplaceHarness is BoostMarketplace {
         uint256 _minOrderAmount,
         uint256 _minFillAmount,
         uint256 _maxDurationWeeks
-    ) BoostMarketplace(_boostRegistry, _governance, _feeCollector, _minOrderAmount, _minFillAmount, _maxDurationWeeks) {}
+    )
+        BoostMarketplace(_boostRegistry, _governance, _feeCollector, _minOrderAmount, _minFillAmount, _maxDurationWeeks)
+    {}
 
     function exposed_calculateEndtime(uint256 durationWeeks) external view returns (uint256) {
         return _calculateEndtime(durationWeeks);
@@ -27,12 +29,7 @@ contract BoostMarketplace__CalculateEndtime is Test {
     function setUp() public {
         MockvlBoost registry = new MockvlBoost();
         harness = new BoostMarketplaceHarness(
-            address(registry),
-            makeAddr("governance"),
-            makeAddr("feeCollector"),
-            1e18,
-            0.1e18,
-            52
+            address(registry), makeAddr("governance"), makeAddr("feeCollector"), 1e18, 0.1e18, 52
         );
     }
 

@@ -2,10 +2,10 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
-import {vlSDT, Ownable} from "src/vlSDT/vlSDT.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {DAO} from "@address-book/src/DaoEthereum.sol";
 import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
+import {vlSDT, Ownable} from "src/vlSDT.sol";
 
 contract vlSDTTest is Test {
     // =============================================================

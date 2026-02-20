@@ -1,4 +1,4 @@
-name: Lockers - Invariants
+name: vlsdt - Invariants
 
 env:
   FOUNDRY_PROFILE: "ci"
@@ -18,8 +18,8 @@ on:
     - cron: "0 6 * * *" # Daily at 6 AM
   push:
     paths:
-      - "packages/lockers/**"
-      - ".github/workflows/lockers_invariants.yml" # this file
+      - "packages/vlsdt/**"
+      - ".github/workflows/vlsdt_invariants.yml" # this file
     branches:
       - main
 
@@ -42,7 +42,7 @@ jobs:
           corepack prepare yarn@${{ env.YARN_VERSION }} --activate
 
       - name: Install dependencies
-        run: pnpm install --filter ./packages/lockers --ignore-scripts
+        run: pnpm install --filter ./packages/vlsdt --ignore-scripts
 
       - name: Install vyper
         run: pipx install vyper==${{ env.VYPER_VERSION }}
@@ -58,11 +58,11 @@ jobs:
         uses: foundry-rs/foundry-toolchain@v1
         with:
           cache: true # cache RPC calls
-          cache-key: foundry-rpc-cache-lockers-${{ env.FOUNDRY_FUZZ_SEED }}
+          cache-key: foundry-rpc-cache-vlsdt-${{ env.FOUNDRY_FUZZ_SEED }}
           cache-restore-keys: |
-            foundry-rpc-cache-lockers-${{ env.FOUNDRY_FUZZ_SEED }}
-            foundry-rpc-cache-lockers-
+            foundry-rpc-cache-vlsdt-${{ env.FOUNDRY_FUZZ_SEED }}
+            foundry-rpc-cache-vlsdt-
 
       - name: Run invariants
-        working-directory: packages/lockers
+        working-directory: packages/vlsdt
         run: forge test --match-contract Invariant --no-match-path disable -j 0

@@ -203,7 +203,9 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
         // 3. Reserve seller capacity so it cannot be over-listed.
         uint256 oldCommitted = committedBalance[msg.sender];
         committedBalance[msg.sender] = oldCommitted + amount;
-        emit CommittedBalanceUpdated(msg.sender, oldCommitted, oldCommitted + amount, CommittedBalanceCause.ListingCreated);
+        emit CommittedBalanceUpdated(
+            msg.sender, oldCommitted, oldCommitted + amount, CommittedBalanceCause.ListingCreated
+        );
 
         // 4. Allocate a new listing ID and persist listing data.
         listingId = nextListingId++;
@@ -234,7 +236,9 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
         uint256 remaining = listing.amount - listing.filled;
         uint256 oldCommitted = committedBalance[listing.seller];
         committedBalance[listing.seller] = oldCommitted - remaining;
-        emit CommittedBalanceUpdated(listing.seller, oldCommitted, oldCommitted - remaining, CommittedBalanceCause.ListingCancelled);
+        emit CommittedBalanceUpdated(
+            listing.seller, oldCommitted, oldCommitted - remaining, CommittedBalanceCause.ListingCancelled
+        );
 
         // 3. Remove listing from storage and emit cancellation.
         delete _listings[listingId];
@@ -245,11 +249,7 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
     /// @param listingId The listing to update.
     /// @param newAmount New total amount (must be >= filled).
     /// @param newPricePerWeek New price per week.
-    function updateListing(
-        uint256 listingId,
-        uint256 newAmount,
-        uint256 newPricePerWeek
-    ) external nonReentrant {
+    function updateListing(uint256 listingId, uint256 newAmount, uint256 newPricePerWeek) external nonReentrant {
         SellListing storage listing = _listings[listingId];
 
         // 1. Validate ownership and new listing parameters.
@@ -363,11 +363,7 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
     /// @param offerId The offer to update.
     /// @param newAmount New total amount (must be >= filled).
     /// @param newPricePerWeek New price per week.
-    function updateOffer(
-        uint256 offerId,
-        uint256 newAmount,
-        uint256 newPricePerWeek
-    ) external nonReentrant {
+    function updateOffer(uint256 offerId, uint256 newAmount, uint256 newPricePerWeek) external nonReentrant {
         BuyOffer storage offer = _offers[offerId];
 
         // 1. Validate ownership and new offer parameters.
@@ -442,7 +438,9 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
         listing.filled = uint128(uint256(listing.filled) + fillAmount);
         uint256 oldCommitted = committedBalance[listing.seller];
         committedBalance[listing.seller] = oldCommitted - fillAmount;
-        emit CommittedBalanceUpdated(listing.seller, oldCommitted, oldCommitted - fillAmount, CommittedBalanceCause.ListingFilled);
+        emit CommittedBalanceUpdated(
+            listing.seller, oldCommitted, oldCommitted - fillAmount, CommittedBalanceCause.ListingFilled
+        );
 
         // 5. Transfer seller proceeds directly from buyer.
         IERC20(listing.paymentToken).safeTransferFrom(msg.sender, listing.seller, sellerPayment);

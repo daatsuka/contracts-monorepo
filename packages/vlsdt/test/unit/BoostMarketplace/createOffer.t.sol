@@ -18,7 +18,9 @@ contract BoostMarketplace__CreateOffer is BaseMarketplaceTest {
     function test_RevertGiven_BelowMinimum() external {
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.BELOW_MINIMUM.selector);
-        marketplace.createOffer(MIN_ORDER_AMOUNT - 1, PRICE, DURATION, address(paymentToken), block.timestamp + 7 days, address(0));
+        marketplace.createOffer(
+            MIN_ORDER_AMOUNT - 1, PRICE, DURATION, address(paymentToken), block.timestamp + 7 days, address(0)
+        );
     }
 
     function test_RevertGiven_ZeroPrice() external {
@@ -36,7 +38,9 @@ contract BoostMarketplace__CreateOffer is BaseMarketplaceTest {
     function test_RevertGiven_DurationExceedsMax() external {
         vm.prank(buyer);
         vm.expectRevert(IBoostMarketplace.INVALID_DURATION.selector);
-        marketplace.createOffer(AMOUNT, PRICE, MAX_DURATION_WEEKS + 1, address(paymentToken), block.timestamp + 7 days, address(0));
+        marketplace.createOffer(
+            AMOUNT, PRICE, MAX_DURATION_WEEKS + 1, address(paymentToken), block.timestamp + 7 days, address(0)
+        );
     }
 
     function test_RevertGiven_ZeroPaymentToken() external {

@@ -29,12 +29,7 @@ abstract contract BaseMarketplaceTest is Test {
 
         // Deploy marketplace
         marketplace = new BoostMarketplace(
-            address(boostRegistry),
-            governance,
-            feeCollector,
-            MIN_ORDER_AMOUNT,
-            MIN_FILL_AMOUNT,
-            MAX_DURATION_WEEKS
+            address(boostRegistry), governance, feeCollector, MIN_ORDER_AMOUNT, MIN_FILL_AMOUNT, MAX_DURATION_WEEKS
         );
 
         // Setup: set fee (1% = 100 bps)
@@ -62,12 +57,10 @@ abstract contract BaseMarketplaceTest is Test {
     }
 
     // Helper: Create a standard listing
-    function _createListing(
-        address _seller,
-        uint256 amount,
-        uint256 pricePerWeek,
-        uint256 maxDuration
-    ) internal returns (uint256 listingId) {
+    function _createListing(address _seller, uint256 amount, uint256 pricePerWeek, uint256 maxDuration)
+        internal
+        returns (uint256 listingId)
+    {
         // Set balance to cover all committed + new amount
         uint256 needed = marketplace.committedBalance(_seller) + amount;
         _setupSeller(_seller, needed);
@@ -82,22 +75,15 @@ abstract contract BaseMarketplaceTest is Test {
     }
 
     // Helper: Create a standard offer
-    function _createOffer(
-        address _buyer,
-        uint256 amount,
-        uint256 pricePerWeek,
-        uint256 duration
-    ) internal returns (uint256 offerId) {
+    function _createOffer(address _buyer, uint256 amount, uint256 pricePerWeek, uint256 duration)
+        internal
+        returns (uint256 offerId)
+    {
         uint256 totalEscrow = _worstCaseEscrow(amount, pricePerWeek, duration);
         _setupBuyer(_buyer, totalEscrow);
         vm.prank(_buyer);
         offerId = marketplace.createOffer(
-            amount,
-            pricePerWeek,
-            duration,
-            address(paymentToken),
-            block.timestamp + 7 days,
-            address(0)
+            amount, pricePerWeek, duration, address(paymentToken), block.timestamp + 7 days, address(0)
         );
     }
 

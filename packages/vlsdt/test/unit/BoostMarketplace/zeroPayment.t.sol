@@ -48,7 +48,8 @@ contract BoostMarketplace__ZeroPayment is BaseMarketplaceTest {
         uint256 escrow = _worstCaseEscrow(1e18, 1, 1);
         _setupBuyer(buyer, escrow);
         vm.prank(buyer);
-        uint256 offerId = marketplace.createOffer(1e18, 1, 1, address(paymentToken), block.timestamp + 7 days, address(0));
+        uint256 offerId =
+            marketplace.createOffer(1e18, 1, 1, address(paymentToken), block.timestamp + 7 days, address(0));
 
         // Accept with fillAmount=1 → payment = 1*1*effectiveDuration/WEEK/1e18 = 0
         _setupSeller(seller, 1);
@@ -68,7 +69,9 @@ contract BoostMarketplace__ZeroPayment is BaseMarketplaceTest {
         uint256 escrow = _worstCaseEscrow(amount, price, duration);
         _setupBuyer(buyer, escrow);
         vm.prank(buyer);
-        uint256 offerId = marketplace.createOffer(amount, price, duration, address(paymentToken), block.timestamp + 7 days, address(0));
+        uint256 offerId = marketplace.createOffer(
+            amount, price, duration, address(paymentToken), block.timestamp + 7 days, address(0)
+        );
 
         // Update to a tiny price that truncates to zero
         // newAmount=1, newPrice=1, duration=1 → worstCaseEscrow = 1*1*(WEEK+WEEK-1)/WEEK/1e18 = 0

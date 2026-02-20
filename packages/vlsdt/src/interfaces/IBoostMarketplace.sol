@@ -12,24 +12,24 @@ enum CommittedBalanceCause {
 /// @notice Sell listing for boost capacity.
 struct SellListing {
     address seller;
-    uint96 pricePerWeek;     // price per vlSDT per week (in payment token decimals)
+    uint96 pricePerWeek; // price per vlSDT per week (in payment token decimals)
     address paymentToken;
-    uint32 maxDuration;      // max weeks buyer can purchase
-    uint64 expiry;           // 0 = no expiry
-    uint128 amount;          // vlSDT boost amount available
-    uint128 filled;          // amount already sold
+    uint32 maxDuration; // max weeks buyer can purchase
+    uint64 expiry; // 0 = no expiry
+    uint128 amount; // vlSDT boost amount available
+    uint128 filled; // amount already sold
 }
 
 /// @notice Buy offer for boost.
 struct BuyOffer {
     address buyer;
-    uint96 pricePerWeek;     // price per vlSDT per week
+    uint96 pricePerWeek; // price per vlSDT per week
     address paymentToken;
-    uint32 duration;         // weeks of boost wanted
-    uint64 expiry;           // required, funds locked until then
-    address recipient;       // who receives the boost delegation (buyer if address(0) at creation)
-    uint128 amount;          // vlSDT boost amount wanted
-    uint128 filled;          // amount already filled
+    uint32 duration; // weeks of boost wanted
+    uint64 expiry; // required, funds locked until then
+    address recipient; // who receives the boost delegation (buyer if address(0) at creation)
+    uint128 amount; // vlSDT boost amount wanted
+    uint128 filled; // amount already filled
     uint256 escrowRemaining; // remaining escrow in contract for this offer
 }
 
@@ -75,11 +75,7 @@ interface IBoostMarketplace {
     event OfferCancelled(uint256 indexed offerId, uint256 refunded);
 
     event OfferAccepted(
-        uint256 indexed offerId,
-        address indexed seller,
-        address indexed recipient,
-        uint256 amount,
-        uint256 totalPaid
+        uint256 indexed offerId, address indexed seller, address indexed recipient, uint256 amount, uint256 totalPaid
     );
 
     event FeeCollected(address indexed token, uint256 amount);
@@ -96,21 +92,14 @@ interface IBoostMarketplace {
     /// @param newBalance New committed balance.
     /// @param cause What triggered the change.
     event CommittedBalanceUpdated(
-        address indexed seller,
-        uint256 oldBalance,
-        uint256 newBalance,
-        CommittedBalanceCause cause
+        address indexed seller, uint256 oldBalance, uint256 newBalance, CommittedBalanceCause cause
     );
 
     /// @notice Emitted when an offer's escrowed funds change.
     /// @param offerId The offer ID.
     /// @param oldEscrowRemaining Previous remaining escrow.
     /// @param newEscrowRemaining New remaining escrow.
-    event OfferEscrowUpdated(
-        uint256 indexed offerId,
-        uint256 oldEscrowRemaining,
-        uint256 newEscrowRemaining
-    );
+    event OfferEscrowUpdated(uint256 indexed offerId, uint256 oldEscrowRemaining, uint256 newEscrowRemaining);
 
     ////////////////////////////////////////////////////////////////
     /// --- ERRORS

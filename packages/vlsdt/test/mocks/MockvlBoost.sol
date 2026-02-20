@@ -29,7 +29,11 @@ contract MockvlBoost is IvlBoost {
     }
 
     function boost(address delegator, uint256 amount, uint256 endtime, address recipient) external override {
-        boostCalls.push(BoostCall({caller: msg.sender, delegator: delegator, amount: amount, endtime: endtime, recipient: recipient}));
+        boostCalls.push(
+            BoostCall({
+                caller: msg.sender, delegator: delegator, amount: amount, endtime: endtime, recipient: recipient
+            })
+        );
         delegableBalances[delegator] -= amount;
     }
 

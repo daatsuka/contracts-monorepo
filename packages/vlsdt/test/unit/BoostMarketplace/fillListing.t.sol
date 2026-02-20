@@ -27,9 +27,8 @@ contract BoostMarketplace__FillListing is BaseMarketplaceTest {
         // Create listing with expiry (balance must cover existing committed + new)
         _setupSeller(seller, marketplace.committedBalance(seller) + AMOUNT);
         vm.prank(seller);
-        uint256 expiringListingId = marketplace.createListing(
-            AMOUNT, PRICE, MAX_DURATION, address(paymentToken), block.timestamp + 1 hours
-        );
+        uint256 expiringListingId =
+            marketplace.createListing(AMOUNT, PRICE, MAX_DURATION, address(paymentToken), block.timestamp + 1 hours);
 
         // Warp past expiry
         vm.warp(block.timestamp + 2 hours);

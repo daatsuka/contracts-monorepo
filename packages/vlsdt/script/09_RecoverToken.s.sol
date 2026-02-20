@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Script} from "forge-std/src/Script.sol";
-import {FeeDistributor} from "src/vlSDT/FeeDistributor.sol";
+import {FeeDistributor} from "src/FeeDistributor.sol";
 
 contract RecoverToken is Script {
     function run() public {

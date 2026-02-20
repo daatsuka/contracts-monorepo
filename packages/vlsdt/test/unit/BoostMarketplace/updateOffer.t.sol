@@ -60,12 +60,9 @@ contract BoostMarketplace__UpdateOffer__EscrowConservation is BaseMarketplaceTes
     }
 
     /// @notice Fuzz: token conservation across partial fill + cancel
-    function test_EscrowConservation_Fuzz(
-        uint128 _amount,
-        uint64 _price,
-        uint8 _duration,
-        uint128 _fillAmount
-    ) external {
+    function test_EscrowConservation_Fuzz(uint128 _amount, uint64 _price, uint8 _duration, uint128 _fillAmount)
+        external
+    {
         uint256 amount = bound(uint256(_amount), 1e18, 100e18);
         uint256 price = bound(uint256(_price), 1e6, 1000e6);
         uint256 duration = bound(uint256(_duration), 1, 52);
@@ -96,11 +93,7 @@ contract BoostMarketplace__UpdateOffer__EscrowConservation is BaseMarketplaceTes
         uint256 refund = paymentToken.balanceOf(buyer) - buyerBefore;
 
         // Conservation invariant: total deposited = seller payment + fee + refund
-        assertEq(
-            totalEscrow,
-            sellerPaid + fee + refund,
-            "token conservation: deposits == payouts + fees + refund"
-        );
+        assertEq(totalEscrow, sellerPaid + fee + refund, "token conservation: deposits == payouts + fees + refund");
 
         // Marketplace holds nothing
         assertEq(paymentToken.balanceOf(address(marketplace)), 0, "no dust in marketplace");
