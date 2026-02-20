@@ -64,7 +64,7 @@ importers:
         specifier: github:AladdinDAO/aladdin-v3-contracts
         version: https://codeload.github.com/AladdinDAO/aladdin-v3-contracts/tar.gz/ce1c2fb7b36b9ae4f513a3a81a1b51ddd1ba8b25
       forge-std:
-        specifier: github:foundry-rs/forge-std#v1.9.5
+        specifier: https://github.com/foundry-rs/forge-std.git#v1.9.5
         version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66
       murky:
         specifier: github:dmfxyz/murky
@@ -97,7 +97,7 @@ importers:
         specifier: workspace:*
         version: link:../votemarket
       forge-std:
-        specifier: github:foundry-rs/forge-std#v1.9.5
+        specifier: https://github.com/foundry-rs/forge-std.git#v1.9.5
         version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66
       solady:
         specifier: github:vectorized/solady
@@ -115,8 +115,8 @@ importers:
         specifier: workspace:*
         version: link:../interfaces
       forge-std:
-        specifier: github:foundry-rs/forge-std
-        version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/f61e4dd133379a4536a54ee57a808c9c00019b60
+        specifier: https://github.com/foundry-rs/forge-std.git
+        version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/0844d7e1fc5e60d77b68e469bff60265f236c398
       murky.git:
         specifier: github:dmfxyz/murky
         version: murky@https://codeload.github.com/dmfxyz/murky/tar.gz/991e371eb1dfa9f86701869eb08ec4e98c3cc0b0
@@ -160,7 +160,7 @@ importers:
         specifier: workspace:*
         version: 'link:'
       forge-std:
-        specifier: github:foundry-rs/forge-std#v1.9.5
+        specifier: https://github.com/foundry-rs/forge-std.git#v1.9.5
         version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66
       solhint:
         specifier: ^5.1.0
@@ -181,7 +181,7 @@ importers:
         specifier: workspace:*
         version: link:../shared
       forge-std:
-        specifier: github:foundry-rs/forge-std#v1.9.5
+        specifier: https://github.com/foundry-rs/forge-std.git#v1.9.5
         version: git+https://git@github.com:foundry-rs/forge-std.git#b93cf4bc34ff214c099dc970b153f85ade8c9f66
       solhint:
         specifier: ^5.0.5
@@ -199,7 +199,7 @@ importers:
         specifier: workspace:*
         version: link:../shared
       forge-std:
-        specifier: github:foundry-rs/forge-std#v1.9.5
+        specifier: https://github.com/foundry-rs/forge-std.git#v1.9.5
         version: https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66
       solady:
         specifier: github:vectorized/solady
@@ -1360,13 +1360,13 @@ packages:
     resolution: {commit: b93cf4bc34ff214c099dc970b153f85ade8c9f66, repo: git@github.com:foundry-rs/forge-std.git, type: git}
     version: 1.9.5
 
+  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/0844d7e1fc5e60d77b68e469bff60265f236c398:
+    resolution: {tarball: https://codeload.github.com/foundry-rs/forge-std/tar.gz/0844d7e1fc5e60d77b68e469bff60265f236c398}
+    version: 1.15.0
+
   forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66:
     resolution: {tarball: https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66}
     version: 1.9.5
-
-  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/f61e4dd133379a4536a54ee57a808c9c00019b60:
-    resolution: {tarball: https://codeload.github.com/foundry-rs/forge-std/tar.gz/f61e4dd133379a4536a54ee57a808c9c00019b60}
-    version: 1.14.0
 
   form-data-encoder@2.1.4:
     resolution: {integrity: sha512-yDYSgNMraqvnxiEXO4hi88+YZxaHC6QKzb5N84iRCTDeRO7ZALpir/lVmf/uXUhnwUr2O4HU8s/n6x+yNjQkHw==}
@@ -1972,11 +1972,13 @@ packages:
   prebuild-install@5.3.6:
     resolution: {integrity: sha512-s8Aai8++QQGi4sSbs/M1Qku62PFK49Jm1CbgXklGz4nmHveDq0wzJkg7Na5QbnO1uNH8K7iqx2EQ/mV0MZEmOg==}
     engines: {node: '>=6'}
+    deprecated: No longer maintained. Please contact the author of the relevant native addon; alternatives are available.
     hasBin: true
 
   prebuild-install@6.1.4:
     resolution: {integrity: sha512-Z4vpywnK1lBg+zdPCVCsKq0xO66eEV9rWo2zrROGGiRS4JtueBOdlB1FnY8lcy7JsUud/Q3ijUxyWN26Ika0vQ==}
     engines: {node: '>=6'}
+    deprecated: No longer maintained. Please contact the author of the relevant native addon; alternatives are available.
     hasBin: true
 
   prettier@2.8.8:
@@ -4068,9 +4070,9 @@ snapshots:
 
   forge-std@git+https://git@github.com:foundry-rs/forge-std.git#b93cf4bc34ff214c099dc970b153f85ade8c9f66: {}
 
-  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66: {}
+  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/0844d7e1fc5e60d77b68e469bff60265f236c398: {}
 
-  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/f61e4dd133379a4536a54ee57a808c9c00019b60: {}
+  forge-std@https://codeload.github.com/foundry-rs/forge-std/tar.gz/b93cf4bc34ff214c099dc970b153f85ade8c9f66: {}
 
   form-data-encoder@2.1.4: {}
 
