@@ -21,6 +21,9 @@ interface IVotemarketV2 {
 }
 
 /// @custom:contact contact@stakedao.org
+/// @dev Fee-on-transfer and rebasing tokens are not supported.
+///      Fee-on-transfer tokens will cause reverts due to balance mismatches.
+///      Rebasing tokens will have accounting issues as stored amounts may diverge from actual balances.
 contract RolloverRefundHook {
     /// -----------------------------------------------------------------------
     /// Governance state
@@ -73,7 +76,7 @@ contract RolloverRefundHook {
         address indexed votemarket,
         uint256 indexed campaignId,
         address rewardToken,
-        uint256 epoch,
+        uint256 indexed epoch,
         uint256 amount,
         bool isRollover
     );
@@ -114,6 +117,7 @@ contract RolloverRefundHook {
     /// @param _governance Initial governance address
     /// @param _rolloverThreshold Minimum remaining periods for rollover (recommended: 2)
     constructor(address _governance, uint256 _rolloverThreshold) {
+        if (_governance == address(0)) revert ZERO_ADDRESS();
         if (_rolloverThreshold == 0) revert ZERO_AMOUNT();
         governance = _governance;
         rolloverThreshold = _rolloverThreshold;
@@ -137,7 +141,7 @@ contract RolloverRefundHook {
         uint256 _epoch,
         uint256 _leftover,
         bytes calldata
-    ) external payable {
+    ) external {
         if (!votemarkets[msg.sender]) revert UNAUTHORIZED_VOTEMARKET();
 
         // Get the effective threshold for this campaign
@@ -154,6 +158,7 @@ contract RolloverRefundHook {
         } else {
             // Near end of campaign -> refund directly to manager
             address manager = IVotemarket(msg.sender).getCampaign(_campaignId).manager;
+            if (manager == address(0)) revert ZERO_ADDRESS();
             SafeTransferLib.safeTransfer(_rewardToken, manager, _leftover);
             emit RefundExecuted(msg.sender, _campaignId, manager, _leftover);
         }
@@ -182,6 +187,7 @@ contract RolloverRefundHook {
             pendingRollovers[_votemarket][campaignId] = 0;
 
             Campaign memory campaign = IVotemarket(_votemarket).getCampaign(campaignId);
+            if (campaign.manager == address(0)) revert ZERO_ADDRESS();
 
             // Check if campaign can still accept a rollover
             bool isClosed = IVotemarketV2(_votemarket).isClosedCampaign(campaignId);
@@ -239,6 +245,8 @@ contract RolloverRefundHook {
     }
 
     /// @notice Rescue any ERC20 token mistakenly sent to this contract
+    /// @dev Governance must verify that rescued tokens are not part of any pending rollover
+    ///      before calling this function, otherwise rollover execution will fail.
     /// @param _token Address of the token to rescue
     /// @param _amount Amount of tokens to rescue
     /// @param _recipient Address to receive the rescued tokens

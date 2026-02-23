@@ -34,13 +34,10 @@ contract DeployRolloverRefundHook is Script {
         // This is the salt for the deployment of the rollover refund hook.
         bytes32 salt = keccak256(abi.encodePacked(saltPrefix, type(RolloverRefundHook).name));
 
-        bytes memory initCode =
-            abi.encodePacked(type(RolloverRefundHook).creationCode, abi.encode(deployer, ROLLOVER_THRESHOLD));
-
         for (uint256 i = 0; i < chains.length; i++) {
             vm.createSelectFork(vm.rpcUrl(chains[i]));
 
-            initCode =
+            bytes memory initCode =
                 abi.encodePacked(type(RolloverRefundHook).creationCode, abi.encode(deployer, ROLLOVER_THRESHOLD));
 
             vm.startBroadcast(deployer);

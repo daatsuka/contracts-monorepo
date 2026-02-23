@@ -67,7 +67,7 @@ contract MockVotemarket {
         uint256 leftover
     ) external {
         SafeTransferLib.safeTransfer(rewardToken, hook, leftover);
-        RolloverRefundHook(hook).doSomething{value: 0}(campaignId, 1, rewardToken, epoch, leftover, "");
+        RolloverRefundHook(hook).doSomething(campaignId, 1, rewardToken, epoch, leftover, "");
     }
 }
 
@@ -94,7 +94,7 @@ contract RolloverRefundHookTest is Test {
         address indexed votemarket,
         uint256 indexed campaignId,
         address rewardToken,
-        uint256 epoch,
+        uint256 indexed epoch,
         uint256 amount,
         bool isRollover
     );
@@ -148,6 +148,11 @@ contract RolloverRefundHookTest is Test {
         new RolloverRefundHook(governance, 0);
     }
 
+    function test_constructor_revertsZeroGovernance() public {
+        vm.expectRevert(RolloverRefundHook.ZERO_ADDRESS.selector);
+        new RolloverRefundHook(address(0), 2);
+    }
+
     // -----------------------------------------------------------------------
     // doSomething - access control
     // -----------------------------------------------------------------------
@@ -172,7 +177,7 @@ contract RolloverRefundHookTest is Test {
     function test_doSomething_storesRollover() public {
         mock.setRemainingPeriods(4); // 4 > threshold(2)
 
-        vm.expectEmit(true, true, false, true, address(hook));
+        vm.expectEmit(true, true, true, true, address(hook));
         emit LeftoverReceived(address(mock), CAMPAIGN_ID, address(rewardToken), EPOCH, LEFTOVER, true);
 
         mock.callDoSomething(address(hook), CAMPAIGN_ID, address(rewardToken), EPOCH, LEFTOVER);
