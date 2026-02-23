@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
+/// @notice External protocol addresses, not part of Stake DAO. Excluded from generated outputs.
 library PendleProtocol {
     address internal constant PENDLE = 0x808507121B80c02388fAd14726482e061B8da827;
     address internal constant VEPENDLE = 0x4f30A9D41B80ecC5B94306AB4364951AE3170210;

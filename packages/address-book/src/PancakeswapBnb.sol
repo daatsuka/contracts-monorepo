@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
+/// @notice External protocol addresses, not part of Stake DAO. Excluded from generated outputs.
 library PancakeswapProtocol {
     address internal constant CAKE = 0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82;
     address internal constant VECAKE = 0x5692DB8177a81A6c6afc8084C2976C9933EC1bAB;

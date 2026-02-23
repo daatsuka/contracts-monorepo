@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
+/// @notice External protocol addresses, not part of Stake DAO. Excluded from generated outputs.
 library YearnProtocol {
     address internal constant YFI = 0x0bc529c00C6401aEF6D220BE8C6Ea1667F6Ad93e;
     address internal constant DYFI = 0x41252E8691e964f7DE35156B68493bAb6797a275;

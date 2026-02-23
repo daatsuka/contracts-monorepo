@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
-library YieldBasisProtocol {
+/// @notice External protocol addresses, not part of Stake DAO. Excluded from generated outputs.
+library Protocol {
     address internal constant YB = 0x01791F726B4103694969820be083196cC7c045fF;
     address internal constant VE_YB = 0x8235c179E9e84688FBd8B12295EfC26834dAC211;
     address internal constant GAUGE_CONTROLLER = 0x1Be14811A3a06F6aF4fA64310a636e1Df04c1c21;
@@ -14,7 +15,7 @@ library YieldBasisProtocol {
     address internal constant YB_TBTC = 0xaC0a340C1644321D0BBc6404946d828c1EBfAC92;
 }
 
-library YieldBasisLocker {
+library Locker {
     address internal constant TOKEN = 0x01791F726B4103694969820be083196cC7c045fF;
     address internal constant SDTOKEN = 0x0c057598dcE1891688829581f890DD2a3685a43f;
     address internal constant LOCKER = 0x0070D9adC687a28FBAcC0a0Aab24B90c037AD24e;

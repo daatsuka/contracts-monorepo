@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
+/// @notice External protocol addresses, not part of Stake DAO. Excluded from generated outputs.
 library CurveProtocol {
     address internal constant CRV = 0x004A476B5B76738E34c86C7144554B9d34402F13;
     /// The factory is also the Minter.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
+/// @notice External protocol addresses, not part of Stake DAO. Excluded from generated outputs.
 library BalancerProtocol {
     address internal constant HELPER = 0x5aDDCCa35b7A0D07C74063c48700C8590E87864E;
     address internal constant VEBAL = 0xC128a9954e6c874eA3d62ce62B468bA073093F25;

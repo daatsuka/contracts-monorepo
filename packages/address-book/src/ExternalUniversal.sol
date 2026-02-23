@@ -1,13 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
-library CommonUniversal {
-    /// DEPLOYER
-    address internal constant DEPLOYER_1 = 0x000755Fbe4A24d7478bfcFC1E561AfCE82d1ff62;
-
-    /// GOVERNANCE
-    address internal constant GOVERNANCE = 0xB0552b6860CE5C0202976Db056b5e3Cc4f9CC765;
-
+/// @notice Generic third-party addresses not tied to any supported protocol. Excluded from generated outputs.
+library ExternalUniversal {
     // FACTORY
     address internal constant CREATE2_FACTORY = 0x0000000000FFe8B47B3e2130213B802212439497;
     address internal constant CREATEX_FACTORY = 0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed;
@@ -23,12 +18,6 @@ library CommonUniversal {
 
     // Permit2
     address internal constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
-
-    // Enso Router
-    address internal constant ENSO = 0xF75584eF6673aD213a685a1B58Cc0330B8eA22Cf;
-
-    // StakeDAO Router
-    address internal constant SD_ROUTER_V1 = 0x0f542fA75c871EB1b93Ef881b73e46acF733392f;
 
     // Succinct
     address internal constant SP1_VERIFIER_GATEWAY = 0x3B6041173B80E77f038f3F2C0f9744f04837185e;

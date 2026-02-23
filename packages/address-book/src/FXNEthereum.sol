@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
+/// @notice External protocol addresses, not part of Stake DAO. Excluded from generated outputs.
 library FXNProtocol {
     address internal constant FXN = 0x365AccFCa291e7D3914637ABf1F7635dB165Bb09;
     address internal constant VEFXN = 0xEC6B8A3F3605B083F7044C0F31f2cac0caf1d469;

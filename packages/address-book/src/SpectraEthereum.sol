@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
+/// @notice External protocol addresses, not part of Stake DAO. Excluded from generated outputs.
 library SpectraProtocol {
     address internal constant APW = 0x4104b135DBC9609Fc1A9490E61369036497660c8;
     address internal constant VEAPW = 0xC5ca1EBF6e912E49A6a70Bb0385Ea065061a4F09;

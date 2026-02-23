@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
+/// @notice External protocol addresses, not part of Stake DAO. Excluded from generated outputs.
 library YieldnestProtocol {
     address internal constant YND = 0x7159cc276D7d17Ab4b3bEb19959E1F39368a45Ba;
     address internal constant ESCROW = 0xD666B56EE7786Cc918fDdcEade542d013de0E4F1;

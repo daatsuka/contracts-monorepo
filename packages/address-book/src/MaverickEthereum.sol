@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
+/// @notice External protocol addresses, not part of Stake DAO. Excluded from generated outputs.
 library MaverickProtocol {
     address internal constant MAV = 0x7448c7456a97769F6cD04F1E83A4a23cCdC46aBD;
     address internal constant VEMAV = 0x4949Ac21d5b2A0cCd303C20425eeb29DCcba66D8;

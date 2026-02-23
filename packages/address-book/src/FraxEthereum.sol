@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
+/// @notice External protocol addresses, not part of Stake DAO. Excluded from generated outputs.
 library FraxProtocol {
     address internal constant FXS = 0x3432B6A60D23Ca0dFCa7761B7ab56459D9C964D0;
     address internal constant FPIS = 0xc2544A32872A91F4A553b404C6950e89De901fdb;

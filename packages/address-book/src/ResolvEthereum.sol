@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
+/// @notice External protocol addresses, not part of Stake DAO. Excluded from generated outputs.
 library ResolvProtocol {
     address internal constant RESOLV = 0x259338656198eC7A76c729514D3CB45Dfbf768A1;
 }

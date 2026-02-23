@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity >=0.8.0;
 
-import {CommonUniversal} from "./CommonUniversal.sol";
+import {ExternalUniversal} from "./ExternalUniversal.sol";
 
-library Common {
+/// @notice Generic third-party addresses not tied to any supported protocol. Excluded from generated outputs.
+library External {
     address internal constant USDC = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48;
     address internal constant USDT = 0xdAC17F958D2ee523a2206206994597C13D831ec7;
     address internal constant WETH = 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2;
@@ -18,24 +19,17 @@ library Common {
     address internal constant ETH_ERC20_PLACEHOLDER = 0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE;
 
     // DEPLOYER
-    address internal constant CREATE2_FACTORY = CommonUniversal.CREATE2_FACTORY;
-    address internal constant CREATE3_FACTORY = CommonUniversal.CREATEX_FACTORY;
+    address internal constant CREATE2_FACTORY = ExternalUniversal.CREATE2_FACTORY;
+    address internal constant CREATE3_FACTORY = ExternalUniversal.CREATEX_FACTORY;
 
     // SAFE
-    address internal constant SAFE_PROXY_FACTORY = CommonUniversal.SAFE_PROXY_FACTORY;
-    address internal constant SAFE_SINGLETON = CommonUniversal.SAFE_SINGLETON;
-    address internal constant SAFE_L2_SINGLETON = CommonUniversal.SAFE_L2_SINGLETON;
-    address internal constant SAFE_FALLBACK_HANDLER = CommonUniversal.SAFE_FALLBACK_HANDLER;
+    address internal constant SAFE_PROXY_FACTORY = ExternalUniversal.SAFE_PROXY_FACTORY;
+    address internal constant SAFE_SINGLETON = ExternalUniversal.SAFE_SINGLETON;
+    address internal constant SAFE_L2_SINGLETON = ExternalUniversal.SAFE_L2_SINGLETON;
+    address internal constant SAFE_FALLBACK_HANDLER = ExternalUniversal.SAFE_FALLBACK_HANDLER;
 
     // LayerZero
-    address internal constant LAYERZERO_ENDPOINT = CommonUniversal.LAYERZERO_ENDPOINT;
-
-    address internal constant LIQUIDITY_GAUGE_V4_IMPLEMENTATION = 0x82ABa41FcE8EdE355380F5F22D5472118Aff0410;
-    // Morpho
-    address internal constant MORPHO_BLUE = 0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb;
-    address internal constant MORPHO_ADAPTIVE_CURVE_IRM = 0x870aC11D48B15DB9a138Cf899d20F13F79Ba00BC;
-    address internal constant MORPHO_CHAINLINK_ORACLE_FACTORY = 0x3A7bB36Ee3f3eE32A60e9f2b33c1e5f2E83ad766;
-    address internal constant MORPHO_META_MORPHO_FACTORY = 0x1897A8997241C1cD4bD0698647e4EB7213535c24;
+    address internal constant LAYERZERO_ENDPOINT = ExternalUniversal.LAYERZERO_ENDPOINT;
 
     // Chainlink
     address internal constant CHAINLINK_USDC_USD_PRICE_FEED = 0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6;
@@ -46,7 +40,4 @@ library Common {
 
     // Pyth
     address internal constant PYTH_CORE = 0x4305FB66699C3B2702D4d05CF36551390A4c69C6;
-
-    // Enso Router
-    address internal constant ENSO = CommonUniversal.ENSO;
 }
