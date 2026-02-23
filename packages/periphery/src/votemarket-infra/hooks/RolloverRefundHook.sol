@@ -41,7 +41,7 @@ contract RolloverRefundHook {
 
     /// @notice Minimum remaining periods required for rollover
     /// @dev If remainingPeriods > threshold -> rollover, else -> refund
-    ///      Default recommendation: 2 (refund when only 1-2 periods left)
+    ///      Default recommendation: 1 (refund on last period only)
     uint256 public rolloverThreshold;
 
     /// @notice Per-campaign threshold override (0 = use global threshold)
@@ -115,7 +115,7 @@ contract RolloverRefundHook {
     /// -----------------------------------------------------------------------
 
     /// @param _governance Initial governance address
-    /// @param _rolloverThreshold Minimum remaining periods for rollover (recommended: 2)
+    /// @param _rolloverThreshold Minimum remaining periods for rollover (recommended: 1)
     constructor(address _governance, uint256 _rolloverThreshold) {
         if (_governance == address(0)) revert ZERO_ADDRESS();
         if (_rolloverThreshold == 0) revert ZERO_AMOUNT();

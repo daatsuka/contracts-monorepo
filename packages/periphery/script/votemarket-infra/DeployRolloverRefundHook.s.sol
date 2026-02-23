@@ -18,8 +18,8 @@ contract DeployRolloverRefundHook is Script {
 
     address public constant CREATE3_FACTORY = address(0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed);
 
-    /// @notice Default rollover threshold (refund when <= 2 periods remaining)
-    uint256 public constant ROLLOVER_THRESHOLD = 2;
+    /// @notice Default rollover threshold (refund on last period only)
+    uint256 public constant ROLLOVER_THRESHOLD = 1;
 
     string[] public chains = ["arbitrum", "optimism", "base", "polygon"];
 

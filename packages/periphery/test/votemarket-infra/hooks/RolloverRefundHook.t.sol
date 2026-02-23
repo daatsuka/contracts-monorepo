@@ -110,7 +110,7 @@ contract RolloverRefundHookTest is Test {
     function setUp() public {
         rewardToken = new FakeToken("Mock Token", "MOCK", 18);
         mock = new MockVotemarket();
-        hook = new RolloverRefundHook(governance, 2);
+        hook = new RolloverRefundHook(governance, 1);
 
         mock.setCampaign(
             Campaign({
@@ -140,7 +140,7 @@ contract RolloverRefundHookTest is Test {
 
     function test_constructor() public view {
         assertEq(hook.governance(), governance);
-        assertEq(hook.rolloverThreshold(), 2);
+        assertEq(hook.rolloverThreshold(), 1);
     }
 
     function test_constructor_revertsZeroThreshold() public {
@@ -150,7 +150,7 @@ contract RolloverRefundHookTest is Test {
 
     function test_constructor_revertsZeroGovernance() public {
         vm.expectRevert(RolloverRefundHook.ZERO_ADDRESS.selector);
-        new RolloverRefundHook(address(0), 2);
+        new RolloverRefundHook(address(0), 1);
     }
 
     // -----------------------------------------------------------------------
@@ -175,7 +175,7 @@ contract RolloverRefundHookTest is Test {
     // -----------------------------------------------------------------------
 
     function test_doSomething_storesRollover() public {
-        mock.setRemainingPeriods(4); // 4 > threshold(2)
+        mock.setRemainingPeriods(4); // 4 > threshold(1)
 
         vm.expectEmit(true, true, true, true, address(hook));
         emit LeftoverReceived(address(mock), CAMPAIGN_ID, address(rewardToken), EPOCH, LEFTOVER, true);
@@ -187,7 +187,7 @@ contract RolloverRefundHookTest is Test {
     }
 
     function test_doSomething_rolloverAtThresholdPlusOne() public {
-        mock.setRemainingPeriods(3); // 3 > threshold(2) -> rollover
+        mock.setRemainingPeriods(2); // 2 > threshold(1) -> rollover
 
         mock.callDoSomething(address(hook), CAMPAIGN_ID, address(rewardToken), EPOCH, LEFTOVER);
 
@@ -209,7 +209,7 @@ contract RolloverRefundHookTest is Test {
     // -----------------------------------------------------------------------
 
     function test_doSomething_refundsAtThreshold() public {
-        mock.setRemainingPeriods(2); // 2 <= threshold(2) -> refund
+        mock.setRemainingPeriods(1); // 1 <= threshold(1) -> refund
 
         uint256 managerBefore = rewardToken.balanceOf(alice);
 
@@ -273,7 +273,7 @@ contract RolloverRefundHookTest is Test {
     function test_doSomething_campaignThresholdZeroUsesGlobal() public {
         hook.setCampaignThreshold(address(mock), CAMPAIGN_ID, 0);
 
-        mock.setRemainingPeriods(3); // 3 > global(2) -> rollover
+        mock.setRemainingPeriods(3); // 3 > global(1) -> rollover
 
         mock.callDoSomething(address(hook), CAMPAIGN_ID, address(rewardToken), EPOCH, LEFTOVER);
 
@@ -733,7 +733,7 @@ contract RolloverRefundHookIntegrationTest is Test {
         });
 
         rewardToken = new FakeToken("Mock Token", "MOCK", 18);
-        hook = new RolloverRefundHook(governance, 2);
+        hook = new RolloverRefundHook(governance, 1);
 
         hook.enableVotemarket(address(votemarket));
 
@@ -767,7 +767,7 @@ contract RolloverRefundHookIntegrationTest is Test {
         vm.warp(startEpoch);
         votemarket.updateEpoch(campaignId, startEpoch, "");
 
-        // Pending rollover stored (remaining=4 > threshold=2)
+        // Pending rollover stored (remaining=4 > threshold=1)
         uint256 pending = hook.pendingRollovers(address(votemarket), campaignId);
         assertGt(pending, 0, "Should have pending rollover");
 
@@ -785,28 +785,35 @@ contract RolloverRefundHookIntegrationTest is Test {
         Campaign memory campaign = votemarket.getCampaign(campaignId);
         uint256 startEpoch = campaign.startTimestamp;
 
-        // Epoch 1: remaining=4 > 2 -> rollover
+        // Epoch 1: remaining=4 > 1 -> rollover
         vm.warp(startEpoch);
         votemarket.updateEpoch(campaignId, startEpoch, "");
 
         uint256 pending1 = hook.pendingRollovers(address(votemarket), campaignId);
         assertGt(pending1, 0);
 
-        // Epoch 2: remaining=3 > 2 -> rollover
+        // Epoch 2: remaining=3 > 1 -> rollover
         vm.warp(startEpoch + 1 weeks);
         votemarket.updateEpoch(campaignId, startEpoch + 1 weeks, "");
 
         uint256 pending2 = hook.pendingRollovers(address(votemarket), campaignId);
         assertGt(pending2, pending1, "Should have accumulated more");
 
-        // Epoch 3: remaining=2 <= 2 -> refund directly
+        // Epoch 3: remaining=2 > 1 -> rollover
         vm.warp(startEpoch + 2 weeks);
-        uint256 managerBefore = rewardToken.balanceOf(alice);
         votemarket.updateEpoch(campaignId, startEpoch + 2 weeks, "");
+
+        uint256 pending3 = hook.pendingRollovers(address(votemarket), campaignId);
+        assertGt(pending3, pending2, "Should have accumulated more");
+
+        // Epoch 4: remaining=1 <= 1 -> refund directly
+        vm.warp(startEpoch + 3 weeks);
+        uint256 managerBefore = rewardToken.balanceOf(alice);
+        votemarket.updateEpoch(campaignId, startEpoch + 3 weeks, "");
 
         assertGt(rewardToken.balanceOf(alice), managerBefore, "Manager should have received direct refund");
         // Pending unchanged (refund path doesn't touch pending)
-        assertEq(hook.pendingRollovers(address(votemarket), campaignId), pending2);
+        assertEq(hook.pendingRollovers(address(votemarket), campaignId), pending3);
     }
 
     /// @notice Fallback refund in executeRollovers when campaign expired (remainingPeriods=0)
@@ -853,7 +860,7 @@ contract RolloverRefundHookIntegrationTest is Test {
         vm.warp(startEpoch + 3 weeks);
         votemarket.updateEpoch(campaignId, startEpoch + 3 weeks, "");
 
-        // Pending from first two epochs (remaining > 2)
+        // Pending from first three epochs (remaining > 1)
         uint256 pending = hook.pendingRollovers(address(votemarket), campaignId);
         assertGt(pending, 0, "Should have pending from early epochs");
 
