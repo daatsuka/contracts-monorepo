@@ -119,6 +119,10 @@ contract ReentrantvlBoost is IvlBoost {
         return 0;
     }
 
+    function adjusted_balance_of(address) external pure override returns (uint256) {
+        return 0;
+    }
+
     function allowance(address, address) external pure override returns (uint256) {
         return 0;
     }

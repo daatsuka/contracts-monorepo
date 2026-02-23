@@ -36,6 +36,9 @@ interface IvlBoost is IERC20Metadata {
     /// @notice Get total active amount delegated in to user.
     function delegatedIn(address user) external view returns (uint256);
 
+    /// @notice Get adjusted balance (same as balanceOf, for veBoost proxy compatibility).
+    function adjusted_balance_of(address account) external view returns (uint256);
+
     /// @notice Checkpoint a user's delegated and received points.
     function checkpointUser(address user) external;
 

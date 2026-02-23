@@ -86,7 +86,7 @@ contract vlBoost is IvlBoost {
     /// @notice Get adjusted balance (boost - delegated out + delegated in).
     /// @param user The user address.
     /// @return Adjusted boost balance.
-    function balanceOf(address user) external view override returns (uint256) {
+    function balanceOf(address user) public view override returns (uint256) {
         uint256 votingPower = vlSDT.balanceOf(user);
         (uint256 delegatedAmount,) = _checkpointRead(user, true);
         (uint256 receivedAmount,) = _checkpointRead(user, false);
@@ -260,6 +260,13 @@ contract vlBoost is IvlBoost {
     ////////////////////////////////////////////////////////////////
     /// --- VIEW FUNCTIONS
     ///////////////////////////////////////////////////////////////
+
+    /// @notice Get adjusted balance (veBoost proxy compatibility).
+    /// @param account The account to query.
+    /// @return Adjusted boost balance.
+    function adjusted_balance_of(address account) external view override returns (uint256) {
+        return balanceOf(account);
+    }
 
     /// @notice Get delegable balance (boost minus active delegations).
     /// @param account The account to check.
