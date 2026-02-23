@@ -2,15 +2,10 @@
 /**
  * generate-md-book.js
  *
- * Usage:
- *   node scripts/generate-md-book.js
- *
- * Description:
- *   Reads generated/address-book.json and outputs a human-friendly Markdown file at generated/README.md.
- *   The Markdown file is structured by protocol, network, and product, with tables for addresses.
- *   DAO and Common sections are flattened (no product level).
- *   The script ensures the generated directory exists before writing.
- *   Auto-generated warning is included at the top.
+ * Reads generated/address-book.json and outputs a human-friendly Markdown file
+ * at generated/README.md, structured by protocol, chain, and category.
+ * Protocols are sorted by priority then alphabetically.
+ * Explorer links come directly from the contract objects.
  */
 
 const fs = require("node:fs");
@@ -20,106 +15,83 @@ const JSON_FILE = path.resolve(__dirname, "../generated/address-book.json");
 const MD_FILE = path.resolve(__dirname, "../generated/README.md");
 const OUTPUT_DIR = path.dirname(MD_FILE);
 
-// Mapping from normalized network names to explorer URL prefixes (ending with /address/)
-const networkExplorers = {
-	ethereum: "https://etherscan.io/address/",
-	base: "https://basescan.org/address/",
-	bsc: "https://bscscan.com/address/",
-	linea: "https://lineascan.build/address/",
-	polygon: "https://polygonscan.com/address/",
-	fraxtal: "https://fraxscan.com/address/",
-	zksync: "https://explorer.zksync.io/address/",
-	arbitrum: "https://arbiscan.io/address/",
-	optimism: "https://optimistic.etherscan.io/address/",
-};
-
 function capitalize(str) {
 	return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
-function formatTable(addresses, network) {
-	const keys = Object.keys(addresses);
-	if (keys.length === 0) return "_No addresses defined._\n";
+function formatLink(url) {
+	if (!url) return "";
+	if (url.includes("morpho.org")) return `[View](${url})`;
+	return `[View](${url}#code)`;
+}
 
-	// Normalize network for lookup
-	const normalizedNetwork = network.toLowerCase();
-	const explorerPrefix = networkExplorers[normalizedNetwork];
+function formatTable(contracts) {
+	if (contracts.length === 0) return "_No addresses defined._\n";
 
-	let md = "| Name | Address | Explorer |\n|------|---------|----------|\n";
-	for (const key of keys) {
-		const address = addresses[key];
-		let explorerCell = "";
-		if (explorerPrefix && address.startsWith("0x")) {
-			explorerCell = `[View](${explorerPrefix}${address}#code)`;
-		}
-		md += `| ${key} | \`${address}\` | ${explorerCell} |\n`;
+	let md = "| Name | Value | Link |\n|------|-------|------|\n";
+	for (const c of contracts) {
+		md += `| ${c.name} | \`${c.address}\` | ${formatLink(c.url)} |\n`;
 	}
 	return `${md}\n`;
 }
 
 function main() {
 	try {
-		// Ensure output directory exists
 		if (!fs.existsSync(OUTPUT_DIR))
 			fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 
-		// Read the JSON data
 		const data = JSON.parse(fs.readFileSync(JSON_FILE, "utf8"));
+		const protocols = data.protocols;
 
-		// Write the header and auto-generated warning
+		// Sort protocols by priority, then alphabetically
+		const sortedProtocolKeys = Object.keys(protocols).sort((a, b) => {
+			const pa = protocols[a].priority;
+			const pb = protocols[b].priority;
+			if (pa !== pb) return pa - pb;
+			return a.localeCompare(b);
+		});
+
 		let md = "";
 		md += "# Stake DAO Address Book\n\n";
 		md += "> **Auto-generated file. Do not edit manually.**\n";
 
 		// Table of Contents
-		const protocols = Object.keys(data).sort();
 		md += "\n## Table of Contents\n";
-		for (const protocol of protocols) {
-			const anchor = protocol
+		for (const key of sortedProtocolKeys) {
+			const p = protocols[key];
+			const anchor = p.name
 				.toLowerCase()
-				.replace(/[^a-z0-9]+/g, "-")
-				.replace(/^-+|-+$/g, "");
-			md += `- [${protocol.toUpperCase()}](#${anchor})\n`;
+				.replace(/[^a-z0-9 ]/g, "")
+				.replace(/\s+/g, "-");
+			md += `- [${p.name}](#${anchor})\n`;
 		}
 
-		// Iterate over the data
-		for (const protocol of protocols) {
-			// Write the protocol header
-			md += `\n## \`${protocol.toUpperCase()}\`\n`;
+		// Protocol sections
+		for (const key of sortedProtocolKeys) {
+			const p = protocols[key];
+			md += `\n## ${p.name}\n`;
 
-			// Iterate over the networks
-			const networks = Object.keys(data[protocol]).sort();
-			for (const network of networks) {
-				// Write the network header
-				md += `\n### \`${capitalize(network)}\`\n`;
+			const sortedChainKeys = Object.keys(p.chains).sort();
 
-				// Get the section
-				const section = data[protocol][network];
+			for (const chainKey of sortedChainKeys) {
+				const chain = p.chains[chainKey];
+				md += `\n### ${chain.name}\n`;
 
-				// Flattened (DAO/Common): just a table
-				if (
-					protocol === "dao" ||
-					protocol === "common" ||
-					Object.keys(section).every(
-						(k) =>
-							typeof section[k] === "string" && section[k].startsWith("0x"),
-					)
-				) {
-					// Write the table
-					md += formatTable(section, network);
-				} else {
-					// Otherwise, iterate over the products
-					const products = Object.keys(section).sort();
-					for (const product of products) {
-						// Write the product header
-						md += `\n#### \`${capitalize(product)}\`\n`;
-						md += formatTable(section[product], network);
-					}
+				// Group contracts by category
+				const categories = {};
+				for (const c of chain.contracts) {
+					if (!categories[c.category]) categories[c.category] = [];
+					categories[c.category].push(c);
+				}
+
+				const sortedCategories = Object.keys(categories).sort();
+				for (const cat of sortedCategories) {
+					md += `\n#### ${capitalize(cat)}\n`;
+					md += formatTable(categories[cat]);
 				}
 			}
 		}
 
-		// Write the file
 		fs.writeFileSync(MD_FILE, md);
 		console.log(`Markdown address book written to ${MD_FILE}`);
 	} catch (err) {
