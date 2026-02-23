@@ -27,7 +27,7 @@ contract DeployCurveMorpho_Stable_frxUSDcrvUSD_frxUSDScript is CurveMorphoMarket
         // Market Inputs
         inputs.market = MarketInputs({
             lltv: vm.envOr("LLTV", uint256(945000000000000000)), // 94.5%
-            initialSupply: vm.envOr("INITIAL_SUPPLY", uint256(1e6)), // 1 frxUSD
+            initialSupply: vm.envOr("INITIAL_SUPPLY", uint256(1e18)), // 1 frxUSD
             irm: Common.MORPHO_ADAPTIVE_CURVE_IRM
         });
 

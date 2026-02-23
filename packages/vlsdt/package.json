@@ -1,0 +1,12 @@
+{
+  "name": "@stake-dao/vlsdt",
+  "version": "1.0.0",
+  "devDependencies": {
+    "@openzeppelin/contracts": "5.2.0",
+    "@stake-dao/address-book": "workspace:*",
+    "@stake-dao/interfaces": "workspace:*",
+    "@stake-dao/shared": "workspace:*",
+    "forge-std": "https://github.com/foundry-rs/forge-std.git#v1.9.5",
+    "solhint": "^5.0.5"
+  }
+}

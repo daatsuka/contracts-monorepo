@@ -1,18 +1,18 @@
 {
-	"name": "@stake-dao/strategies",
-	"version": "1.0.0",
-	"devDependencies": {
-		"@layerzerolabs/lz-evm-protocol-v2": "^3.0.99",
-		"@layerzerolabs/oapp-evm": "^0.3.2",
-		"@layerzerolabs/oft-evm": "^3.1.4",
-		"@openzeppelin/contracts": "5.2.0",
-		"@safe-global/safe-smart-account": "https://github.com/safe-global/safe-smart-account/archive/refs/tags/v1.5.0.tar.gz",
-		"@solady": "github:Vectorized/solady#v0.0.288",
-		"@stake-dao/address-book": "workspace:*",
-		"@stake-dao/interfaces": "workspace:*",
-		"@stake-dao/shared": "workspace:*",
-		"@stake-dao/strategies": "workspace:*",
-		"forge-std": "github:foundry-rs/forge-std#v1.9.5",
-		"solhint": "^5.1.0"
-	}
+  "name": "@stake-dao/strategies",
+  "version": "1.0.0",
+  "devDependencies": {
+    "@layerzerolabs/lz-evm-protocol-v2": "^3.0.99",
+    "@layerzerolabs/oapp-evm": "^0.3.2",
+    "@layerzerolabs/oft-evm": "^3.1.4",
+    "@openzeppelin/contracts": "5.2.0",
+    "@safe-global/safe-smart-account": "https://github.com/safe-global/safe-smart-account/archive/refs/tags/v1.5.0.tar.gz",
+    "@solady": "github:Vectorized/solady#v0.0.288",
+    "@stake-dao/address-book": "workspace:*",
+    "@stake-dao/interfaces": "workspace:*",
+    "@stake-dao/shared": "workspace:*",
+    "@stake-dao/strategies": "workspace:*",
+    "forge-std": "https://github.com/foundry-rs/forge-std.git#v1.9.5",
+    "solhint": "^5.1.0"
+  }
 }

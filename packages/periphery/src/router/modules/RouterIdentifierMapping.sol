@@ -14,4 +14,5 @@ library RouterIdentifierMapping {
     uint8 internal constant REWARDS_FETCHER = 0x09;
     uint8 internal constant LENDING = 0x0A;
     uint8 internal constant WBTC18 = 0x0B;
+    uint8 internal constant VLSDT = 0x0C;
 }

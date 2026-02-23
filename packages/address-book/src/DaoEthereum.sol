@@ -51,4 +51,5 @@ library DAO {
     address internal constant ALL_MIGHT = 0x0000000a3Fc396B89e4c11841B39D9dff85a5D05;
     address internal constant ALL_MIGHT_V2 = 0x9B3C89f4bfda2b07E15A7cF45C3F092b4b3ca074;
     address internal constant BOTMARKET = 0xADfBFd06633eB92fc9b58b3152Fe92B0A24eB1FF;
+    address internal constant AUTOMATION = 0x90569D8A1cF801709577B24dA526118f0C83Fc75;
 }

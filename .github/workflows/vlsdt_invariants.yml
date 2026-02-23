@@ -1,0 +1,68 @@
+name: vlsdt - Invariants
+
+env:
+  FOUNDRY_PROFILE: "ci"
+  NODE_VERSION: "22.18.0"
+  PNPM_VERSION: "9.4.0"
+  YARN_VERSION: "3.6.4"
+  VYPER_VERSION: "0.3.10"
+  MNEMONIC: ${{ secrets.MNEMONIC }}
+
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+on:
+  workflow_dispatch: # Manual trigger
+  schedule:
+    - cron: "0 6 * * *" # Daily at 6 AM
+  push:
+    paths:
+      - "packages/vlsdt/**"
+      - ".github/workflows/vlsdt_invariants.yml" # this file
+    branches:
+      - main
+
+jobs:
+  invariant:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Enable Corepack & pin versions
+        run: |
+          corepack enable
+          corepack prepare pnpm@${{ env.PNPM_VERSION }} --activate
+          corepack prepare yarn@${{ env.YARN_VERSION }} --activate
+
+      - name: Install dependencies
+        run: pnpm install --filter ./packages/vlsdt --ignore-scripts
+
+      - name: Install vyper
+        run: pipx install vyper==${{ env.VYPER_VERSION }}
+
+      # the seed changes weekly to avoid burning through RPC allowance
+      - name: Generate the weekly fuzz seed
+        run: >
+          echo "FOUNDRY_FUZZ_SEED=$(
+            echo $(($EPOCHSECONDS - $EPOCHSECONDS % 604800))
+          )" >> $GITHUB_ENV
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          cache: true # cache RPC calls
+          cache-key: foundry-rpc-cache-vlsdt-${{ env.FOUNDRY_FUZZ_SEED }}
+          cache-restore-keys: |
+            foundry-rpc-cache-vlsdt-${{ env.FOUNDRY_FUZZ_SEED }}
+            foundry-rpc-cache-vlsdt-
+
+      - name: Run invariants
+        working-directory: packages/vlsdt
+        run: forge test --match-contract Invariant --no-match-path disable -j 0

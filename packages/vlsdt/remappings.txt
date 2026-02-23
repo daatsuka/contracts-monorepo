@@ -1,0 +1,1 @@
+@address-book=node_modules/@stake-dao/address-book/

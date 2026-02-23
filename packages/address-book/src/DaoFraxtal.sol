@@ -12,4 +12,5 @@ library DAO {
 
     // Automation
     address internal constant ALL_MIGHT = 0x0000000a3Fc396B89e4c11841B39D9dff85a5D05;
+    address internal constant AUTOMATION = 0x90569D8A1cF801709577B24dA526118f0C83Fc75;
 }

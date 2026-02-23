@@ -35,4 +35,28 @@ library Morpho {
     address internal constant PYUSDCRVUSD_USDC_COLLATERAL = 0xC3361F107c0b82864D5B100A2f3C3E0a1a3586DA;
     bytes32 internal constant PYUSDCRVUSD_USDC_MARKET_ID =
         0x9ff17ee333e340b4f833ba0ba36899a44ea6808ea2d739928f80fec89cf7ba2e;
+
+    // Curve frxUSD/crvUSD market https://app.morpho.org/ethereum/market/0x7629b62c42febfccd87a8eb76bd91587b33bbcd474cb79bc4964aeb0479e4e53
+    address internal constant FRXUSDCRVUSD_FRXUSD_ORACLE = 0xDE00641b654B5E6447D0277a8bEad00309Fc86c2;
+    address internal constant FRXUSDCRVUSD_FRXUSD_COLLATERAL = 0x61ec68a5a79905a82Bd594dC847E284Df17a8760;
+    bytes32 internal constant FRXUSDCRVUSD_FRXUSD_MARKET_ID =
+        0x7629b62c42febfccd87a8eb76bd91587b33bbcd474cb79bc4964aeb0479e4e53;
+
+    // Curve frxUSD/msUSD market https://app.morpho.org/ethereum/market/0x24a1ac1fb21a206906af5acf2d65a6e6d9627823c195efef112d3a9b6cd5eab6
+    address internal constant FRXUSDMSUSD_FRXUSD_ORACLE = 0xC5860e9e6b6F6E9D79DCe5c5AB0F7A4b878Bd431;
+    address internal constant FRXUSDMSUSD_FRXUSD_COLLATERAL = 0x3B855AA8CC56a3cBd5dBb5456F5A13Ce86AA0fe8;
+    bytes32 internal constant FRXUSDMSUSD_FRXUSD_MARKET_ID =
+        0x24a1ac1fb21a206906af5acf2d65a6e6d9627823c195efef112d3a9b6cd5eab6;
+
+    // Curve frxUSD/oUSD market https://app.morpho.org/ethereum/market/0xb7d1981ca0657c42bf003aca966f6a873ade2ae55d472d019a4ea03bc74f29f0
+    address internal constant FRXUSDOUSD_FRXUSD_ORACLE = 0xF0fC06217C5a728776AAc76F4bc5cf3112730960;
+    address internal constant FRXUSDOUSD_FRXUSD_COLLATERAL = 0x95B2b136eb0Bf075072D0c759e475453711A33f5;
+    bytes32 internal constant FRXUSDOUSD_FRXUSD_MARKET_ID =
+        0xb7d1981ca0657c42bf003aca966f6a873ade2ae55d472d019a4ea03bc74f29f0;
+
+    // Curve frxUSD/avUSD market https://app.morpho.org/ethereum/market/0x3a7c4f7a5b837facbad5ca9313042d5864c4ef5dda582c5d7339dfd431f39dc1
+    address internal constant FRXUSDAVUSD_FRXUSD_ORACLE = 0x19747F93d0cd37FdF8bf52Bc158880888418316a;
+    address internal constant FRXUSDAVUSD_FRXUSD_COLLATERAL = 0x4926F23927fbABe8580c183E07E34D4B147EaFc0;
+    bytes32 internal constant FRXUSDAVUSD_FRXUSD_MARKET_ID =
+        0x3a7c4f7a5b837facbad5ca9313042d5864c4ef5dda582c5d7339dfd431f39dc1;
 }
