@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {Script} from "forge-std/src/Script.sol";
 import {BalancerLocker, BalancerProtocol} from "@address-book/src/BalancerEthereum.sol";
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {VeBoostDelegation} from "src/common/VeBoostDelegation.sol";
 
 contract Deploy is Script {
@@ -19,7 +19,7 @@ contract Deploy is Script {
             BalancerLocker.LOCKER,
             BalancerProtocol.VE_BOOST,
             BalancerProtocol.BAL,
-            DAO.SDT,
+            Core.SDT,
             "Balancer veBPT Boost",
             "veBPT-boost",
             startTimestamp

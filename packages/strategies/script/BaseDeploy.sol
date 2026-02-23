@@ -8,7 +8,7 @@ import {Safe, SafeLibrary} from "test/utils/SafeLibrary.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {OwnerManager} from "@safe/contracts/base/OwnerManager.sol";
 import {IModuleManager} from "@interfaces/safe/IModuleManager.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 
 import {Accountant} from "src/Accountant.sol";
 import {RewardReceiver} from "src/RewardReceiver.sol";
@@ -201,7 +201,7 @@ abstract contract BaseDeploy is Script {
         accountant.transferOwnership(address(gateway));
 
         /// 5.b Transfer Protocol Controller to GOVERNANCE.
-        protocolController.transferOwnership(address(CommonUniversal.GOVERNANCE));
+        protocolController.transferOwnership(address(Core.GOVERNANCE));
 
         /// Build signatures
         bytes memory signatures = abi.encodePacked(uint256(uint160(admin)), uint8(0), uint256(1));
@@ -232,7 +232,7 @@ abstract contract BaseDeploy is Script {
             _safe: payable(gateway),
             _target: address(gateway),
             _data: abi.encodeWithSelector(
-                OwnerManager.swapOwner.selector, address(1), admin, CommonUniversal.GOVERNANCE
+                OwnerManager.swapOwner.selector, address(1), admin, Core.GOVERNANCE
             ),
             _signatures: signatures
         });

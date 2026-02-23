@@ -4,8 +4,8 @@ pragma solidity 0.8.28;
 import {Script} from "forge-std/src/Script.sol";
 import {console} from "forge-std/src/console.sol";
 
-import {DAO} from "@address-book/src/DaoBase.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+import {Core} from "@address-book/src/SDBase.sol";
+import {ExternalUniversal} from "@address-book/src/ExternalUniversal.sol";
 
 import {AllMight} from "src/AllMight.sol";
 
@@ -18,7 +18,7 @@ interface ICreate3Factory {
 /// @notice Deploy AllMight to the same address across multiple chains using CREATE3
 contract DeployAllMight is Script {
     /// @notice CREATE3 factory address (must be the same on all target chains)
-    address public constant CREATE3_FACTORY = CommonUniversal.CREATE3_FACTORY;
+    address public constant CREATE3_FACTORY = ExternalUniversal.CREATEX_FACTORY;
 
     /// @notice Chains to deploy on (must be configured in foundry.toml rpc_endpoints)
     string[] public chains = ["mainnet", "arbitrum", "optimism", "base", "sonic"];
@@ -39,23 +39,19 @@ contract DeployAllMight is Script {
     function run() public {
         require(DEPLOYER != address(0), "Set DEPLOYER constant to your sender");
         bytes32 salt = deploymentSalt();
-        bytes memory creationCode = abi.encodePacked(type(AllMight).creationCode, abi.encode(DAO.GOVERNANCE));
+        bytes memory creationCode = abi.encodePacked(type(AllMight).creationCode, abi.encode(Core.GOVERNANCE));
 
         console.log("CREATE3 Factory:", CREATE3_FACTORY);
         console.log("Salt:", vm.toString(salt));
         console.log("Deployer:", DEPLOYER);
-        console.log("DAO.ALL_MIGHT (address-book):", DAO.ALL_MIGHT);
+        console.log("Core.ALL_MIGHT (address-book):", Core.ALL_MIGHT);
 
         for (uint256 i = 0; i < chains.length; ++i) {
             _deployOnChain(chains[i], salt, creationCode);
         }
     }
 
-    function _deployOnChain(
-        string memory chain,
-        bytes32 salt,
-        bytes memory creationCode
-    ) internal {
+    function _deployOnChain(string memory chain, bytes32 salt, bytes memory creationCode) internal {
         console.log("");
         console.log(string.concat("Deploying AllMight on ", chain, "..."));
         vm.createSelectFork(chain);

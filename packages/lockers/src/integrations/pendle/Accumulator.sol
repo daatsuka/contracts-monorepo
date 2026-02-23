@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
 import {PendleLocker, PendleProtocol} from "@address-book/src/PendleEthereum.sol";
 import {IFeeReceiver} from "@common/interfaces/IFeeReceiver.sol";
 import {ERC20} from "solady/src/tokens/ERC20.sol";
@@ -71,7 +71,7 @@ contract PendleAccumulator is AccumulatorDripping, SafeModule {
     constructor(address _gauge, address _locker, address _governance, address _gateway)
         AccumulatorDripping(
             _gauge,
-            Common.WETH, // reward token
+            External.WETH, // reward token
             _locker,
             _governance,
             4 // distribution length (in weeks)
@@ -84,7 +84,7 @@ contract PendleAccumulator is AccumulatorDripping, SafeModule {
         accountant = PendleLocker.STRATEGY;
 
         // Give full approval to the gauge for the WETH and PENDLE tokens
-        SafeTransferLib.safeApprove(Common.WETH, gauge, type(uint256).max);
+        SafeTransferLib.safeApprove(External.WETH, gauge, type(uint256).max);
         SafeTransferLib.safeApprove(PendleProtocol.PENDLE, gauge, type(uint256).max);
     }
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.28;
 
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {ResolvProtocol} from "@address-book/src/ResolvEthereum.sol";
 import {PreLaunchDeploy} from "script/common/PreLaunch/01_deploy.s.sol";
 
@@ -14,7 +14,7 @@ import {PreLaunchDeploy} from "script/common/PreLaunch/01_deploy.s.sol";
 contract ResolvPreLaunchDeploy is PreLaunchDeploy {
     function run() external override returns (address sdToken, address gauge, address preLaunchLocker, address locker) {
         vm.createSelectFork("mainnet");
-        vm.startBroadcast(CommonUniversal.DEPLOYER_1);
+        vm.startBroadcast(Core.DEPLOYER);
         // Use the Resolv token address from the address book
         address token = ResolvProtocol.RESOLV;
 

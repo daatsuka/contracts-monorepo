@@ -10,7 +10,7 @@ import {AuraSidecarFactory} from "src/integrations/balancer/AuraSidecarFactory.s
 import {OnlyBoostAllocator} from "src/integrations/curve/OnlyBoostAllocator.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {OwnerManager} from "@safe/contracts/base/OwnerManager.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {SafeLibrary} from "test/utils/SafeLibrary.sol";
 
 import {BalancerFactoryL2} from "src/integrations/balancer/L2/BalancerFactoryL2.sol";
@@ -372,7 +372,7 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
             _safe: payable(gateway),
             _target: address(gateway),
             _data: abi.encodeWithSelector(
-                OwnerManager.swapOwner.selector, address(1), admin, CommonUniversal.GOVERNANCE
+                OwnerManager.swapOwner.selector, address(1), admin, Core.GOVERNANCE
             ),
             _signatures: signatures
         });

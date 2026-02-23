@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.28;
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {Script} from "forge-std/src/Script.sol";
 import {FraxVoter} from "src/integrations/frax/FraxVoter.sol";
 import {VoterPermissionManager} from "src/VoterPermissionManager.sol";
@@ -25,7 +25,7 @@ contract DeployFraxVoter is Script {
         }
 
         // 3. Transfer the governance to the DAO
-        fraxVoter.transferGovernance(DAO.GOVERNANCE);
+        fraxVoter.transferGovernance(Core.GOVERNANCE);
 
         vm.stopBroadcast();
     }

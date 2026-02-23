@@ -3,9 +3,9 @@ pragma solidity 0.8.28;
 
 import {Script} from "forge-std/src/Script.sol";
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
-import {YieldBasisLocker, YieldBasisProtocol} from "@address-book/src/YieldbasisEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
+import {Locker, Protocol} from "@address-book/src/YieldbasisEthereum.sol";
 
 import {YieldBasisAccumulator} from "src/integrations/yieldbasis/Accumulator.sol";
 
@@ -13,22 +13,22 @@ import {YieldBasisAccumulator} from "src/integrations/yieldbasis/Accumulator.sol
 /// @notice Deployment script for YieldBasis Accumulator
 /// @dev Flow: FeeDistributor pays YB LP tokens → Accumulator charges fees → AllMight swaps to WBTC18 → notify gauge
 contract DeployYieldBasisAccumulator is Script {
-    address internal constant GAUGE = YieldBasisLocker.GAUGE;
-    address internal constant LOCKER = YieldBasisLocker.LOCKER;
-    address internal constant GOVERNANCE = DAO.GOVERNANCE;
+    address internal constant GAUGE = Locker.GAUGE;
+    address internal constant LOCKER = Locker.LOCKER;
+    address internal constant GOVERNANCE = Core.GOVERNANCE;
 
     // YB LP tokens (reward tokens from FeeDistributor)
-    address internal constant YB_WBTC = YieldBasisProtocol.YB_WBTC;
-    address internal constant YB_CBBTC = YieldBasisProtocol.YB_CBBTC;
-    address internal constant YB_TBTC = YieldBasisProtocol.YB_TBTC;
+    address internal constant YB_WBTC = Protocol.YB_WBTC;
+    address internal constant YB_CBBTC = Protocol.YB_CBBTC;
+    address internal constant YB_TBTC = Protocol.YB_TBTC;
 
     // Additional reward tokens (native BTC tokens)
-    address internal constant CBBTC = Common.CBBTC;
-    address internal constant TBTC = Common.TBTC;
-    address internal constant WBTC = Common.WBTC;
+    address internal constant CBBTC = External.CBBTC;
+    address internal constant TBTC = External.TBTC;
+    address internal constant WBTC = External.WBTC;
 
     // WBTC18 = 18-decimal wrapper for gauge rewards (avoids precision loss)
-    address internal constant WBTC18 = Common.WBTC18;
+    address internal constant WBTC18 = External.WBTC18;
 
     // AllMight (Weiroll VM) - operator for withdraw/swap/notify flow
     address internal constant ALLMIGHT = 0xDBd24b092f686b12650EC1450e3A7138F714506c;

@@ -3,11 +3,11 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {IYbGaugeController} from "src/interfaces/IYbGaugeController.sol";
-import {YieldBasisProtocol, YieldBasisLocker} from "@address-book/src/YieldbasisEthereum.sol";
+import {Protocol, Locker} from "@address-book/src/YieldbasisEthereum.sol";
 import {IYbPlugin, Tally, IVotingToken, ProposalParameters} from "src/interfaces/IYbPlugin.sol";
 import {YbGovVoter, Vote} from "src/integrations/yieldbasis/YbGovVoter.sol";
 import {VoterPermissionManager} from "src/VoterPermissionManager.sol";
-import {DAO} from "@address-book/src/DaoBase.sol";
+import {Core} from "@address-book/src/SDBase.sol";
 import {ISafeLocker, ISafe} from "src/interfaces/ISafeLocker.sol";
 import {Enum} from "@safe/contracts/Safe.sol";
 
@@ -23,7 +23,7 @@ contract YbGovVoterTest is Test {
         vm.createSelectFork(vm.rpcUrl("mainnet"), 23_931_940);
 
         // Deploy the gateway
-        address gateway = address(YieldBasisLocker.LOCKER);
+        address gateway = address(Locker.LOCKER);
 
         // Deploy the voter
         ybGovVoter = new YbGovVoter(gateway);
@@ -145,7 +145,7 @@ contract YbGovVoterTest is Test {
 
     /// @notice Enable a module in the Gateway.
     function _enableModule(address _locker, address _module) internal {
-        vm.prank(DAO.GOVERNANCE);
+        vm.prank(Core.GOVERNANCE);
         ISafeLocker(_locker)
             .execTransaction(
                 _locker,
@@ -157,7 +157,7 @@ contract YbGovVoterTest is Test {
                 0,
                 address(0),
                 payable(0),
-                abi.encodePacked(uint256(uint160(DAO.GOVERNANCE)), uint8(0), uint256(1))
+                abi.encodePacked(uint256(uint160(Core.GOVERNANCE)), uint8(0), uint256(1))
             );
     }
 

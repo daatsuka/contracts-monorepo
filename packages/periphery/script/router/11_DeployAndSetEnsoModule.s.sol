@@ -5,7 +5,7 @@ import {Script} from "forge-std/src/Script.sol";
 import {Router} from "src/router/Router.sol";
 import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";
 import {RouterModuleEnso} from "src/router/modules/RouterModuleEnso.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+import {Zap} from "@address-book/src/SDEthereum.sol";
 
 contract DeployAndSetEnsoModule is Script {
     function _run(Router router, address ensoRouter) internal {
@@ -17,7 +17,7 @@ contract DeployAndSetEnsoModule is Script {
     function run() external {
         vm.startBroadcast();
 
-        address ensoRouter = vm.envOr("ENSO", CommonUniversal.ENSO);
+        address ensoRouter = vm.envOr("ENSO", Zap.ENSO_ROUTER);
 
         Router router = Router(vm.envAddress("ROUTER"));
         _run(router, ensoRouter);

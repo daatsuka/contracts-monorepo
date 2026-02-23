@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
 import {vlSDT, Ownable} from "src/vlSDT.sol";
 
@@ -34,9 +34,9 @@ contract vlSDTTest is Test {
         // 1. Setup test accounts
         alice = makeAddr("alice");
         bob = makeAddr("bob");
-        governance = DAO.GOVERNANCE;
-        veSDT = DAO.VESDT;
-        sdt = IERC20(DAO.SDT);
+        governance = Core.GOVERNANCE;
+        veSDT = Core.VESDT;
+        sdt = IERC20(Core.SDT);
 
         // 2. Deploy vlSDT contract with governance as owner
         boostRegistry = makeAddr("boostRegistry");

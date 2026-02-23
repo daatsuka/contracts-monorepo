@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {BalancerLocker, BalancerProtocol, BalancerStrategy} from "@address-book/src/BalancerEthereum.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
 import {ERC20} from "solady/src/tokens/ERC20.sol";
 import {IVeBoost} from "src/interfaces/IVeBoost.sol";
 import {IVeBoostDelegation} from "src/interfaces/IVeBoostDelegation.sol";
@@ -11,7 +11,7 @@ import {BaseAccumulatorTest} from "test/fork/BaseAccumulatorTest.sol";
 import {IFeeDistributor} from "@interfaces/balancer/IFeeDistributor.sol";
 
 contract BalancerAccumulatorTest is BaseAccumulatorTest {
-    address public constant USDC = Common.USDC;
+    address public constant USDC = External.USDC;
     address public constant BAL = BalancerProtocol.BAL;
     address public constant FEE_DISTRIBUTOR = BalancerProtocol.FEE_DISTRIBUTOR;
 

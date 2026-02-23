@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {Ownable2Step, Ownable} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {ERC20, IERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
@@ -43,8 +43,8 @@ contract vlSDT is ERC20, Ownable2Step, ReentrancyGuard {
     /// --- CONSTANTS
     ///////////////////////////////////////////////////////////////
 
-    address public constant SDT = DAO.SDT;
-    address public constant VE_SDT = DAO.VESDT;
+    address public constant SDT = Core.SDT;
+    address public constant VE_SDT = Core.VESDT;
     address public immutable BOOST_REGISTRY;
 
     /// @notice Grace period before penalty updates take effect

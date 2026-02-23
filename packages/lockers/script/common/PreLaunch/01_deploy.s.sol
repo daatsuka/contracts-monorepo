@@ -3,8 +3,8 @@ pragma solidity 0.8.28;
 
 import {TransparentUpgradeableProxy} from "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
 import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
-import {DAO} from "@address-book/src/DaoEthereum.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
+import {CurveProtocol} from "@address-book/src/CurveEthereum.sol";
 import {Script} from "forge-std/src/Script.sol";
 import {SafeProxyFactoryLibrary} from "src/utils/SafeProxyFactoryLibrary.sol";
 import {LockerPreLaunch} from "src/LockerPreLaunch.sol";
@@ -36,29 +36,29 @@ contract PreLaunchDeploy is Script {
 
         // 2. deploy the locker
         address[] memory _owners = new address[](1);
-        _owners[0] = DAO.GOVERNANCE;
+        _owners[0] = Core.GOVERNANCE;
         locker = SafeProxyFactoryLibrary.deploy(salt, _owners);
 
         // 3. deploy the sdToken
         sdToken = address(new SdToken(name, symbol));
 
         // 4. deploy the gauge behind a proxy
-        address gaugeImplementation = Common.LIQUIDITY_GAUGE_V4_IMPLEMENTATION;
+        address gaugeImplementation = CurveProtocol.LIQUIDITY_GAUGE_V4_IMPLEMENTATION;
 
         bytes memory data = abi.encodeWithSelector(
             bytes4(keccak256("initialize(address,address,address,address,address,address)")),
             sdToken,
             locker,
-            DAO.SDT,
-            DAO.VESDT,
-            DAO.VESDT_BOOST_PROXY,
+            Core.SDT,
+            Core.VESDT,
+            Core.VESDT_BOOST_PROXY,
             address(0) // distributor
         );
-        gauge = address(new TransparentUpgradeableProxy(gaugeImplementation, DAO.PROXY_ADMIN, data));
+        gauge = address(new TransparentUpgradeableProxy(gaugeImplementation, Core.PROXY_ADMIN, data));
 
         // 5. deploy the LockerPreLaunch and transfer the governance to the DAO
         preLaunchLocker = address(new LockerPreLaunch(token, sdToken, gauge, customForceCancelDelay));
-        LockerPreLaunch(preLaunchLocker).transferGovernance(DAO.GOVERNANCE);
+        LockerPreLaunch(preLaunchLocker).transferGovernance(Core.GOVERNANCE);
 
         // 6. set LockerPreLaunch as the sdToken operator
         SdToken(sdToken).setOperator(address(preLaunchLocker));

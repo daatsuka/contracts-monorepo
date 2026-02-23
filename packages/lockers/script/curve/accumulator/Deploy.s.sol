@@ -2,14 +2,14 @@
 pragma solidity 0.8.28;
 
 import {CurveLocker} from "@address-book/src/CurveEthereum.sol";
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {DeployAccumulator} from "script/common/DeployAccumulator.sol";
 import {CurveAccumulator} from "src/integrations/curve/Accumulator.sol";
 
 contract Deploy is DeployAccumulator {
     function run() public {
         vm.createSelectFork("mainnet");
-        _run(DAO.TREASURY, DAO.LIQUIDITY_FEES_RECIPIENT, DAO.GOVERNANCE);
+        _run(Core.TREASURY, Core.LIQUIDITY_FEES_RECIPIENT, Core.GOVERNANCE);
     }
 
     function _deployAccumulator() internal override returns (address payable) {

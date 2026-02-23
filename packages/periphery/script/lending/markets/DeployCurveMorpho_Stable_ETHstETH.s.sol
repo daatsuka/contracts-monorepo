@@ -4,7 +4,8 @@ pragma solidity 0.8.28;
 import {Script} from "forge-std/src/Script.sol";
 import {OracleType} from "src/lending/interfaces/IOracle.sol";
 import {CurveMorphoMarketDeployer} from "script/lending/markets/CurveMorphoMarketDeployer.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
+import {Lending} from "@address-book/src/SDEthereum.sol";
 
 contract DeployCurveMorpho_Stable_ETHstETHScript is CurveMorphoMarketDeployer {
     function run() external override returns (address collateral, address oracle, bytes32 marketId) {
@@ -16,8 +17,8 @@ contract DeployCurveMorpho_Stable_ETHstETHScript is CurveMorphoMarketDeployer {
 
         // Oracle Inputs
         inputs.oracle = OracleInputs({
-            quoteAsset: Common.USDC,
-            quoteAssetFeed: Common.CHAINLINK_USDC_USD_PRICE_FEED,
+            quoteAsset: External.USDC,
+            quoteAssetFeed: External.CHAINLINK_USDC_USD_PRICE_FEED,
             quoteAssetFeedHeartbeat: 1 days,
             token0ToUsdFeeds: new address[](1),
             token0ToUsdHeartbeats: new uint256[](1),
@@ -30,7 +31,7 @@ contract DeployCurveMorpho_Stable_ETHstETHScript is CurveMorphoMarketDeployer {
         inputs.market = MarketInputs({
             lltv: vm.envOr("LLTV", uint256(945000000000000000)), // 94.5%
             initialSupply: vm.envOr("INITIAL_SUPPLY", uint256(1e6)), // 1 USDC
-            irm: Common.MORPHO_ADAPTIVE_CURVE_IRM
+            irm: Lending.MORPHO_ADAPTIVE_CURVE_IRM
         });
 
         (collateral, oracle, marketId) = _run(inputs);

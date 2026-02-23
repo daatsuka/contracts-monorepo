@@ -2,7 +2,8 @@
 pragma solidity >=0.8.28;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
+import {Lending} from "@address-book/src/SDEthereum.sol";
 import {CurveProtocol} from "@address-book/src/CurveEthereum.sol";
 import {IMorpho, Market, Position, MarketParamsLib, MarketParams, Id} from "@shared/src/interfaces/IMorpho.sol";
 import {MorphoMath} from "@shared/src/morpho/MorphoMath.sol";
@@ -25,7 +26,7 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
     using MorphoMath for uint256;
 
     MorphoStrategyWrapper internal wrapper;
-    IMorpho internal constant morpho = IMorpho(Common.MORPHO_BLUE);
+    IMorpho internal constant morpho = IMorpho(Lending.MORPHO_BLUE);
     CurveLendingMarketFactory internal curveLendingMarketFactory;
     MorphoMarketFactory internal morphoMarketFactory;
     FakeAMM internal fakeAMM;
@@ -74,12 +75,12 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         );
         // 5. Deploy the lending market
         CurveLendingMarketFactory.MarketParams memory marketParams = CurveLendingMarketFactory.MarketParams({
-            irm: Common.MORPHO_ADAPTIVE_CURVE_IRM,
+            irm: Lending.MORPHO_ADAPTIVE_CURVE_IRM,
             lltv: 945 * 1e15,
             initialSupply: 0 // 1 USDC to prevent zero utilization rate decay
         });
         CurveLendingMarketFactory.OracleParams memory oracleParams = CurveLendingMarketFactory.OracleParams({
-            quoteAsset: Common.USDC,
+            quoteAsset: External.USDC,
             quoteAssetFeed: address(0),
             quoteAssetFeedHeartbeat: 0,
             token0ToUsdFeeds: new address[](0),
@@ -116,7 +117,7 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
             abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
             abi.encode(true)
         );
-        rewardVault.addRewardToken(Common.WETH, address(this));
+        rewardVault.addRewardToken(External.WETH, address(this));
 
         // 1. Both users deposit to the vault (wrapped tokens auto-supplied to Morpho)
         deposit(rewardVault, directUser, position.baseAmount);
@@ -131,9 +132,9 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
 
         // 2. Deposit some extra reward token into the reward vault
         uint128 extraRewardAmount = 1e20;
-        deal(Common.WETH, address(this), extraRewardAmount);
-        IERC20(Common.WETH).approve(address(rewardVault), extraRewardAmount);
-        rewardVault.depositRewards(Common.WETH, extraRewardAmount);
+        deal(External.WETH, address(this), extraRewardAmount);
+        IERC20(External.WETH).approve(address(rewardVault), extraRewardAmount);
+        rewardVault.depositRewards(External.WETH, extraRewardAmount);
 
         // 3. Simulate rewards and harvest
         simulateRewards(rewardVault, rewardAmount);
@@ -239,13 +240,13 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
 
         // 11. Claim the extra reward tokens with the direct user
         address[] memory tokens = new address[](1);
-        tokens[0] = Common.WETH;
+        tokens[0] = External.WETH;
         vm.prank(directUser);
         rewardVault.claim(tokens, directUser);
 
         // 12. Make sure both users received the same amount of extra rewards
-        uint256 wrapperUserRealExtraRewardBalance = IERC20(Common.WETH).balanceOf(wrapperUser);
-        uint256 directUserRealExtraRewardBalance = IERC20(Common.WETH).balanceOf(directUser);
+        uint256 wrapperUserRealExtraRewardBalance = IERC20(External.WETH).balanceOf(wrapperUser);
+        uint256 directUserRealExtraRewardBalance = IERC20(External.WETH).balanceOf(directUser);
         assertApproxEqRel(
             wrapperUserRealExtraRewardBalance,
             directUserRealExtraRewardBalance,
@@ -256,7 +257,7 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         // 13. Make sure the wrapper user cannot claim extra rewards unlocked after he left the wrapper contract
         skip(10 days);
         _claimExtraRewardsFromWrapper(wrapperUser);
-        assertEq(IERC20(Common.WETH).balanceOf(wrapperUser), wrapperUserRealExtraRewardBalance);
+        assertEq(IERC20(External.WETH).balanceOf(wrapperUser), wrapperUserRealExtraRewardBalance);
     }
 
     /// @notice Test that re-depositing into the wrapper automatically claims pending rewards to prevent loss
@@ -280,7 +281,7 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
             abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
             abi.encode(true)
         );
-        rewardVault.addRewardToken(Common.WETH, address(this));
+        rewardVault.addRewardToken(External.WETH, address(this));
         uint256 initialMorphoBalance = wrapper.balanceOf(address(morpho));
 
         ///////////////////////////////////////////////////////////////
@@ -296,9 +297,9 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
 
         // 2. Simulate rewards accumulation
         uint128 extraRewardAmount = 1e20;
-        deal(Common.WETH, address(this), extraRewardAmount);
-        IERC20(Common.WETH).approve(address(rewardVault), extraRewardAmount);
-        rewardVault.depositRewards(Common.WETH, extraRewardAmount);
+        deal(External.WETH, address(this), extraRewardAmount);
+        IERC20(External.WETH).approve(address(rewardVault), extraRewardAmount);
+        rewardVault.depositRewards(External.WETH, extraRewardAmount);
 
         simulateRewards(rewardVault, rewardAmount);
         deal(address(rewardToken), address(accountant), rewardAmount);
@@ -307,14 +308,14 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
 
         // 3. Record balances before re-deposit
         uint256 mainTokenBalanceBefore = _balanceOf(rewardToken, user);
-        uint256 extraTokenBalanceBefore = IERC20(Common.WETH).balanceOf(user);
+        uint256 extraTokenBalanceBefore = IERC20(External.WETH).balanceOf(user);
 
         // 4. User makes additional deposit (this should auto-claim pending rewards)
         _depositIntoWrapper(rewardVault, user, additionalDeposit);
 
         // 5. Verify rewards were automatically claimed during re-deposit
         uint256 mainTokenBalanceAfter = _balanceOf(rewardToken, user);
-        uint256 extraTokenBalanceAfter = IERC20(Common.WETH).balanceOf(user);
+        uint256 extraTokenBalanceAfter = IERC20(External.WETH).balanceOf(user);
 
         // 6. Verify substantial amounts were claimed (not just dust)
         assertGt(mainTokenBalanceAfter, mainTokenBalanceBefore, "Main rewards should be auto-claimed");
@@ -349,7 +350,7 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
             abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
             abi.encode(true)
         );
-        rewardVault.addRewardToken(Common.WETH, address(this));
+        rewardVault.addRewardToken(External.WETH, address(this));
         uint256 initialMorphoBalance = wrapper.balanceOf(address(morpho));
 
         ///////////////////////////////////////////////////////////////
@@ -420,7 +421,7 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
             abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
             abi.encode(true)
         );
-        rewardVault.addRewardToken(Common.WETH, address(this));
+        rewardVault.addRewardToken(External.WETH, address(this));
         uint256 initialMorphoBalance = wrapper.balanceOf(address(morpho));
 
         address router = makeAddr("router");
@@ -484,16 +485,16 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
             abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
             abi.encode(true)
         );
-        rewardVault.addRewardToken(Common.WETH, address(this));
+        rewardVault.addRewardToken(External.WETH, address(this));
 
         // 1. First user deposits to the vault
         _depositIntoWrapper(rewardVault, firstUser, 1e18);
 
         // 2. Deposit some extra reward token into the reward vault
         uint128 extraRewardAmount = 1e20;
-        deal(Common.WETH, address(this), extraRewardAmount);
-        IERC20(Common.WETH).approve(address(rewardVault), extraRewardAmount);
-        rewardVault.depositRewards(Common.WETH, extraRewardAmount);
+        deal(External.WETH, address(this), extraRewardAmount);
+        IERC20(External.WETH).approve(address(rewardVault), extraRewardAmount);
+        rewardVault.depositRewards(External.WETH, extraRewardAmount);
 
         // 3. Second user deposits to the vault after 1 week
         skip(7 days);
@@ -507,13 +508,13 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
 
         // 6. Ensure the second user received nothing. The first user received all the extra rewards
         assertApproxEqRel(
-            IERC20(Common.WETH).balanceOf(firstUser),
+            IERC20(External.WETH).balanceOf(firstUser),
             extraRewardAmount,
             1e15, // 0.1% (rounding)
             "First user: should have the expected extra reward token balance"
         );
         assertApproxEqRel(
-            IERC20(Common.WETH).balanceOf(secondUser),
+            IERC20(External.WETH).balanceOf(secondUser),
             0,
             1e15, // 0.1% (rounding)
             "Second user: should have no extra reward token balance"
@@ -533,7 +534,7 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
             abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
             abi.encode(true)
         );
-        rewardVault.addRewardToken(Common.WETH, address(this));
+        rewardVault.addRewardToken(External.WETH, address(this));
 
         // 1. Add liquidity to the market
         MarketParams memory marketParams = morpho.idToMarketParams(Id.wrap(wrapper.lendingMarketId()));
@@ -574,9 +575,9 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         // 3. Inject some extra rewards
         uint128 extraRewardAmount = 1e20;
         {
-            deal(Common.WETH, address(this), extraRewardAmount);
-            IERC20(Common.WETH).approve(address(rewardVault), extraRewardAmount);
-            rewardVault.depositRewards(Common.WETH, extraRewardAmount);
+            deal(External.WETH, address(this), extraRewardAmount);
+            IERC20(External.WETH).approve(address(rewardVault), extraRewardAmount);
+            rewardVault.depositRewards(External.WETH, extraRewardAmount);
             simulateRewards(rewardVault, rewardAmount);
             deal(address(rewardToken), address(accountant), rewardAmount);
         }
@@ -608,7 +609,7 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         }
 
         uint256 userMainRewards = wrapper.getPendingRewards(user);
-        uint256 userExtraReward = wrapper.getPendingExtraRewards(user, Common.WETH);
+        uint256 userExtraReward = wrapper.getPendingExtraRewards(user, External.WETH);
         {
             assertGt(userMainRewards, 0, "User: should have some main rewards");
             assertGt(userExtraReward, 0, "User: should have some extra rewards");
@@ -648,12 +649,12 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
             "Liquidator module: should have no main rewards balance"
         );
         assertEq(
-            IERC20(Common.WETH).balanceOf(fuzzedPosition.account),
+            IERC20(External.WETH).balanceOf(fuzzedPosition.account),
             userExtraReward,
             "User: should have the correct extra rewards balance"
         );
         assertEq(
-            IERC20(Common.WETH).balanceOf(liquidatorModule),
+            IERC20(External.WETH).balanceOf(liquidatorModule),
             0,
             "Liquidator module: should have no extra rewards balance"
         );
@@ -881,7 +882,7 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
 
     function _claimExtraRewardsFromWrapper(address user) internal {
         address[] memory tokens = new address[](1);
-        tokens[0] = Common.WETH;
+        tokens[0] = External.WETH;
         vm.prank(user);
         wrapper.claimExtraRewards(user, tokens);
     }

@@ -4,8 +4,8 @@ pragma solidity 0.8.28;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeProxyFactory} from "@safe/contracts/proxies/SafeProxyFactory.sol";
 import {Safe, Enum} from "@safe/contracts/Safe.sol";
-import {Common} from "@address-book/src/CommonBase.sol";
-import {DAO} from "@address-book/src/DaoBase.sol";
+import {External} from "@address-book/src/ExternalBase.sol";
+import {Core} from "@address-book/src/SDBase.sol";
 import {SpectraProtocol} from "@address-book/src/SpectraBase.sol";
 import {DeployAccumulator} from "script/common/DeployAccumulator.sol";
 import {Accumulator} from "src/integrations/spectra/Accumulator.sol";
@@ -20,12 +20,12 @@ contract Deploy is DeployAccumulator {
     address internal locker;
     address internal depositor;
 
-    SafeProxyFactory internal safeProxyFactory = SafeProxyFactory(Common.SAFE_PROXY_FACTORY);
-    address internal safeSingleton = Common.SAFE_SINGLETON;
+    SafeProxyFactory internal safeProxyFactory = SafeProxyFactory(External.SAFE_PROXY_FACTORY);
+    address internal safeSingleton = External.SAFE_SINGLETON;
 
     function run() public {
         vm.createSelectFork("base");
-        _run(DAO.TREASURY, DAO.TREASURY, DAO.GOVERNANCE);
+        _run(Core.TREASURY, Core.TREASURY, Core.GOVERNANCE);
     }
 
     function _getSafeInitializationData(address[] memory _owners, uint256 _threshold)
@@ -91,7 +91,7 @@ contract Deploy is DeployAccumulator {
             .execTransaction(
                 locker,
                 0,
-                abi.encodeWithSelector(ISafe.addOwnerWithThreshold.selector, DAO.GOVERNANCE, 1),
+                abi.encodeWithSelector(ISafe.addOwnerWithThreshold.selector, Core.GOVERNANCE, 1),
                 Enum.Operation.Call,
                 0,
                 0,
@@ -105,7 +105,7 @@ contract Deploy is DeployAccumulator {
             .execTransaction(
                 locker,
                 0,
-                abi.encodeWithSelector(ISafe.removeOwner.selector, DAO.GOVERNANCE, msg.sender, 1),
+                abi.encodeWithSelector(ISafe.removeOwner.selector, Core.GOVERNANCE, msg.sender, 1),
                 Enum.Operation.Call,
                 0,
                 0,
@@ -154,11 +154,11 @@ contract Deploy is DeployAccumulator {
         Accumulator(accumulator).setClaimerFee(0);
 
         // Transfer all governance to DAO for following contracts.
-        //  - gauge (need to call accept_transfer_ownership() from DAO.GOVERNANCE)
-        //  - depositor (need to call acceptGovernance() from DAO.GOVERNANCE)
+        //  - gauge (need to call accept_transfer_ownership() from Core.GOVERNANCE)
+        //  - depositor (need to call acceptGovernance() from Core.GOVERNANCE)
         //  - accumulator is already taken care of in DeployAccumulator
-        ILiquidityGauge(liquidityGauge).commit_transfer_ownership(DAO.GOVERNANCE);
-        Depositor(depositor).transferGovernance(DAO.GOVERNANCE);
+        ILiquidityGauge(liquidityGauge).commit_transfer_ownership(Core.GOVERNANCE);
+        Depositor(depositor).transferGovernance(Core.GOVERNANCE);
 
         _safeTransferSafeOwnershipToGovernance();
     }

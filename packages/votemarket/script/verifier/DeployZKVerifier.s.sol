@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {Script} from "@forge-std/src/Script.sol";
 import {ZKVerifier} from "src/verifiers/ZKVerifier.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+import {ExternalUniversal} from "@address-book/src/ExternalUniversal.sol";
 import {CreateX} from "@shared/src/create/CreateX.sol";
 
 contract DeployZKVerifier is Script {
@@ -11,7 +11,7 @@ contract DeployZKVerifier is Script {
 
     function run() public returns (address zkVerifier) {
         address oracle = vm.envAddress("ORACLE");
-        address sp1Verifier = vm.envOr("SP1_VERIFIER", CommonUniversal.SP1_VERIFIER_GATEWAY);
+        address sp1Verifier = vm.envOr("SP1_VERIFIER", ExternalUniversal.SP1_VERIFIER_GATEWAY);
         bytes32 programVKey = vm.envBytes32("PROGRAM_VKEY");
         address owner = vm.envAddress("OWNER");
         bytes32 salt = keccak256(abi.encodePacked("STAKEDAO.VOTEMARKET.VERIFIER.ZK.V0"));

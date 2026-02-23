@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {MockERC20} from "forge-std/src/mocks/MockERC20.sol";
 import {BaseTest} from "test/BaseTest.t.sol";
 
@@ -20,7 +20,7 @@ abstract contract DepositorTest is BaseTest {
 
     constructor(address _token, address _veToken, address _gauge) {
         // set the governance
-        governance = DAO.GOVERNANCE;
+        governance = Core.GOVERNANCE;
 
         // deploy the protocol token at the address of the expected protocol token
         MockERC20 mockToken = new MockERC20();

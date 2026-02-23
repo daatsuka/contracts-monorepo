@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Test, console} from "forge-std/src/Test.sol";
 import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
@@ -36,9 +36,10 @@ contract vlSDTInvariantTest is Test {
 
     function setUp() external {
         // Deploy a mock ERC20 at the hardcoded SDT address so vlSDT can transfer it
-        governance = makeAddr("governance");
-        deployCodeTo("test/mocks/MockERC20.sol:MockERC20", abi.encode("Stake DAO Token", "SDT", uint8(18)), DAO.SDT);
-        sdt = IERC20(DAO.SDT);
+
+        governance = Core.GOVERNANCE;
+        sdt = IERC20(Core.SDT);
+        deployCodeTo("test/mocks/MockERC20.sol:MockERC20", abi.encode("Stake DAO Token", "SDT", uint8(18)), Core.SDT);
 
         // Deploy vlSDT with a mocked BoostRegistry
         address boostRegistry = makeAddr("boostRegistry");

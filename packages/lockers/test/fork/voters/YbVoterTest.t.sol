@@ -3,10 +3,10 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {IYbGaugeController} from "src/interfaces/IYbGaugeController.sol";
-import {YieldBasisProtocol, YieldBasisLocker} from "@address-book/src/YieldbasisEthereum.sol";
+import {Protocol, Locker} from "@address-book/src/YieldbasisEthereum.sol";
 import {YbVoter} from "src/integrations/yieldbasis/YbVoter.sol";
 import {VoterPermissionManager} from "src/VoterPermissionManager.sol";
-import {DAO} from "@address-book/src/DaoBase.sol";
+import {Core} from "@address-book/src/SDBase.sol";
 import {ISafeLocker, ISafe} from "src/interfaces/ISafeLocker.sol";
 import {Enum} from "@safe/contracts/Safe.sol";
 
@@ -19,7 +19,7 @@ contract YbVoterTest is Test {
         vm.createSelectFork(vm.rpcUrl("mainnet"), 23_869_423);
 
         // Deploy the gateway
-        address gateway = address(YieldBasisLocker.LOCKER);
+        address gateway = address(Locker.LOCKER);
 
         // Deploy the voter
         ybVoter = new YbVoter(gateway);
@@ -55,11 +55,11 @@ contract YbVoterTest is Test {
         vm.stopPrank();
 
         // Check if the vote is applied
-        IYbGaugeController gc = IYbGaugeController(YieldBasisProtocol.GAUGE_CONTROLLER);
+        IYbGaugeController gc = IYbGaugeController(Protocol.GAUGE_CONTROLLER);
         uint256 sumPower = 0;
         for(uint256 i = 0; i < nbGauges; i++) {
             address gauge = _gauges[i];
-            (,,uint256 power,) = gc.vote_user_slopes(YieldBasisLocker.LOCKER, gauge);
+            (,,uint256 power,) = gc.vote_user_slopes(Locker.LOCKER, gauge);
 
             assertEq(power, _weights[i], "Invalid final state");
 
@@ -87,11 +87,11 @@ contract YbVoterTest is Test {
         vm.stopPrank();
 
         // Check if the vote is applied
-        IYbGaugeController gc = IYbGaugeController(YieldBasisProtocol.GAUGE_CONTROLLER);
+        IYbGaugeController gc = IYbGaugeController(Protocol.GAUGE_CONTROLLER);
         uint256 sumPower = 0;
         for(uint256 i = 0; i < nbGauges; i++) {
             address gauge = _gauges[i];
-            (,,uint256 power,) = gc.vote_user_slopes(YieldBasisLocker.LOCKER, gauge);
+            (,,uint256 power,) = gc.vote_user_slopes(Locker.LOCKER, gauge);
 
             assertEq(power, 0, "Invalid final state");
 
@@ -103,7 +103,7 @@ contract YbVoterTest is Test {
 
     /// @notice Enable a module in the Gateway.
     function _enableModule(address _locker, address _module) internal {
-        vm.prank(DAO.GOVERNANCE);
+        vm.prank(Core.GOVERNANCE);
         ISafeLocker(_locker)
             .execTransaction(
                 _locker,
@@ -115,7 +115,7 @@ contract YbVoterTest is Test {
                 0,
                 address(0),
                 payable(0),
-                abi.encodePacked(uint256(uint160(DAO.GOVERNANCE)), uint8(0), uint256(1))
+                abi.encodePacked(uint256(uint160(Core.GOVERNANCE)), uint8(0), uint256(1))
             );
     }
 }

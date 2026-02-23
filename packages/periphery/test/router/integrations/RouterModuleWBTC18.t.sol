@@ -4,12 +4,12 @@ pragma solidity 0.8.28;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {RouterModuleWBTC18} from "src/router/modules/RouterModuleWBTC18.sol";
 import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
 import {BaseRouterTest, RouterModules} from "test/router/integrations/BaseRouterTest.sol";
 
 contract RouterModuleWBTC18TestFork is BaseRouterTest {
-    address constant WBTC18 = Common.WBTC18;
-    address constant WBTC = Common.WBTC;
+    address constant WBTC18 = External.WBTC18;
+    address constant WBTC = External.WBTC;
 
     function setUp() public override {
         vm.createSelectFork("mainnet", 23_967_408);

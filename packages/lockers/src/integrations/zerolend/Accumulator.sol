@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Enum} from "@safe/contracts/libraries/Enum.sol";
-import {Common} from "@address-book/src/CommonLinea.sol";
+import {External} from "@address-book/src/ExternalLinea.sol";
 import {ZeroLocker} from "@address-book/src/ZeroLinea.sol";
 import {SafeTransferLib} from "solady/src/utils/SafeTransferLib.sol";
 import {AccumulatorBase} from "src/AccumulatorBase.sol";
@@ -24,7 +24,7 @@ contract ZeroLendAccumulator is AccumulatorBase {
     address public constant ZERO = ZeroLocker.TOKEN;
 
     /// @notice WETH token address.
-    address public constant WETH = Common.WETH;
+    address public constant WETH = External.WETH;
 
     /// @notice ZEROvp (veToken) address.
     address public constant ZERO_VP = ZeroLocker.VE_ZERO;

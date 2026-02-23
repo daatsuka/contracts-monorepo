@@ -7,7 +7,7 @@ import {BalancerVoter} from "src/integrations/balancer/BalancerVoter.sol";
 import {VoterPermissionManager} from "src/VoterPermissionManager.sol";
 import {MockGateway} from "test/common/MockGateway.sol";
 import {BalancerStrategy, BalancerLocker} from "@address-book/src/BalancerEthereum.sol";
-import {DAO} from "@address-book/src/DaoBase.sol";
+import {Core} from "@address-book/src/SDBase.sol";
 import {ISafeLocker, ISafe} from "src/interfaces/ISafeLocker.sol";
 import {Enum} from "@safe/contracts/Safe.sol";
 

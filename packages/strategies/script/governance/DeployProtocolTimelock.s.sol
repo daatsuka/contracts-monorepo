@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {Script} from "forge-std/src/Script.sol";
 import {console} from "forge-std/src/console.sol";
 import {CreateX} from "@shared/src/create/CreateX.sol";
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {ProtocolTimelock} from "src/governance/ProtocolTimelock.sol";
 
 /// @title DeployProtocolTimelock
@@ -46,18 +46,18 @@ contract DeployProtocolTimelock is Script {
 
         // Prepare constructor arguments
         address[] memory proposers = new address[](1);
-        proposers[0] = DAO.GOVERNANCE;
+        proposers[0] = Core.GOVERNANCE;
 
         address[] memory executors = new address[](1);
-        executors[0] = DAO.GOVERNANCE;
+        executors[0] = Core.GOVERNANCE;
 
         address[] memory guardians = new address[](1);
-        guardians[0] = DAO.GOVERNANCE;
+        guardians[0] = Core.GOVERNANCE;
 
         // Prepare creation bytecode with constructor arguments
         bytes memory creationCode = abi.encodePacked(
             type(ProtocolTimelock).creationCode,
-            abi.encode(MIN_DELAY, proposers, executors, DAO.GOVERNANCE, PROTOCOL_CONTROLLER)
+            abi.encode(MIN_DELAY, proposers, executors, Core.GOVERNANCE, PROTOCOL_CONTROLLER)
         );
 
         // Deploy using CREATE3

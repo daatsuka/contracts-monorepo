@@ -4,8 +4,8 @@ pragma solidity 0.8.28;
 import {Test, console2} from "forge-std/src/Test.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
-import {YieldBasisLocker} from "@address-book/src/YieldbasisEthereum.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {Locker} from "@address-book/src/YieldbasisEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
 import {ILiquidityGauge} from "src/interfaces/ILiquidityGauge.sol";
 
 interface IWBTC18 is IERC20 {
@@ -20,9 +20,9 @@ contract GaugePrecisionLossTest is Test {
     uint256 internal constant BTC_PRICE_USD = 100_000;
     uint256 internal constant FORK_BLOCK = 23_967_408;
 
-    address internal constant GAUGE = YieldBasisLocker.GAUGE;
-    address internal constant WBTC = Common.WBTC;
-    address internal constant WBTC18 = Common.WBTC18;
+    address internal constant GAUGE = Locker.GAUGE;
+    address internal constant WBTC = External.WBTC;
+    address internal constant WBTC18 = External.WBTC18;
 
     ILiquidityGauge internal gauge;
     address internal gaugeAdmin;

@@ -6,7 +6,7 @@ import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 
 import {IRewardRouter} from "src/interfaces/IRewardRouter.sol";
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {CurveStrategy as CS, CurveProtocol as CP, CurveLocker as CL} from "@address-book/src/CurveEthereum.sol";
 
 import {IModuleManager} from "@interfaces/safe/IModuleManager.sol";
@@ -170,7 +170,7 @@ contract RewardReceiverMigrationModuleTest is Test {
 
         _executeTimelockTransaction();
 
-        vm.startPrank(DAO.GOVERNANCE);
+        vm.startPrank(Core.GOVERNANCE);
         protocolController.setPermission(address(rewardRouter), address(this), RewardRouter.execute.selector, true);
         protocolController.setPermission(
             address(allocator), address(CL.LOCKER), OnlyBoostAllocator.setLockerOnly.selector, true
@@ -450,13 +450,13 @@ contract RewardReceiverMigrationModuleTest is Test {
         targets[15] = address(protocolController);
         values[15] = 0;
         payloads[15] =
-            abi.encodeWithSelector(protocolController.setPermissionSetter.selector, address(DAO.GOVERNANCE), true);
+            abi.encodeWithSelector(protocolController.setPermissionSetter.selector, address(Core.GOVERNANCE), true);
 
         bytes32 predecessor = bytes32(0);
         bytes32 salt = keccak256("RewardReceiverMigration");
         uint256 MIN_DELAY = protocolTimelock.getMinDelay();
 
-        vm.prank(DAO.GOVERNANCE);
+        vm.prank(Core.GOVERNANCE);
         protocolTimelock.scheduleBatch(targets, values, payloads, predecessor, salt, MIN_DELAY);
     }
 
@@ -536,12 +536,12 @@ contract RewardReceiverMigrationModuleTest is Test {
         targets[15] = address(protocolController);
         values[15] = 0;
         payloads[15] =
-            abi.encodeWithSelector(protocolController.setPermissionSetter.selector, address(DAO.GOVERNANCE), true);
+            abi.encodeWithSelector(protocolController.setPermissionSetter.selector, address(Core.GOVERNANCE), true);
 
         bytes32 predecessor = bytes32(0);
         bytes32 salt = keccak256("RewardReceiverMigration");
 
-        vm.prank(DAO.GOVERNANCE);
+        vm.prank(Core.GOVERNANCE);
         protocolTimelock.executeBatch(targets, values, payloads, predecessor, salt);
     }
 

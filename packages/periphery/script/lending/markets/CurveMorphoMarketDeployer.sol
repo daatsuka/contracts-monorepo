@@ -8,7 +8,7 @@ import {IERC20Metadata} from "@openzeppelin/contracts/interfaces/IERC20Metadata.
 import {IMorpho, MarketParams, Id, MarketParamsLib} from "@shared/src/interfaces/IMorpho.sol";
 import {IRewardVault} from "@strategies/src/interfaces/IRewardVault.sol";
 import {ICurvePool} from "@strategies/src/interfaces/ICurvePool.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {Lending} from "@address-book/src/SDEthereum.sol";
 import {IOracle, OracleType} from "src/lending/interfaces/IOracle.sol";
 import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
 import {IChainlinkFeed} from "src/lending/interfaces/IChainlinkFeed.sol";
@@ -68,7 +68,7 @@ abstract contract CurveMorphoMarketDeployer is Script {
 
     uint256 internal constant PROTOCOL_SCALING_EXPONENT = 36; // Morpho Blue
     address internal constant DEAD_ADDRESS = 0x000000000000000000000000000000000000dEaD;
-    IMorpho internal constant MORPHO_BLUE = IMorpho(Common.MORPHO_BLUE);
+    IMorpho internal constant MORPHO_BLUE = IMorpho(Lending.MORPHO_BLUE);
     IProtocolController internal constant PROTOCOL_CONTROLLER = IProtocolController(CurveStrategy.PROTOCOL_CONTROLLER);
 
     struct OracleInputs {

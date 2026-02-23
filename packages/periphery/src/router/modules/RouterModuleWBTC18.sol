@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {RouterModuleBase} from "src/router/modules/RouterModuleBase.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
 
 /// @title RouterModuleWBTC18
 /// @notice Router module for wrapping/unwrapping WBTC <-> WBTC18
@@ -15,8 +15,8 @@ contract RouterModuleWBTC18 is RouterModuleBase {
     string public constant name = type(RouterModuleWBTC18).name;
     string public constant version = "1.0.0";
 
-    address public constant WBTC = Common.WBTC;
-    address public constant WBTC18 = Common.WBTC18;
+    address public constant WBTC = External.WBTC;
+    address public constant WBTC18 = External.WBTC18;
 
     /// @notice Wrap WBTC to WBTC18 and send to specified account
     /// @param account Address to send wrapped WBTC18 to

@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {BalancerLocker, BalancerStrategy} from "@address-book/src/BalancerEthereum.sol";
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {DeployAccumulator} from "script/common/DeployAccumulator.sol";
 import {BalancerAccumulator} from "src/integrations/balancer/Accumulator.sol";
 
@@ -12,7 +12,7 @@ import {ISafe} from "src/interfaces/ISafe.sol";
 contract Deploy is DeployAccumulator {
     function run() public {
         vm.createSelectFork("mainnet");
-        _run(DAO.TREASURY, DAO.LIQUIDITY_FEES_RECIPIENT, DAO.GOVERNANCE);
+        _run(Core.TREASURY, Core.LIQUIDITY_FEES_RECIPIENT, Core.GOVERNANCE);
     }
 
     function _deployAccumulator() internal override returns (address payable) {

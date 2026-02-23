@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
 import {FXNProtocol} from "@address-book/src/FXNEthereum.sol";
 import {SafeTransferLib} from "solady/src/utils/SafeTransferLib.sol";
 import {AccumulatorBase} from "src/AccumulatorBase.sol";
@@ -15,7 +15,7 @@ contract FXNAccumulator is AccumulatorBase {
     address public constant FXN = FXNProtocol.FXN;
 
     /// @notice WSTETH token address.
-    address public constant WSTETH = Common.WSTETH;
+    address public constant WSTETH = External.WSTETH;
 
     /// @notice Fee distributor address.
     // TODO: Double check this address.

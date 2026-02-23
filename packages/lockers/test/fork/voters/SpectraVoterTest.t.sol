@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Enum} from "@safe/contracts/Safe.sol";
-import {DAO} from "@address-book/src/DaoBase.sol";
+import {Core} from "@address-book/src/SDBase.sol";
 import {SpectraLocker} from "@address-book/src/SpectraBase.sol";
 import {ISpectraVoter} from "src/interfaces/ISpectraVoter.sol";
 import {ISafeLocker, ISafe} from "src/interfaces/ISafeLocker.sol";
@@ -62,7 +62,7 @@ contract SpectraGaugeVoterTest is BaseTest {
 
     /// @notice Enable a module in the Gateway.
     function _enableModule(address _locker, address _module) internal {
-        vm.prank(DAO.GOVERNANCE);
+        vm.prank(Core.GOVERNANCE);
         ISafeLocker(_locker)
             .execTransaction(
                 _locker,
@@ -74,7 +74,7 @@ contract SpectraGaugeVoterTest is BaseTest {
                 0,
                 address(0),
                 payable(0),
-                abi.encodePacked(uint256(uint160(DAO.GOVERNANCE)), uint8(0), uint256(1))
+                abi.encodePacked(uint256(uint160(Core.GOVERNANCE)), uint8(0), uint256(1))
             );
     }
 }

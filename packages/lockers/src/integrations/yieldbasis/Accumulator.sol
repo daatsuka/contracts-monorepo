@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {YieldBasisProtocol} from "@address-book/src/YieldbasisEthereum.sol";
+import {Protocol} from "@address-book/src/YieldbasisEthereum.sol";
 
 import {IYbFeeDistributor} from "src/interfaces/IYbFeeDistributor.sol";
 import {ILiquidityGauge} from "src/interfaces/ILiquidityGauge.sol";
@@ -25,7 +25,7 @@ contract YieldBasisAccumulator is AccumulatorBase, SafeModule {
     ////////////////////////////////////////////////////////////////
 
     /// @notice Fee distributor address
-    address public constant FEE_DISTRIBUTOR = YieldBasisProtocol.FEE_DISTRIBUTOR;
+    address public constant FEE_DISTRIBUTOR = Protocol.FEE_DISTRIBUTOR;
 
     ////////////////////////////////////////////////////////////////
     /// --- STATE

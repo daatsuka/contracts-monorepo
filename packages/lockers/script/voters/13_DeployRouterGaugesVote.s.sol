@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.28;
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {Script} from "forge-std/src/Script.sol";
 import {VoteGaugeRouter} from "src/VoteGaugeRouter.sol";
 
@@ -10,7 +10,7 @@ contract DeployGaugeVoteRouter is Script {
         vm.startBroadcast();
 
         // 1. Deploy the VoteGaugeRouter contract
-        new VoteGaugeRouter(DAO.GOVERNANCE);
+        new VoteGaugeRouter(Core.GOVERNANCE);
 
         vm.stopBroadcast();
     }

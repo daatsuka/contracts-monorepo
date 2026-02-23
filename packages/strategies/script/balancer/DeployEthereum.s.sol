@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {BalancerLocker, BalancerProtocol} from "@address-book/src/BalancerEthereum.sol";
 import {AuraProtocol} from "@address-book/src/AuraEthereum.sol";
 import {CurveStrategy} from "@address-book/src/CurveEthereum.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+
 import {BaseBalancerDeploy} from "script/balancer/BaseBalancerDeploy.sol";
 import {IStrategy} from "@interfaces/stake-dao/IStrategyV2.sol";
 
@@ -35,7 +35,7 @@ contract DeployEthereum is BaseBalancerDeploy {
     });
 
     constructor() BaseBalancerDeploy(_config) {
-        admin = CommonUniversal.DEPLOYER_1;
-        feeReceiver = DAO.TREASURY;
+        admin = Core.DEPLOYER;
+        feeReceiver = Core.TREASURY;
     }
 }

@@ -3,8 +3,8 @@ pragma solidity 0.8.28;
 
 import {Script} from "forge-std/src/Script.sol";
 import {console} from "forge-std/src/console.sol";
-import {DAO} from "@address-book/src/DaoBase.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+import {Core} from "@address-book/src/SDBase.sol";
+import {ExternalUniversal} from "@address-book/src/ExternalUniversal.sol";
 import {UniversalBoostRegistry} from "src/merkl/UniversalBoostRegistry.sol";
 
 interface ICreate3Factory {
@@ -17,7 +17,7 @@ interface ICreate3Factory {
 ///      the same contract address across all supported networks.
 contract DeployUniversalBoostRegistry is Script {
     /// @notice CREATE3 factory address from the address book
-    address public constant CREATE3_FACTORY = CommonUniversal.CREATEX_FACTORY;
+    address public constant CREATE3_FACTORY = ExternalUniversal.CREATEX_FACTORY;
 
     /// @notice Array of supported chains for deployment
     string[] public deploymentChains = ["mainnet", "arbitrum", "optimism", "base", "bnb"];
@@ -43,7 +43,7 @@ contract DeployUniversalBoostRegistry is Script {
         address deployer = vm.addr(deployerPrivateKey);
 
         bytes memory creationCode = type(UniversalBoostRegistry).creationCode;
-        bytes memory constructorArgs = abi.encode(DAO.GOVERNANCE);
+        bytes memory constructorArgs = abi.encode(Core.GOVERNANCE);
         bytes memory creationCodeWithArgs = abi.encodePacked(creationCode, constructorArgs);
 
         console.log("Deployer address:", deployer);

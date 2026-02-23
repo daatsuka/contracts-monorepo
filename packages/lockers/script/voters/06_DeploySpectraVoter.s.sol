@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.28;
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {Script} from "forge-std/src/Script.sol";
 import {SpectraVoter} from "src/integrations/spectra/SpectraVoter.sol";
 import {SpectraLocker} from "@address-book/src/SpectraBase.sol";
@@ -40,7 +40,7 @@ contract DeploySpectraVoter is Script {
         }
 
         // 3. Transfer the governance to the DAO
-        spectraVoter.transferGovernance(DAO.GOVERNANCE);
+        spectraVoter.transferGovernance(Core.GOVERNANCE);
 
         vm.stopBroadcast();
     }

@@ -2,7 +2,8 @@
 pragma solidity 0.8.28;
 
 import {Script} from "forge-std/src/Script.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
+import {Lending} from "@address-book/src/SDEthereum.sol";
 import {CurveProtocol} from "@address-book/src/CurveEthereum.sol";
 import {IERC20Metadata} from "@openzeppelin/contracts/interfaces/IERC20Metadata.sol";
 import {IRewardVault} from "@strategies/src/interfaces/IRewardVault.sol";
@@ -18,8 +19,8 @@ import {IMorpho, MarketParamsLib, MarketParams, Id} from "@shared/src/interfaces
 /// @custom:links https://www.curve.finance/lend/ethereum/markets/0x4F79Fe450a2BAF833E8f50340BD230f5A3eCaFe9/create
 ///               https://www.stakedao.org/yield?search=Llamalend+cvcrvUSD
 contract DeployCurveMorpho_Llamaland_sreUSDcvcrvUSDScript is Script {
-    address internal constant LOAN_ASSET = Common.USDC;
-    address internal constant LENDING_PROTOCOL = Common.MORPHO_BLUE;
+    address internal constant LOAN_ASSET = External.USDC;
+    address internal constant LENDING_PROTOCOL = Lending.MORPHO_BLUE;
     address internal constant REWARD_VAULT = 0x0DB9f8572abEb2e982782D869e764C9Fa162F2Bb;
     address internal constant CVCRVUSD_VAULT = 0xC32B0Cf36e06c790A568667A17DE80cba95A5Aad;
     uint256 internal constant MARKET_LLTV = 945000000000000000; // 94.5%
@@ -33,7 +34,7 @@ contract DeployCurveMorpho_Llamaland_sreUSDcvcrvUSDScript is Script {
         uint256 quoteTokenDecimals = IERC20Metadata(LOAN_ASSET).decimals(); // 6 (USDC decimals)
 
         IMorphoChainlinkOracleV2Factory factory =
-            IMorphoChainlinkOracleV2Factory(Common.MORPHO_CHAINLINK_ORACLE_FACTORY);
+            IMorphoChainlinkOracleV2Factory(Lending.MORPHO_CHAINLINK_ORACLE_FACTORY);
 
         vm.startBroadcast();
         oracle = address(
@@ -68,7 +69,7 @@ contract DeployCurveMorpho_Llamaland_sreUSDcvcrvUSDScript is Script {
         returns (bytes32 marketId)
     {
         IMorpho morpho = IMorpho(lendingProtocol);
-        address irm = Common.MORPHO_ADAPTIVE_CURVE_IRM;
+        address irm = Lending.MORPHO_ADAPTIVE_CURVE_IRM;
 
         MarketParams memory marketParams = MarketParams({
             loanToken: loanAsset, collateralToken: address(collateral), oracle: oracle, irm: irm, lltv: MARKET_LLTV
@@ -101,7 +102,7 @@ contract DeployCurveMorpho_Llamaland_sreUSDcvcrvUSDScript is Script {
         require(marketParams.oracle == oracle, "Oracle mismatch");
         require(marketParams.collateralToken == collateral, "Collateral mismatch");
         require(marketParams.loanToken == loanAsset, "Loan asset mismatch");
-        require(marketParams.irm == Common.MORPHO_ADAPTIVE_CURVE_IRM, "IRM mismatch");
+        require(marketParams.irm == Lending.MORPHO_ADAPTIVE_CURVE_IRM, "IRM mismatch");
         require(marketParams.lltv == MARKET_LLTV, "LLTV mismatch");
 
         // Check the configuration of the collateral

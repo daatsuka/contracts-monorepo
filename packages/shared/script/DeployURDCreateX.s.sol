@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Script, console} from "forge-std/src/Script.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+import {ExternalUniversal} from "@address-book/src/ExternalUniversal.sol";
 import {UniversalRewardsDistributor} from "src/distributors/UniversalRewardDistributor.sol";
 
 interface ICreateX {
@@ -15,7 +15,7 @@ interface ICreateX {
 /// @dev The address is determined by salt + deployer. Same salt + same deployer = same address on all chains.
 /// @dev Usage: forge script script/DeployURDCreateX.s.sol:DeployURDCreateX --sender <ADDR> --account <NAME> --broadcast --rpc-url <CHAIN>
 contract DeployURDCreateX is Script {
-    ICreateX internal constant CREATEX = ICreateX(CommonUniversal.CREATEX_FACTORY);
+    ICreateX internal constant CREATEX = ICreateX(ExternalUniversal.CREATEX_FACTORY);
 
     /// @dev Deployer address - must match --sender for deterministic addresses
     address internal constant DEPLOYER = 0x8898502BA35AB64b3562aBC509Befb7Eb178D4df;

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.27;
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {IL2Booster} from "@interfaces/convex/IL2Booster.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+
 import {CurveLocker, CurveProtocol, CurveStrategy as CurveStrategyEthereum} from "@address-book/src/CurveEthereum.sol";
 
 import {IChildLiquidityGaugeFactory} from "@interfaces/curve/IChildLiquidityGaugeFactory.sol";
@@ -32,8 +32,8 @@ contract DeployMainnet is BaseCurveDeploy {
     });
 
     constructor() BaseCurveDeploy(_config) {
-        admin = CommonUniversal.DEPLOYER_1;
-        feeReceiver = DAO.FEE_RECEIVER;
+        admin = Core.DEPLOYER;
+        feeReceiver = Core.FEE_RECEIVER;
     }
 
     function _deployGateway() internal pure override returns (Safe) {

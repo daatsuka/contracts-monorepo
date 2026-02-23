@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {FeeDistributor} from "src/FeeDistributor.sol";
@@ -43,11 +43,11 @@ contract VlSDTFeeDistributorTest is Test {
         alice = makeAddr("alice");
         bob = makeAddr("bob");
         charlie = makeAddr("charlie");
-        governance = DAO.GOVERNANCE;
+        governance = Core.GOVERNANCE;
         emergencyAddress = makeAddr("emergencyAddress");
 
         // 2. Get SDT token (used for both staking and rewards in this test)
-        sdt = IERC20(DAO.SDT);
+        sdt = IERC20(Core.SDT);
         rewardToken = sdt;
 
         // 3. Deploy vlSDT

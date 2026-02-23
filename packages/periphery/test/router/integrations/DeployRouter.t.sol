@@ -2,12 +2,12 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {Router} from "src/router/Router.sol";
 import {DeployRouter as DeployRouterScript} from "script/router/02_DeployRouter.s.sol";
 
 contract RouterDeployFork is Test, DeployRouterScript {
-    address internal constant EXPECTED_OWNER = DAO.GOVERNANCE;
+    address internal constant EXPECTED_OWNER = Core.GOVERNANCE;
 
     uint256[] internal forks;
 

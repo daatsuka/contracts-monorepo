@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
-import {YieldBasisProtocol, YieldBasisLocker} from "@address-book/src/YieldbasisEthereum.sol";
+import {Protocol, Locker} from "@address-book/src/YieldbasisEthereum.sol";
 import {IYbGaugeController} from "src/interfaces/IYbGaugeController.sol";
 import {VoterBase} from "src/VoterBase.sol";
 
@@ -15,7 +15,7 @@ contract YbVoter is VoterBase {
     ///////////////////////////////////////////////////////////////
 
     /// @notice The immutable address of the YB Locker contract.
-    address public immutable LOCKER = YieldBasisLocker.LOCKER;
+    address public immutable LOCKER = Locker.LOCKER;
 
     /// @notice Initializes the YbVoter contract.
     /// @param _gateway The address of the gateway or access control contract.
@@ -46,7 +46,7 @@ contract YbVoter is VoterBase {
         );
 
         // Execute the transaction via the Safe module mechanism
-        _executeTransaction(YieldBasisProtocol.GAUGE_CONTROLLER, data);
+        _executeTransaction(Protocol.GAUGE_CONTROLLER, data);
     }
 
     ////////////////////////////////////////////////////////////////

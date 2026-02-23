@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {OFTAdapter} from "@layerzerolabs/oft-evm/contracts/OFTAdapter.sol";
 import {Ownable} from "@layerzerolabs/oapp-evm/contracts/oapp/OAppCore.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
 
 /// @title asdYND Yieldnest OFTAdapter
 /// @notice This contract enables bridging of asdYND tokens from Ethereum mainnet to BSC using LayerZero V2.
@@ -32,6 +32,6 @@ contract YieldnestOFTAdapter is OFTAdapter {
     /// @param _owner The owner of the contract
     constructor(address _token, address _delegate, address _owner)
         Ownable(_owner)
-        OFTAdapter(_token, Common.LAYERZERO_ENDPOINT, _delegate)
+        OFTAdapter(_token, External.LAYERZERO_ENDPOINT, _delegate)
     {}
 }

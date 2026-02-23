@@ -2,14 +2,14 @@
 pragma solidity 0.8.28;
 
 import {ICreateX} from "../interfaces/ICreateX.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+import {ExternalUniversal} from "@address-book/src/ExternalUniversal.sol";
 
 /// @title CreateX Library
 /// @dev This library interacts with pcaversaccio's CREATEX Factory to deploy contracts via the CREATE3 pattern.
 /// @custom:url https://github.com/pcaversaccio/createx
 /// @custom:contact contact@stakedao.org
 library CreateX {
-    ICreateX internal constant CREATEX_FACTORY = ICreateX(CommonUniversal.CREATEX_FACTORY);
+    ICreateX internal constant CREATEX_FACTORY = ICreateX(ExternalUniversal.CREATEX_FACTORY);
 
     /**
      * @dev Deploys and initialises a new contract via calling the `CREATE2` opcode and using the

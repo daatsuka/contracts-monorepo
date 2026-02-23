@@ -3,7 +3,7 @@ pragma solidity ^0.8.22;
 
 import {OFT} from "@layerzerolabs/oft-evm/contracts/OFT.sol";
 import {Ownable} from "@layerzerolabs/oapp-evm/contracts/oapp/OAppCore.sol";
-import {Common} from "@address-book/src/CommonBSC.sol";
+import {External} from "@address-book/src/ExternalBnb.sol";
 
 /// @title asdYND Yieldnest OFT (BSC)
 /// @notice This contract represents the omnichain asdYND token on BSC, enabling minting and burning via LayerZero V2 bridging.
@@ -30,7 +30,7 @@ contract YieldnestOFT is OFT {
     /// @param _delegate The admin for LayerZero configuration.
     /// @param _owner The owner of the contract
     constructor(address _delegate, address _owner)
-        OFT("Autocompounded Stake DAO YND", "asdYND", Common.LAYERZERO_ENDPOINT, _delegate)
+        OFT("Autocompounded Stake DAO YND", "asdYND", External.LAYERZERO_ENDPOINT, _delegate)
         Ownable(_owner)
     {}
 }

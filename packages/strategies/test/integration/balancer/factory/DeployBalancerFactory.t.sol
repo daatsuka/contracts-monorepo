@@ -9,7 +9,7 @@ import {
 } from "@address-book/src/BalancerEthereum.sol";
 import {AuraProtocol} from "@address-book/src/AuraEthereum.sol";
 import {CurveStrategy} from "@address-book/src/CurveEthereum.sol";
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 
 import {BalancerFactory} from "src/integrations/balancer/BalancerFactory.sol";
 import {ProtocolController} from "src/ProtocolController.sol";
@@ -42,7 +42,7 @@ contract DeployBalancerFactoryTest is Test {
     address public constant AURA_SIDECAR_FACTORY = BalancerStrategyAddresses.AURA_SIDECAR_FACTORY;
     address public constant STRATEGY = BalancerStrategyAddresses.STRATEGY;
     address public constant ALLOCATOR = BalancerStrategyAddresses.ALLOCATOR;
-    address public constant FEE_RECEIVER = DAO.TREASURY;
+    address public constant FEE_RECEIVER = Core.TREASURY;
 
     // Shared implementations
     address public constant REWARD_VAULT_IMPLEMENTATION = CurveStrategy.REWARD_VAULT_IMPLEMENTATION;

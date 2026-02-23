@@ -4,10 +4,10 @@ pragma solidity 0.8.28;
 import {Script} from "forge-std/src/Script.sol";
 import {TransparentUpgradeableProxy} from "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
 
-import {Common} from "@address-book/src/CommonEthereum.sol";
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {YbGovVoter} from "src/integrations/yieldbasis/YbGovVoter.sol";
-import {YieldBasisLocker} from "@address-book/src/YieldbasisEthereum.sol";
+import {Locker} from "@address-book/src/YieldbasisEthereum.sol";
 
 /// @notice Deployment script for a voter.
 contract YbGovVoterDeploy is Script {
@@ -20,7 +20,7 @@ contract YbGovVoterDeploy is Script {
         vm.startBroadcast(deployer);
 
         voter =
-            address(new YbGovVoter(YieldBasisLocker.LOCKER));
+            address(new YbGovVoter(Locker.LOCKER));
 
         vm.stopBroadcast();
     }

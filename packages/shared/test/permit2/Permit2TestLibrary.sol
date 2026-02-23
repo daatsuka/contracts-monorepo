@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {Vm} from "forge-std/src/Vm.sol";
 import {Test} from "forge-std/src/Test.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+import {ExternalUniversal} from "@address-book/src/ExternalUniversal.sol";
 import {IPermit2, ISignatureTransfer} from "@interfaces/IPermit2.sol";
 
 contract Permit2TestLibrary is Test {
@@ -52,7 +52,7 @@ contract Permit2TestLibrary is Test {
 
     function _utils_setInitialPermit2Allowance(address token, address account) internal {
         vm.prank(account);
-        IERC20(token).approve(CommonUniversal.PERMIT2, type(uint256).max);
+        IERC20(token).approve(ExternalUniversal.PERMIT2, type(uint256).max);
     }
 
     ///////////////////////////////////////////////////////////////
@@ -76,7 +76,7 @@ contract Permit2TestLibrary is Test {
         return keccak256(
             abi.encodePacked(
                 "\x19\x01",
-                IPermit2(CommonUniversal.PERMIT2).DOMAIN_SEPARATOR(),
+                IPermit2(ExternalUniversal.PERMIT2).DOMAIN_SEPARATOR(),
                 keccak256(
                     abi.encode(
                         PERMIT2_TRANSFER_FROM_TYPEHASH,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.28;
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {Script} from "forge-std/src/Script.sol";
 import {BalancerVoter} from "src/integrations/balancer/BalancerVoter.sol";
 import {VoterPermissionManager} from "src/VoterPermissionManager.sol";
@@ -25,7 +25,7 @@ contract DeployBalancerVoter is Script {
         }
 
         // 2. Transfer the governance to the DAO
-        balancerVoter.transferGovernance(DAO.GOVERNANCE);
+        balancerVoter.transferGovernance(Core.GOVERNANCE);
 
         vm.stopBroadcast();
     }

@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeProxyFactory} from "@safe/contracts/proxies/SafeProxyFactory.sol";
 import {Safe, Enum} from "@safe/contracts/Safe.sol";
-import {Common} from "@address-book/src/CommonLinea.sol";
+import {External} from "@address-book/src/ExternalLinea.sol";
 import {ZeroLocker} from "@address-book/src/ZeroLinea.sol";
 import {AccumulatorBase} from "src/AccumulatorBase.sol";
 import {DepositorBase} from "src/DepositorBase.sol";
@@ -24,8 +24,8 @@ abstract contract BaseZeroLendTokenTest is BaseZeroLendTest {
     IERC20 internal zeroToken = IERC20(ZeroLocker.TOKEN);
     IERC20 internal veZero = IERC20(ZeroLocker.VE_ZERO);
 
-    SafeProxyFactory internal safeProxyFactory = SafeProxyFactory(Common.SAFE_PROXY_FACTORY);
-    address internal safeSingleton = Common.SAFE_SINGLETON;
+    SafeProxyFactory internal safeProxyFactory = SafeProxyFactory(External.SAFE_PROXY_FACTORY);
+    address internal safeSingleton = External.SAFE_SINGLETON;
 
     address internal zeroTokenHolder = 0xA05D8213472620292D4D96DCDA2Dd5dB4B65df2f;
 
@@ -39,7 +39,7 @@ abstract contract BaseZeroLendTokenTest is BaseZeroLendTest {
         vm.label(address(veZero), "veZero");
         vm.label(zeroLockerToken, "Locked ZERO Tokens (T-ZERO)");
         vm.label(0xb320Fa6C84d67145759f2e6B06e2Fc14B0BADb5d, "OmnichainStakingToken impl.");
-        vm.label(Common.WETH, "WETH");
+        vm.label(External.WETH, "WETH");
     }
 
     function _deployZeroIntegration() internal {

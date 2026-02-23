@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {ITransparentUpgradeableProxy} from "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
 import {Test} from "forge-std/src/Test.sol";
 import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
@@ -48,15 +48,15 @@ contract VESDTTest is Test {
         vm.createSelectFork("mainnet", 21_190_376);
 
         // 1. Setup existing contracts
-        sdt = IERC20(DAO.SDT);
-        veSDT = IVeSDT(DAO.VESDT);
+        sdt = IERC20(Core.SDT);
+        veSDT = IVeSDT(Core.VESDT);
 
         // 2. Setup test accounts
         alice = makeAddr("alice");
         bob = makeAddr("bob");
         charlie = makeAddr("charlie");
         governance = veSDT.admin();
-        proxyAdmin = DAO.PROXY_ADMIN;
+        proxyAdmin = Core.PROXY_ADMIN;
 
         // 3. Deploy vlSDT contract
         address boostRegistry = makeAddr("boostRegistry");
@@ -109,9 +109,9 @@ contract VESDTTest is Test {
         // Use (user, user) to set both msg.sender AND tx.origin
         // This bypasses the assert_not_contract check: if addr != tx.origin
         vm.startPrank(user, user);
-        sdt.approve(address(DAO.VESDT), amount);
+        sdt.approve(address(Core.VESDT), amount);
         // Call the old veSDT create_lock before upgrade
-        IVeSDT(DAO.VESDT).create_lock(amount, unlockTime);
+        IVeSDT(Core.VESDT).create_lock(amount, unlockTime);
         vm.stopPrank();
     }
 

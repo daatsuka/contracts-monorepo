@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.28;
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core, Zap} from "@address-book/src/SDEthereum.sol";
+import {Zap as ZapLinea} from "@address-book/src/SDLinea.sol";
 import {Script} from "forge-std/src/Script.sol";
 import {Router} from "src/router/Router.sol";
 import {CreateX, ICreateX} from "@shared/src/create/CreateX.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {RouterIdentifierMapping} from "src/router/modules/RouterIdentifierMapping.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
 import {CurveStrategy as CurveEthereum} from "@address-book/src/CurveEthereum.sol";
 import {CurveStrategy as CurveArbitrum} from "@address-book/src/CurveArbitrum.sol";
 import {CurveStrategy as CurveFraxtal} from "@address-book/src/CurveFraxtal.sol";
@@ -61,7 +61,7 @@ contract DeployRouter is Script {
         // forgefmt: disable-end
 
         // Transfer ownership to the DAO
-        Ownable(address(router)).transferOwnership(DAO.GOVERNANCE);
+        Ownable(address(router)).transferOwnership(Core.GOVERNANCE);
 
         return router;
     }
@@ -69,22 +69,22 @@ contract DeployRouter is Script {
     function _getLocalContracts(uint256 chainId) internal pure returns (address accountant, address enso) {
         if (chainId == 1) {
             // Ethereum
-            return (CurveEthereum.ACCOUNTANT, CommonUniversal.ENSO);
+            return (CurveEthereum.ACCOUNTANT, Zap.ENSO_ROUTER);
         } else if (chainId == 42161) {
             // Arbitrum
-            return (CurveArbitrum.ACCOUNTANT, CommonUniversal.ENSO);
+            return (CurveArbitrum.ACCOUNTANT, Zap.ENSO_ROUTER);
         } else if (chainId == 252) {
             // Fraxtal -- missing ENSO
             return (CurveFraxtal.ACCOUNTANT, address(0));
         } else if (chainId == 8453) {
             // Base
-            return (CurveBase.ACCOUNTANT, CommonUniversal.ENSO);
+            return (CurveBase.ACCOUNTANT, Zap.ENSO_ROUTER);
         } else if (chainId == 146) {
             // Sonic
-            return (CurveSonic.ACCOUNTANT, CommonUniversal.ENSO);
+            return (CurveSonic.ACCOUNTANT, Zap.ENSO_ROUTER);
         } else if (chainId == 10) {
             // Optimism
-            return (CurveOptimism.ACCOUNTANT, CommonUniversal.ENSO);
+            return (CurveOptimism.ACCOUNTANT, Zap.ENSO_ROUTER);
         } else if (chainId == 42793) {
             // Etherlink -- missing ENSO
             return (CurveEtherlink.ACCOUNTANT, address(0));
@@ -93,7 +93,7 @@ contract DeployRouter is Script {
             return (CurveTaiko.ACCOUNTANT, address(0));
         } else if (chainId == 59144) {
             // Linea -- missing Strategies
-            return (address(0), 0xA146d46823f3F594B785200102Be5385CAfCE9B5);
+            return (address(0), ZapLinea.ENSO_ROUTER);
         } else {
             revert("Unsupported chain");
         }

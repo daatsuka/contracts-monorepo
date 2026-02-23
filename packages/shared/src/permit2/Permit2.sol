@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {IERC20, IERC20Metadata, IERC4626} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
 import {IPermit2, ISignatureTransfer} from "@interfaces/IPermit2.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+import {ExternalUniversal} from "@address-book/src/ExternalUniversal.sol";
 
 /// @title Permit2 Library
 /// @custom:contact contact@stakedao.org
@@ -17,7 +17,7 @@ library Permit2 {
         uint256 deadline,
         bytes calldata signature
     ) internal {
-        IPermit2(CommonUniversal.PERMIT2)
+        IPermit2(ExternalUniversal.PERMIT2)
             .permitTransferFrom(
                 ISignatureTransfer.PermitTransferFrom({
                     permitted: ISignatureTransfer.TokenPermissions({token: token, amount: amount}),

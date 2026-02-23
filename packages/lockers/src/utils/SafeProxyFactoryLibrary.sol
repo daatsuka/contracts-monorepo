@@ -4,15 +4,15 @@ pragma solidity 0.8.28;
 import {Enum} from "@safe/contracts/libraries/Enum.sol";
 import {SafeProxyFactory} from "@safe/contracts/proxies/SafeProxyFactory.sol";
 import {Safe} from "@safe/contracts/Safe.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
 import {ISafeLocker, ISafe} from "src/interfaces/ISafeLocker.sol";
 
 /// @title SafeProxyFactoryLibrary
 /// @notice This library is used to deploy a Safe proxy contract.
 /// @custom:contact contact@stakedao.org
 library SafeProxyFactoryLibrary {
-    SafeProxyFactory internal constant SAFE_PROXY_FACTORY = SafeProxyFactory(Common.SAFE_PROXY_FACTORY);
-    address internal constant SAFE_SINGLETON = Common.SAFE_SINGLETON;
+    SafeProxyFactory internal constant SAFE_PROXY_FACTORY = SafeProxyFactory(External.SAFE_PROXY_FACTORY);
+    address internal constant SAFE_SINGLETON = External.SAFE_SINGLETON;
 
     function _getSafeInitializationData(address[] memory owners, uint256 threshold)
         private

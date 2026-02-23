@@ -5,7 +5,8 @@ import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
+import {Lending} from "@address-book/src/SDEthereum.sol";
 import {IMorpho, MarketParams, IPreLiquidation} from "@shared/src/interfaces/IMorpho.sol";
 import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
 import {IMorphoLiquidationModule} from "src/lending/interfaces/IMorphoLiquidationModule.sol";
@@ -176,11 +177,11 @@ contract MorphoLiquidationModule is AccessControl, ReentrancyGuard, IMorphoLiqui
     /// @param amount The amount of the token to transfer
     function sweepToken(address token, address to, uint256 amount) external onlyRole(DEFAULT_ADMIN_ROLE) {
         require(to != address(0), InvalidAddress());
-        if (token == address(0) || token == Common.ETH_ERC20_PLACEHOLDER) to.call{value: amount}("");
+        if (token == address(0) || token == External.ETH_ERC20_PLACEHOLDER) to.call{value: amount}("");
         else IERC20(token).safeTransfer(to, amount);
     }
 
     function _morpho() internal view virtual returns (IMorpho) {
-        return IMorpho(Common.MORPHO_BLUE);
+        return IMorpho(Lending.MORPHO_BLUE);
     }
 }

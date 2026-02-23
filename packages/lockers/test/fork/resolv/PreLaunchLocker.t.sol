@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {BaseTest} from "test/BaseTest.t.sol";
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ResolvProtocol} from "@address-book/src/ResolvEthereum.sol";
 
@@ -45,10 +45,10 @@ contract PreLaunchLockerTest is BaseTest, PreLaunchDeploy {
         vm.label(address(PRELAUNCH_LOCKER), "LockerPreLaunch");
         vm.label(address(RESOLV), "RESOLV");
         vm.label(address(SD_TOKEN), "SD_TOKEN");
-        vm.label(address(DAO.GOVERNANCE), "GOVERNANCE");
-        vm.label(address(DAO.SDT), "SDT");
-        vm.label(address(DAO.VESDT), "VESDT");
-        vm.label(address(DAO.VESDT_BOOST_PROXY), "VESDT_BOOST_PROXY");
+        vm.label(address(Core.GOVERNANCE), "GOVERNANCE");
+        vm.label(address(Core.SDT), "SDT");
+        vm.label(address(Core.VESDT), "VESDT");
+        vm.label(address(Core.VESDT_BOOST_PROXY), "VESDT_BOOST_PROXY");
         vm.label(address(GAUGE), "GAUGE_PROXY");
         vm.label(gaugeImplementation, "GAUGE_IMPLEMENTATION");
     }
@@ -62,9 +62,9 @@ contract PreLaunchLockerTest is BaseTest, PreLaunchDeploy {
     function test_GaugeState() external view {
         assertEq(GAUGE.staking_token(), address(SD_TOKEN));
         assertEq(GAUGE.admin(), LOCKER);
-        assertEq(GAUGE.SDT(), DAO.SDT);
-        assertEq(GAUGE.voting_escrow(), DAO.VESDT);
-        assertEq(GAUGE.veBoost_proxy(), DAO.VESDT_BOOST_PROXY);
+        assertEq(GAUGE.SDT(), Core.SDT);
+        assertEq(GAUGE.voting_escrow(), Core.VESDT);
+        assertEq(GAUGE.veBoost_proxy(), Core.VESDT_BOOST_PROXY);
     }
 
     ////////////////////////////////////////////////////////////////

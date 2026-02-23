@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
-import {YieldBasisProtocol, YieldBasisLocker} from "@address-book/src/YieldbasisEthereum.sol";
+import {Protocol, Locker} from "@address-book/src/YieldbasisEthereum.sol";
 import {IYbPlugin, Tally} from "src/interfaces/IYbPlugin.sol";
 import {VoterBase} from "src/VoterBase.sol";
 
@@ -17,10 +17,10 @@ struct Vote {
 contract YbGovVoter is VoterBase {
 
     /// @notice The immutable address of the YieldBasis Plugin contract
-    address public immutable PLUGIN = YieldBasisProtocol.PLUGIN;
+    address public immutable PLUGIN = Protocol.PLUGIN;
 
     /// @notice YB Locker
-    address public immutable LOCKER = YieldBasisLocker.LOCKER;
+    address public immutable LOCKER = Locker.LOCKER;
 
     /// @notice Constructor to initialize the voter contract
     /// @param _gateway The address of the governance gateway or Safe module controller

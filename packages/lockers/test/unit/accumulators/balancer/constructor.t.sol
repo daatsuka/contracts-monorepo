@@ -2,13 +2,13 @@
 pragma solidity 0.8.28;
 
 import {BalancerLocker, BalancerProtocol, BalancerStrategy} from "@address-book/src/BalancerEthereum.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {BalancerAccumulator} from "src/integrations/balancer/Accumulator.sol";
 import {AccumulatorTest} from "test/unit/accumulators/AccumulatorTest.t.sol";
 
 contract BalancerAccumulator__constructor is AccumulatorTest {
-    constructor() AccumulatorTest(Common.USDC, BalancerProtocol.BAL, BalancerLocker.GAUGE) {}
+    constructor() AccumulatorTest(External.USDC, BalancerProtocol.BAL, BalancerLocker.GAUGE) {}
 
     function _deployAccumulator() internal override returns (address) {
         return address(new BalancerAccumulator(gauge, locker, governance, locker));
@@ -26,7 +26,7 @@ contract BalancerAccumulator__constructor is AccumulatorTest {
     function test_SetsUSDCAsTheRewardToken() external view {
         // it sets USDC as the reward token
 
-        assertEq(BalancerAccumulator(accumulator).rewardToken(), Common.USDC);
+        assertEq(BalancerAccumulator(accumulator).rewardToken(), External.USDC);
     }
 
     function test_SetsTheGivenLocker(address _locker) external assumeNotZero(_locker) {
@@ -84,7 +84,7 @@ contract BalancerAccumulator__constructor is AccumulatorTest {
     function test_GivesFullApprovalToTheGaugeForTheBALAndUSDCTokens() external view {
         // it gives full approval to the gauge for the BAL and USDC tokens
 
-        assertEq(ERC20(Common.USDC).allowance(address(accumulator), gauge), type(uint256).max);
+        assertEq(ERC20(External.USDC).allowance(address(accumulator), gauge), type(uint256).max);
         assertEq(ERC20(BalancerProtocol.BAL).allowance(address(accumulator), gauge), type(uint256).max);
     }
 

@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {Enum} from "@safe/contracts/Safe.sol";
-import {DAO} from "@address-book/src/DaoBase.sol";
+import {Core} from "@address-book/src/SDBase.sol";
 import {SpectraProtocol} from "@address-book/src/SpectraBase.sol";
 import {Accumulator} from "src/integrations/spectra/Accumulator.sol";
 import {Depositor} from "src/integrations/spectra/Depositor.sol";
@@ -20,7 +20,7 @@ import {BaseSpectraTest} from "test/fork/spectra/common/BaseSpectraTest.sol";
 
 // Base Spectra Test including deployments and setup
 abstract contract BaseSpectraTokenTest is BaseSpectraTest {
-    address internal GOVERNANCE = address(DAO.GOVERNANCE);
+    address internal GOVERNANCE = address(Core.GOVERNANCE);
 
     IERC20 internal spectraToken = IERC20(SpectraProtocol.SPECTRA);
     IERC721 internal veSpectra = IERC721(SpectraProtocol.VESPECTRA);

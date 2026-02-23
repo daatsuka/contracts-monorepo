@@ -3,7 +3,8 @@ pragma solidity >=0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {IERC20Metadata, IERC20} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
+import {Lending} from "@address-book/src/SDEthereum.sol";
 import {
     IMorpho,
     Market as MorphoMarketState,
@@ -22,7 +23,7 @@ import {OracleType} from "src/lending/interfaces/IOracle.sol";
 
 contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
     MorphoMarketFactory internal morphoMarketFactory;
-    IMorpho internal constant MORPHO = IMorpho(Common.MORPHO_BLUE);
+    IMorpho internal constant MORPHO = IMorpho(Lending.MORPHO_BLUE);
 
     /// @dev Override the block number to a specific date. Here's some token prices at this block:
     ///      - BTC is $109,174
@@ -72,8 +73,8 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
     }
 
     constructor() CurveMainnetIntegrationTest() {
-        vm.label(Common.MORPHO_ADAPTIVE_CURVE_IRM, "IRM");
-        vm.label(Common.USDC, "USDC");
+        vm.label(Lending.MORPHO_ADAPTIVE_CURVE_IRM, "IRM");
+        vm.label(External.USDC, "USDC");
         vm.label(address(morphoMarketFactory), "MorphoMarketFactory");
         vm.label(address(MORPHO), "Morpho");
 
@@ -148,11 +149,11 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
 
         address[][] memory token0ToUsdFeeds = new address[][](3);
         token0ToUsdFeeds[0] = new address[](1);
-        token0ToUsdFeeds[0][0] = Common.CHAINLINK_USDT_USD_PRICE_FEED;
+        token0ToUsdFeeds[0][0] = External.CHAINLINK_USDT_USD_PRICE_FEED;
         token0ToUsdFeeds[1] = new address[](1);
         token0ToUsdFeeds[1][0] = 0x3f12643D3f6f874d39C2a4c9f2Cd6f2DbAC877FC; // GHO/USD
         token0ToUsdFeeds[2] = new address[](1);
-        token0ToUsdFeeds[2][0] = Common.CHAINLINK_ETH_USD_PRICE_FEED;
+        token0ToUsdFeeds[2][0] = External.CHAINLINK_ETH_USD_PRICE_FEED;
 
         uint256[][] memory token0ToUsdHeartbeats = new uint256[][](3);
         token0ToUsdHeartbeats[0] = new uint256[](1);
@@ -200,27 +201,27 @@ contract MorphoMarketFactoryIntegrationTest is CurveMainnetIntegrationTest {
 
         // Setup the market parameters
         CurveLendingMarketFactory.MarketParams memory marketParams = CurveLendingMarketFactory.MarketParams({
-            irm: Common.MORPHO_ADAPTIVE_CURVE_IRM,
+            irm: Lending.MORPHO_ADAPTIVE_CURVE_IRM,
             lltv: lltv,
-            initialSupply: 10 ** IERC20Metadata(Common.USDC).decimals()
+            initialSupply: 10 ** IERC20Metadata(External.USDC).decimals()
         });
 
         // Setup the unified oracle parameters
         CurveLendingMarketFactory.OracleParams memory oracleParams = CurveLendingMarketFactory.OracleParams({
-            quoteAsset: Common.USDC,
-            quoteAssetFeed: Common.CHAINLINK_USDC_USD_PRICE_FEED,
+            quoteAsset: External.USDC,
+            quoteAssetFeed: External.CHAINLINK_USDC_USD_PRICE_FEED,
             quoteAssetFeedHeartbeat: 86_400,
             token0ToUsdFeeds: token0ToUsdFeeds,
             token0ToUsdHeartbeats: token0ToUsdHeartbeats
         });
-        vm.label(Common.CHAINLINK_USDC_USD_PRICE_FEED, "USDC/USD Chainlink Feed");
+        vm.label(External.CHAINLINK_USDC_USD_PRICE_FEED, "USDC/USD Chainlink Feed");
 
         // Deposit some Curve LP tokens into the reward vault
         deposit(rewardVault, deployer, position.baseAmount);
         assertEq(rewardVault.balanceOf(deployer), position.baseAmount);
 
         // Deal $1 of USDC (loan asset) to the user
-        address loanAsset = Common.USDC;
+        address loanAsset = External.USDC;
         {
             uint256 loanInitialBalance = 10 ** IERC20Metadata(loanAsset).decimals();
             deal(loanAsset, deployer, loanInitialBalance);

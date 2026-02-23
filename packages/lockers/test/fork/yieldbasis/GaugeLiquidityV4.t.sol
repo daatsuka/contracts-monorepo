@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import {YieldBasisLocker} from "@address-book/src/YieldbasisEthereum.sol";
+import {Locker} from "@address-book/src/YieldbasisEthereum.sol";
 import {ILiquidityGauge} from "src/interfaces/ILiquidityGauge.sol";
 
 interface ITransparentUpgradeableProxy {
@@ -15,7 +15,7 @@ interface ITransparentUpgradeableProxy {
 contract GaugeLiquidityV4Test is Test {
     uint256 internal constant BLOCK_NUMBER = 23_975_520;
 
-    ILiquidityGauge public gauge = ILiquidityGauge(YieldBasisLocker.GAUGE);
+    ILiquidityGauge public gauge = ILiquidityGauge(Locker.GAUGE);
     address public constant WBTC = 0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599;
 
     /// @dev EIP-1967 admin slot

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.28;
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {ITransparentUpgradeableProxy} from "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
 import {Script} from "forge-std/src/Script.sol";
 import {IVeSDT} from "src/interfaces/IVeSDT.sol";
 import {vlSDT} from "src/vlSDT.sol";
 
 contract MigrateVESDT is Script {
-    address internal constant VE_SDT = DAO.VESDT;
+    address internal constant VE_SDT = Core.VESDT;
 
     function run() public returns (address veSDTProxy, address veSDTImplementation) {
         address vlsdt = vm.envAddress("VLSDT");

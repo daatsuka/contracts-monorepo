@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.28;
 
-import {Common} from "@address-book/src/CommonEthereum.sol";
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {SpectraLocker as SpectraLockerBase} from "@address-book/src/SpectraBase.sol";
 import {SpectraLocker} from "@address-book/src/SpectraEthereum.sol";
 import {Script} from "forge-std/src/Script.sol";
@@ -13,8 +13,8 @@ interface ICreate3Factory {
 }
 
 contract Deploy is Script {
-    address public constant laPoste = DAO.LAPOSTE;
-    address public constant CREATE3_FACTORY = Common.CREATE3_FACTORY;
+    address public constant laPoste = Core.LAPOSTE;
+    address public constant CREATE3_FACTORY = External.CREATE3_FACTORY;
 
     bytes32 public salt = keccak256(abi.encodePacked("SdapwineSdspectraConverter"));
 

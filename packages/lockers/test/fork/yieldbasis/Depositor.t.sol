@@ -5,7 +5,7 @@ import {CreateX} from "@shared/src/create/CreateX.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 
-import {YieldBasisProtocol} from "@address-book/src/YieldbasisEthereum.sol";
+import {Protocol} from "@address-book/src/YieldbasisEthereum.sol";
 
 import {ISafe} from "src/interfaces/ISafe.sol";
 import {IVeToken} from "src/interfaces/IVeToken.sol";
@@ -20,8 +20,8 @@ import {SafeLibrary} from "test/common/SafeLibrary.sol";
 contract YieldBasisDepositorForkTest is BaseDepositorTest {
     uint256 internal constant FORK_BLOCK = 23_591_447;
 
-    address internal constant TOKEN = YieldBasisProtocol.YB;
-    address internal constant VE_YB = YieldBasisProtocol.VE_YB;
+    address internal constant TOKEN = Protocol.YB;
+    address internal constant VE_YB = Protocol.VE_YB;
 
     uint256 internal constant MAXTIME = 4 * 365 days;
 

@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {Script} from "forge-std/src/Script.sol";
 import {YieldnestOFTAdapter} from "src/integrations/yieldnest/YieldnestOFTAdapter.sol";
 import {YieldnestOFT} from "src/integrations/yieldnest/YieldnestOFT.sol";
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {LayerZeroEID} from "src/libraries/LayerZeroEID.sol";
 import {CreateX} from "@shared/src/create/CreateX.sol";
 import {YieldnestAutocompoundedVault} from "src/integrations/yieldnest/YieldnestAutocompoundedVault.sol";
@@ -76,7 +76,7 @@ contract DeployYieldnestOmniTokenScript is Script {
         // Deploy the YieldnestAutocompoundedVault contract
         yieldnestVault = YieldnestAutocompoundedVault(
             CreateX.deployCreate3(
-                salt, abi.encodePacked(type(YieldnestAutocompoundedVault).creationCode, abi.encode(DAO.GOVERNANCE))
+                salt, abi.encodePacked(type(YieldnestAutocompoundedVault).creationCode, abi.encode(Core.GOVERNANCE))
             )
         );
 
@@ -98,7 +98,7 @@ contract DeployYieldnestOmniTokenScript is Script {
         //    the caller as the temporary owner of the contract
         yieldnestOFT = YieldnestOFT(
             CreateX.deployCreate3(
-                salt, abi.encodePacked(type(YieldnestOFT).creationCode, abi.encode(DAO.GOVERNANCE, msg.sender))
+                salt, abi.encodePacked(type(YieldnestOFT).creationCode, abi.encode(Core.GOVERNANCE, msg.sender))
             )
         );
 
@@ -109,7 +109,7 @@ contract DeployYieldnestOmniTokenScript is Script {
         yieldnestOFT.setPeer(LayerZeroEID.MAINNET_EID, addressToBytes32LeftPadded(address(yieldnestOFTAdapterAddress)));
 
         // Transfer the ownership of the `YieldnestOFT` contract to the DAO governance address
-        yieldnestOFT.transferOwnership(DAO.GOVERNANCE);
+        yieldnestOFT.transferOwnership(Core.GOVERNANCE);
         vm.stopBroadcast();
 
         //////////////////////////////////////////////////////
@@ -120,7 +120,7 @@ contract DeployYieldnestOmniTokenScript is Script {
         vm.startBroadcast();
 
         // Deploy the `YieldnestOFTAdapter` contract on the source chain and set the governance address as the first delegate
-        yieldnestOFTAdapter = new YieldnestOFTAdapter(address(yieldnestVault), DAO.GOVERNANCE, msg.sender);
+        yieldnestOFTAdapter = new YieldnestOFTAdapter(address(yieldnestVault), Core.GOVERNANCE, msg.sender);
 
         // Assert that the `YieldnestOFTAdapter` contract has been deployed at the expected address or revert
         require(
@@ -133,7 +133,7 @@ contract DeployYieldnestOmniTokenScript is Script {
         yieldnestOFTAdapter.setPeer(LayerZeroEID.BSC_EID, addressToBytes32LeftPadded(address(yieldnestOFT)));
 
         // Transfer the ownership of the `YieldnestOFTAdapter` contract to the DAO governance address
-        yieldnestOFTAdapter.transferOwnership(DAO.GOVERNANCE);
+        yieldnestOFTAdapter.transferOwnership(Core.GOVERNANCE);
 
         vm.stopBroadcast();
     }

@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {BalancerLocker, BalancerProtocol, BalancerStrategy} from "@address-book/src/BalancerEthereum.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
 
 import {IFeeReceiver} from "@interfaces/IFeeReceiver.sol";
 import {IFeeDistributor} from "@interfaces/balancer/IFeeDistributor.sol";
@@ -46,7 +46,7 @@ contract BalancerAccumulator is AccumulatorDelegableMultiToken, SafeModule {
     constructor(address _gauge, address _locker, address _governance, address _gateway)
         AccumulatorDelegableMultiToken(
             _gauge,
-            Common.USDC, // primary rewardToken
+            External.USDC, // primary rewardToken
             _locker,
             _governance,
             BalancerProtocol.BAL, // primary delegation token

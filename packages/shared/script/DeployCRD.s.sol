@@ -3,7 +3,7 @@ pragma solidity ^0.8.19;
 
 import "forge-std/src/Test.sol";
 import "forge-std/src/Script.sol";
-import {Common} from "@address-book/src/CommonPolygon.sol";
+import {External} from "@address-book/src/ExternalPolygon.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {CampaignRewardsDistributor} from "src/distributors/CampaignRewardsDistributor.sol";
 
@@ -17,7 +17,7 @@ contract DeployCRD is Script, Test {
     function run() public {
         vm.startBroadcast();
 
-        ImmutableCreate2Factory factory = ImmutableCreate2Factory(Common.CREATE2_FACTORY);
+        ImmutableCreate2Factory factory = ImmutableCreate2Factory(External.CREATE2_FACTORY);
 
         bytes32 initalizeCode = keccak256(
             abi.encodePacked(

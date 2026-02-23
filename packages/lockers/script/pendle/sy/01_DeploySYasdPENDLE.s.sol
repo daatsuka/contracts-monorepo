@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Script} from "forge-std/src/Script.sol";
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {TransparentUpgradeableProxy} from "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
 import {SYASDPENDLE} from "src/integrations/pendle/SYASDPENDLE.sol";
 import {BoringOwnableUpgradeableV2} from "@pendle/v2-sy/libraries/BoringOwnableUpgradeableV2.sol";
@@ -20,9 +20,9 @@ contract DeploySYasdPENDLE is Script {
             "", // name - unused
             "" // symbol - unused
         );
-        deployment = IStandardizedYield(address(new TransparentUpgradeableProxy(implementation, DAO.GOVERNANCE, data)));
+        deployment = IStandardizedYield(address(new TransparentUpgradeableProxy(implementation, Core.GOVERNANCE, data)));
 
-        BoringOwnableUpgradeableV2(address(deployment)).transferOwnership(DAO.GOVERNANCE, true, false);
+        BoringOwnableUpgradeableV2(address(deployment)).transferOwnership(Core.GOVERNANCE, true, false);
         vm.stopBroadcast();
     }
 }

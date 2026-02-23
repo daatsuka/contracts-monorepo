@@ -2,21 +2,21 @@
 pragma solidity 0.8.28;
 
 import {Safe, Enum} from "@safe/contracts/Safe.sol";
-import {Common} from "@address-book/src/CommonEthereum.sol";
+import {External} from "@address-book/src/ExternalEthereum.sol";
 import {SafeProxyFactory} from "@safe/contracts/proxies/SafeProxyFactory.sol";
 
 library SafeLibrary {
     /// @notice Safe singleton address. Same address on all chains.
-    address public constant SAFE_SINGLETON = Common.SAFE_SINGLETON;
+    address public constant SAFE_SINGLETON = External.SAFE_SINGLETON;
 
     /// @notice Safe L2 singleton address. Same address on all chains.
-    address public constant SAFE_L2_SINGLETON = Common.SAFE_L2_SINGLETON;
+    address public constant SAFE_L2_SINGLETON = External.SAFE_L2_SINGLETON;
 
     /// @notice Fallback handler address. Same address on all chains.
-    address public constant FALLBACK_HANDLER = Common.SAFE_FALLBACK_HANDLER;
+    address public constant FALLBACK_HANDLER = External.SAFE_FALLBACK_HANDLER;
 
     /// @notice Safe proxy factory address. Same address on all chains.
-    SafeProxyFactory public constant SAFE_PROXY_FACTORY = SafeProxyFactory(Common.SAFE_PROXY_FACTORY);
+    SafeProxyFactory public constant SAFE_PROXY_FACTORY = SafeProxyFactory(External.SAFE_PROXY_FACTORY);
 
     function deploySafe(address[] memory _owners, uint256 _threshold, uint256 _saltNonce) internal returns (Safe) {
         /// Get the initializer for the Safe.

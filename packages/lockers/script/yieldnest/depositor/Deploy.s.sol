@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.28;
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {DeployDepositor} from "script/common/DeployDepositor.sol";
 import {YieldnestDepositor} from "src/integrations/yieldnest/Depositor.sol";
 import {YieldnestLocker, YieldnestProtocol} from "@address-book/src/YieldnestEthereum.sol";
@@ -9,7 +9,7 @@ import {YieldnestLocker, YieldnestProtocol} from "@address-book/src/YieldnestEth
 contract Deploy is DeployDepositor {
     function run() public {
         vm.createSelectFork("mainnet");
-        _run(DAO.GOVERNANCE);
+        _run(Core.GOVERNANCE);
     }
 
     function _deployDepositor() internal override returns (address) {

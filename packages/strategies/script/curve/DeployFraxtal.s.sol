@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.27;
 
-import {DAO} from "@address-book/src/DaoEthereum.sol";
+import {Core} from "@address-book/src/SDEthereum.sol";
 import {IL2Booster} from "@interfaces/convex/IL2Booster.sol";
 import {CurveLocker} from "@address-book/src/CurveEthereum.sol";
 import {CurveProtocol} from "@address-book/src/CurveFraxtal.sol";
-import {CommonUniversal} from "@address-book/src/CommonUniversal.sol";
+
 
 import {IChildLiquidityGaugeFactory} from "@interfaces/curve/IChildLiquidityGaugeFactory.sol";
 
@@ -33,8 +33,8 @@ contract DeployFraxtal is BaseCurveDeploy {
     });
 
     constructor() BaseCurveDeploy(_config) {
-        admin = CommonUniversal.DEPLOYER_1;
-        feeReceiver = DAO.L2_SAFE_TREASURY;
+        admin = Core.DEPLOYER;
+        feeReceiver = Core.L2_SAFE_TREASURY;
     }
 
     function run() public override {
