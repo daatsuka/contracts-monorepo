@@ -22,6 +22,7 @@ The monorepo is organized into several key packages. Each package has its own RE
 
 - [`lockers/`](./packages/lockers/): Liquid locker protocol (sdToken, veToken, gauges, etc.) for maximizing governance token utility.
 - [`strategies/`](./packages/strategies/): Yield aggregator and boosted strategies built on top of sdToken shared boosting.
+- [`vlsdt/`](./packages/vlsdt/): Governance system replacing veSDT with a flat 1:1 voting power model, an on-chain boost marketplace, and checkpoint-based fee distribution.
 - [`votemarket/`](./packages/votemarket/): Permissionless protocol to create and manage incentive campaigns for LPs voting on gauge weights, built on Curve Gauge Controller forks.
 - [`periphery/`](./packages/periphery/): Satellite products and tooling that build on core packages (router, lending, Votemarket infra) without reverse dependencies.
 - [`address-book/`](./packages/address-book/): Canonical registry of all protocol and product contract addresses, with CI-powered exports for off-chain integrations.
