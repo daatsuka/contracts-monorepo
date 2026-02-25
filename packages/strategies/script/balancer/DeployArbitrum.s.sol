@@ -2,7 +2,6 @@
 pragma solidity ^0.8.27;
 
 import {DAO} from "@address-book/src/DaoEthereum.sol";
-import {IAuraBooster} from "@interfaces/aura/IAuraBooster.sol";
 import {CurveStrategy as CurveStrategyAddrs} from "@address-book/src/CurveArbitrum.sol";
 import {BalancerProtocol} from "@address-book/src/BalancerArbitrum.sol";
 import {AuraProtocol} from "@address-book/src/AuraArbitrum.sol";
@@ -47,6 +46,8 @@ contract DeployArbitrum is BaseBalancerDeploy {
         super.run();
     }
 
+    /// @dev Vault creation is done post-deployment via timelock, since the factory
+    ///      must first be registered in ProtocolController.
     function _afterSetup() internal override {
         IChildChainGaugeFactory[] memory factories = new IChildChainGaugeFactory[](1);
         factories[0] = IChildChainGaugeFactory(BalancerProtocol.CHILD_GAUGE_FACTORY);
@@ -54,39 +55,5 @@ contract DeployArbitrum is BaseBalancerDeploy {
         BalancerFactoryL2(factory).setChildChainGaugeFactories(factories);
 
         super._afterSetup();
-
-        address[] memory gauges = getGauges();
-
-        for (uint256 i = 0; i < gauges.length; i++) {
-            address gauge = gauges[i];
-
-            uint256 pid = findAuraPoolId(gauge);
-
-            if (pid == type(uint256).max) {
-                BalancerFactoryL2(factory).create(gauge);
-            } else {
-                BalancerFactoryL2(factory).create(pid);
-            }
-        }
-    }
-
-    function getGauges() internal pure returns (address[] memory gauges) {
-        // TODO: Populate with actual Balancer Arbitrum gauge addresses
-        gauges = new address[](0);
-        return gauges;
-    }
-
-    function findAuraPoolId(address gauge) internal view returns (uint256) {
-        IAuraBooster booster = IAuraBooster(AuraProtocol.BOOSTER_LITE);
-        uint256 poolLength = booster.poolLength();
-
-        for (uint256 i = 0; i < poolLength; i++) {
-            (,, address gaugeAddress,,, bool shutdown) = booster.poolInfo(i);
-            if (gaugeAddress == gauge && !shutdown) {
-                return i;
-            }
-        }
-
-        return type(uint256).max; // Return max uint if not found
     }
 }
