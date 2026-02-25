@@ -268,7 +268,7 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
         address _locker,
         bytes4 _protocolId,
         IStrategy.HarvestPolicy _harvestPolicy
-    ) internal override {
+    ) internal virtual override {
         /// 0. Initialize variables.
         locker = _locker;
         protocolId = _protocolId;
