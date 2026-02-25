@@ -68,14 +68,11 @@ library Lending {
     address internal constant MORPHO_META_MORPHO_FACTORY = 0x1897A8997241C1cD4bD0698647e4EB7213535c24;
 
     ///////////////////////////////////////////////////////////////
-    // --- VAULTS
+    // --- USDC VAULTS/MARKETS
     ///////////////////////////////////////////////////////////////
-    address internal constant STAKEDAO_VAULT_V1 = 0x13AA4f80AD5F06cE4f1A3a3cA58C37059F0EE4c5;
-    address internal constant STAKEDAO_VAULT_V2 = 0x8EDCC305E633d29BFB383872e79401c506cE9E6f;
 
-    ///////////////////////////////////////////////////////////////
-    // --- MARKETS
-    ///////////////////////////////////////////////////////////////
+    address internal constant STAKEDAO_VAULT_USDC_V1 = 0x13AA4f80AD5F06cE4f1A3a3cA58C37059F0EE4c5;
+    address internal constant STAKEDAO_VAULT_USDC_V2 = 0x8EDCC305E633d29BFB383872e79401c506cE9E6f;
 
     // Llamaland sREUSD/USDC market https://app.morpho.org/ethereum/market/0x9c1f0e3cb1c0b7ecbecf983e8ebe7c81599b3fb4c3a60b6a39fa03fc1ba5dc8e
     address internal constant MARKET_LLSREUSD_USDC_ORACLE = 0xCc00d98162fEf57d6A1057a36C25D5326e3805c8;
@@ -106,6 +103,13 @@ library Lending {
     address internal constant MARKET_PYUSDCRVUSD_USDC_COLLATERAL = 0xC3361F107c0b82864D5B100A2f3C3E0a1a3586DA;
     bytes32 internal constant MARKET_PYUSDCRVUSD_USDC_ID =
         0x9ff17ee333e340b4f833ba0ba36899a44ea6808ea2d739928f80fec89cf7ba2e;
+
+    ///////////////////////////////////////////////////////////////
+    // --- FRXUSD VAULTS/MARKETS
+    ///////////////////////////////////////////////////////////////
+
+    address internal constant STAKEDAO_VAULT_FRXUSD_V1 = 0xB2376cC88EA47C80fFC3De60dAe8F2F48BC872a3;
+    address internal constant STAKEDAO_VAULT_FRXUSD_V2 = 0xCE13e39534082FCF8f13F6D84e6D95414D14271e;
 
     // Curve frxUSD/crvUSD market https://app.morpho.org/ethereum/market/0x7629b62c42febfccd87a8eb76bd91587b33bbcd474cb79bc4964aeb0479e4e53
     address internal constant MARKET_FRXUSDCRVUSD_FRXUSD_ORACLE = 0xDE00641b654B5E6447D0277a8bEad00309Fc86c2;
