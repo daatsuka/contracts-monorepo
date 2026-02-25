@@ -12,7 +12,7 @@ contract BalancerArbitrumIntegrationTest is BalancerL2Integration {
     Config public _config = Config({
         base: BaseConfig({
             chain: "arbitrum",
-            blockNumber: 361_384_609,
+            blockNumber: 435_800_000,
             rewardToken: BalancerProtocol.BAL,
             locker: address(0),
             protocolId: bytes4(keccak256("BALANCER")),
