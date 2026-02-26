@@ -47,7 +47,6 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
     /// @notice Shared infrastructure addresses (reused from Curve deployment).
     struct SharedConfig {
         address protocolController;
-        address rewardVaultImplementation;
         address rewardReceiverImplementation;
         address registrar;
     }
@@ -289,8 +288,19 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
             )
         );
 
-        /// 3. Use existing Reward Vault Implementation (shared with Curve).
-        rewardVaultImplementation = RewardVault(config.shared.rewardVaultImplementation);
+        /// 3. Deploy fresh Reward Vault Implementation for Balancer.
+        /// @dev Cannot reuse Curve's RewardVault — it has PROTOCOL_ID and ACCOUNTANT as Solidity
+        ///      immutables baked into its bytecode. ERC1167 clones DELEGATECALL the implementation,
+        ///      so clones would inherit Curve's immutables instead of Balancer's.
+        rewardVaultImplementation = RewardVault(
+            _deployWithCreate3(
+                type(RewardVault).name,
+                abi.encodePacked(
+                    type(RewardVault).creationCode,
+                    abi.encode(protocolId, address(protocolController), address(accountant), harvestPolicy)
+                )
+            )
+        );
 
         /// On mainnet, use shared RewardReceiver. On L2, deployed in run().
         if (block.chainid == 1) {

@@ -26,12 +26,11 @@ contract DeployArbitrum is BaseBalancerDeploy {
         aura: AuraConfig({
             aura: AuraProtocol.AURA,
             booster: AuraProtocol.BOOSTER_LITE,
-            boostProvider: BalancerProtocol.VE_BOOST, // VotingEscrowDelegationProxy (wrapped by BalancerBoostProviderAdapter)
+            boostProvider: BalancerProtocol.VE_BOOST, // VeBoostV2 (wrapped by BalancerBoostProviderAdapter)
             auraBoostHolder: AuraProtocol.VOTER_PROXY // VoterProxyLite
         }),
         shared: SharedConfig({
             protocolController: CurveStrategyAddrs.PROTOCOL_CONTROLLER,
-            rewardVaultImplementation: CurveStrategyAddrs.REWARD_VAULT_IMPLEMENTATION,
             rewardReceiverImplementation: CurveStrategyAddrs.REWARD_RECEIVER_IMPLEMENTATION,
             registrar: address(0) // Will deploy new Registrar for Balancer on L2
         })

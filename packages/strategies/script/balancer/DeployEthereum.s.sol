@@ -29,7 +29,6 @@ contract DeployEthereum is BaseBalancerDeploy {
         }),
         shared: SharedConfig({
             protocolController: CurveStrategy.PROTOCOL_CONTROLLER,
-            rewardVaultImplementation: CurveStrategy.REWARD_VAULT_IMPLEMENTATION,
             rewardReceiverImplementation: CurveStrategy.REWARD_RECEIVER_IMPLEMENTATION,
             registrar: CurveStrategy.REGISTRAR
         })

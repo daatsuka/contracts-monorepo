@@ -30,7 +30,6 @@ contract DeployGnosis is BaseBalancerDeploy {
         }),
         shared: SharedConfig({
             protocolController: address(0), // No existing infra on Gnosis — will be deployed fresh
-            rewardVaultImplementation: address(0),
             rewardReceiverImplementation: address(0),
             registrar: address(0)
         })

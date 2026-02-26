@@ -31,7 +31,6 @@ contract DeployBase is BaseBalancerDeploy {
         }),
         shared: SharedConfig({
             protocolController: CurveStrategyAddrs.PROTOCOL_CONTROLLER,
-            rewardVaultImplementation: CurveStrategyAddrs.REWARD_VAULT_IMPLEMENTATION,
             rewardReceiverImplementation: CurveStrategyAddrs.REWARD_RECEIVER_IMPLEMENTATION,
             registrar: address(0) // Will deploy new Registrar for Balancer on L2
         })
