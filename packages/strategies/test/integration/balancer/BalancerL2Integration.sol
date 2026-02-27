@@ -9,7 +9,7 @@ import {ILiquidityGauge, IL2LiquidityGauge} from "@interfaces/curve/ILiquidityGa
 import {BalancerStrategyL2} from "src/integrations/balancer/L2/BalancerStrategyL2.sol";
 import {AuraSidecarL2} from "src/integrations/balancer/L2/AuraSidecarL2.sol";
 import {AuraSidecarFactoryL2} from "src/integrations/balancer/L2/AuraSidecarFactoryL2.sol";
-import {OnlyBoostAllocatorL2} from "src/integrations/curve/OnlyBoostAllocatorL2.sol";
+import {OnlyBoostAllocatorL2V2} from "src/integrations/balancer/L2/OnlyBoostAllocatorL2V2.sol";
 import {BalancerBoostProviderAdapter} from "src/integrations/balancer/L2/BalancerBoostProviderAdapter.sol";
 import {IAuraBooster} from "@interfaces/aura/IAuraBooster.sol";
 import {ERC20Mock} from "test/mocks/ERC20Mock.sol";
@@ -103,13 +103,14 @@ abstract contract BalancerL2Integration is BaseIntegrationTest {
         /// 4. Deploy the BoostProviderAdapter and OnlyBoostAllocatorL2 contract.
         address boostProviderAdapter = address(new BalancerBoostProviderAdapter(config.base.boostProvider));
 
-        allocator = new OnlyBoostAllocatorL2({
+        allocator = new OnlyBoostAllocatorL2V2({
             _locker: config.base.locker,
             _gateway: address(gateway),
             _protocolController: address(protocolController),
             _sidecarFactory: sidecarFactory,
             _boostProvider: boostProviderAdapter,
-            _sidecarBoostHolder: config.aura.auraBoostHolder
+            _sidecarBoostHolder: config.aura.auraBoostHolder,
+            _accountant: address(accountant)
         });
 
         /// 5. Deploy the Balancer Factory L2.

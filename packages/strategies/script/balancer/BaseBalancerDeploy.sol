@@ -17,7 +17,7 @@ import {BalancerFactoryL2} from "src/integrations/balancer/L2/BalancerFactoryL2.
 import {BalancerStrategyL2} from "src/integrations/balancer/L2/BalancerStrategyL2.sol";
 import {AuraSidecarL2} from "src/integrations/balancer/L2/AuraSidecarL2.sol";
 import {AuraSidecarFactoryL2} from "src/integrations/balancer/L2/AuraSidecarFactoryL2.sol";
-import {OnlyBoostAllocatorL2} from "src/integrations/curve/OnlyBoostAllocatorL2.sol";
+import {OnlyBoostAllocatorL2V2} from "src/integrations/balancer/L2/OnlyBoostAllocatorL2V2.sol";
 import {BalancerBoostProviderAdapter} from "src/integrations/balancer/L2/BalancerBoostProviderAdapter.sol";
 import {RewardReceiverL2} from "src/RewardReceiverL2.sol";
 
@@ -134,16 +134,17 @@ abstract contract BaseBalancerDeploy is BaseDeploy {
 
             allocator = Allocator(
                 _deployWithCreate3(
-                    type(OnlyBoostAllocatorL2).name,
+                    type(OnlyBoostAllocatorL2V2).name,
                     abi.encodePacked(
-                        type(OnlyBoostAllocatorL2).creationCode,
+                        type(OnlyBoostAllocatorL2V2).creationCode,
                         abi.encode(
                             config.base.locker,
                             address(gateway),
                             address(protocolController),
                             sidecarFactory,
                             boostProviderAdapter,
-                            config.aura.auraBoostHolder
+                            config.aura.auraBoostHolder,
+                            address(accountant)
                         )
                     )
                 )
