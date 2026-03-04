@@ -25,9 +25,8 @@ contract MarketplaceHandler is Test {
     // Ghost variables for invariant checks
     uint256[] public listingIds;
     uint256[] public offerIds;
-    uint256 public totalEscrowDeposited;
-    uint256 public totalEscrowPaidOut; // seller payments + fees
-    uint256 public totalEscrowRefunded;
+    uint256 public totalSellerPayments;
+    uint256 public totalFees;
 
     constructor(
         BoostMarketplace _marketplace,
@@ -100,16 +99,16 @@ contract MarketplaceHandler is Test {
         uint256 price = bound(uint256(_price), 1e6, 500e6);
         uint256 duration = bound(uint256(_duration), 1, 52);
 
-        uint256 escrow = amount * price * (duration * WEEK + (WEEK - 1)) / WEEK / PRECISION;
-        token.mint(BUYER, escrow);
+        // Pre-fund buyer for worst-case fills
+        uint256 worstCase = amount * price * (duration * WEEK + (WEEK - 1)) / WEEK / PRECISION;
+        token.mint(BUYER, worstCase);
         vm.prank(BUYER);
-        token.approve(address(marketplace), escrow);
+        token.approve(address(marketplace), type(uint256).max);
 
         vm.prank(BUYER);
         uint256 id =
             marketplace.createOffer(amount, price, duration, address(token), block.timestamp + 30 days, address(0));
         offerIds.push(id);
-        totalEscrowDeposited += escrow;
     }
 
     function acceptOffer(uint8 _offerIdx, uint128 _fillAmount) external {
@@ -137,17 +136,21 @@ contract MarketplaceHandler is Test {
         registry.setOperator(address(marketplace), true);
         registry.setDelegableBalance(SELLER, fillAmount);
 
-        uint256 escrowBefore = marketplace.getOffer(offerId).escrowRemaining;
+        // Ensure buyer has enough tokens and approval for the pull
+        uint256 buyerBalance = token.balanceOf(BUYER);
+        if (buyerBalance < payment) {
+            token.mint(BUYER, payment - buyerBalance);
+        }
+        vm.prank(BUYER);
+        token.approve(address(marketplace), type(uint256).max);
+
+        uint256 fee = (payment * 100) / 10000; // 1%
 
         vm.prank(SELLER);
         marketplace.acceptOffer(offerId, fillAmount, 0);
 
-        // Track actual escrow consumed (includes auto-refund on full fill)
-        totalEscrowPaidOut += payment;
-        // If offer was fully filled, auto-refund of leftover happened
-        if (offer.filled + fillAmount == offer.amount && escrowBefore > payment) {
-            totalEscrowRefunded += escrowBefore - payment;
-        }
+        totalSellerPayments += payment - fee;
+        totalFees += fee;
     }
 
     function cancelOffer(uint8 _offerIdx) external {
@@ -158,12 +161,8 @@ contract MarketplaceHandler is Test {
         BuyOffer memory offer = marketplace.getOffer(offerId);
         if (offer.buyer == address(0)) return;
 
-        uint256 refund = offer.escrowRemaining;
-
         vm.prank(BUYER);
         marketplace.cancelOffer(offerId);
-
-        totalEscrowRefunded += refund;
     }
 
     function updateOffer(uint8 _offerIdx, uint128 _newAmount, uint64 _newPrice) external {
@@ -176,20 +175,6 @@ contract MarketplaceHandler is Test {
 
         uint256 newAmount = bound(uint256(_newAmount), offer.filled > 1e18 ? offer.filled : 1e18, 50e18);
         uint256 newPrice = bound(uint256(_newPrice), 1e6, 500e6);
-
-        uint256 neededFunds =
-            (newAmount - offer.filled) * newPrice * (uint256(offer.duration) * WEEK + (WEEK - 1)) / WEEK / PRECISION;
-        if (newAmount > offer.filled && neededFunds == 0) return; // skip zero-payment updates
-
-        if (neededFunds > offer.escrowRemaining) {
-            uint256 additional = neededFunds - offer.escrowRemaining;
-            token.mint(BUYER, additional);
-            vm.prank(BUYER);
-            token.approve(address(marketplace), additional);
-            totalEscrowDeposited += additional;
-        } else if (neededFunds < offer.escrowRemaining) {
-            totalEscrowRefunded += offer.escrowRemaining - neededFunds;
-        }
 
         vm.prank(BUYER);
         marketplace.updateOffer(offerId, newAmount, newPrice);
@@ -239,20 +224,9 @@ contract BoostMarketplace__Invariants is Test {
         targetContract(address(handler));
     }
 
-    /// @notice Marketplace token balance >= sum of all active offer escrowRemaining
-    function invariant_MarketplaceBalanceCoversAllEscrow() public view {
-        uint256 totalEscrow = 0;
-        uint256 numOffers = handler.getOfferIdsLength();
-
-        for (uint256 i = 0; i < numOffers; i++) {
-            uint256 offerId = handler.offerIds(i);
-            BuyOffer memory offer = marketplace.getOffer(offerId);
-            if (offer.buyer != address(0)) {
-                totalEscrow += offer.escrowRemaining;
-            }
-        }
-
-        assertGe(token.balanceOf(address(marketplace)), totalEscrow, "marketplace balance must cover all offer escrows");
+    /// @notice Marketplace should hold no tokens (no escrow)
+    function invariant_MarketplaceHoldsNoTokens() public view {
+        assertEq(token.balanceOf(address(marketplace)), 0, "marketplace should hold no tokens");
     }
 
     /// @notice committedBalance[seller] == sum of remaining for all active listings
@@ -272,18 +246,6 @@ contract BoostMarketplace__Invariants is Test {
             marketplace.committedBalance(seller),
             sumRemaining,
             "committedBalance must equal sum of unfilled listing amounts"
-        );
-    }
-
-    /// @notice Token conservation: deposits == payouts + refunds + remaining balance
-    function invariant_EscrowTokenConservation() public view {
-        uint256 deposited = handler.totalEscrowDeposited();
-        uint256 paidOut = handler.totalEscrowPaidOut();
-        uint256 refunded = handler.totalEscrowRefunded();
-        uint256 remaining = token.balanceOf(address(marketplace));
-
-        assertEq(
-            deposited, paidOut + refunded + remaining, "token conservation: deposits == payouts + refunds + remaining"
         );
     }
 }
@@ -353,11 +315,6 @@ contract BoostMarketplace__DurationCapInvariant is Test {
             vm.expectRevert(IBoostMarketplace.INVALID_DURATION.selector);
             marketplace.createOffer(amount, price, offerDur, address(token), block.timestamp + 7 days, address(0));
         } else {
-            uint256 escrow = amount * price * (offerDur * 7 days + (7 days - 1)) / 7 days / 1e18;
-            token.mint(buyer, escrow);
-            vm.prank(buyer);
-            token.approve(address(marketplace), escrow);
-
             vm.prank(buyer);
             marketplace.createOffer(amount, price, offerDur, address(token), block.timestamp + 7 days, address(0));
         }

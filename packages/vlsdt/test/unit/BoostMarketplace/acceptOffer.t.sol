@@ -140,7 +140,6 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
 
         uint256 fillAmount = 5e18;
         uint256 totalPayment = _payment(fillAmount, PRICE, DURATION);
-        uint256 totalEscrow = _worstCaseEscrow(AMOUNT, PRICE, DURATION);
 
         _setupSeller(seller, AMOUNT);
 
@@ -152,8 +151,8 @@ contract BoostMarketplace__AcceptOffer is BaseMarketplaceTest {
         // Seller receives full payment (no fee deducted)
         assertEq(paymentToken.balanceOf(seller), sellerBalanceBefore + totalPayment);
 
-        // Remaining escrow in contract = totalEscrow - totalPayment
-        assertEq(paymentToken.balanceOf(address(marketplace)), totalEscrow - totalPayment);
+        // No tokens held by marketplace
+        assertEq(paymentToken.balanceOf(address(marketplace)), 0);
     }
 
     function test_RevertGiven_MinPaymentNotMet() external {

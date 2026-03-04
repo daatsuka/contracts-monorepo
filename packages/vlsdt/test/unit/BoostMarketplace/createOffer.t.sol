@@ -55,12 +55,8 @@ contract BoostMarketplace__CreateOffer is BaseMarketplaceTest {
         marketplace.createOffer(AMOUNT, PRICE, DURATION, address(paymentToken), block.timestamp, address(0));
     }
 
-    function test_CreatesOfferAndEscrowsFunds() external {
-        uint256 totalEscrow = _worstCaseEscrow(AMOUNT, PRICE, DURATION);
-        _setupBuyer(buyer, totalEscrow);
+    function test_CreatesOfferWithoutEscrow() external {
         uint256 expiry = block.timestamp + 7 days;
-
-        uint256 buyerBalanceBefore = paymentToken.balanceOf(buyer);
 
         vm.expectEmit(true, true, true, true);
         emit IBoostMarketplace.OfferCreated(1, buyer, buyer, AMOUNT, PRICE, DURATION, address(paymentToken));
@@ -71,9 +67,8 @@ contract BoostMarketplace__CreateOffer is BaseMarketplaceTest {
         assertEq(offerId, 1);
         assertEq(marketplace.nextOfferId(), 2);
 
-        // Check escrow transfer
-        assertEq(paymentToken.balanceOf(buyer), buyerBalanceBefore - totalEscrow);
-        assertEq(paymentToken.balanceOf(address(marketplace)), totalEscrow);
+        // No tokens transferred
+        assertEq(paymentToken.balanceOf(address(marketplace)), 0);
 
         BuyOffer memory offer = marketplace.getOffer(offerId);
         assertEq(offer.buyer, buyer);
@@ -84,7 +79,6 @@ contract BoostMarketplace__CreateOffer is BaseMarketplaceTest {
         assertEq(offer.duration, DURATION);
         assertEq(offer.paymentToken, address(paymentToken));
         assertEq(offer.expiry, expiry);
-        assertEq(offer.escrowRemaining, totalEscrow);
     }
 
     function test_GetOfferRemaining() external {

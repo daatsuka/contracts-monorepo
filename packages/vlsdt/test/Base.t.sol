@@ -74,13 +74,14 @@ abstract contract BaseMarketplaceTest is Test {
         );
     }
 
-    // Helper: Create a standard offer
+    // Helper: Create a standard offer (pre-funds buyer for worst-case fills)
     function _createOffer(address _buyer, uint256 amount, uint256 pricePerWeek, uint256 duration)
         internal
         returns (uint256 offerId)
     {
-        uint256 totalEscrow = _worstCaseEscrow(amount, pricePerWeek, duration);
-        _setupBuyer(_buyer, totalEscrow);
+        // Pre-fund buyer so sellers can pull payment when accepting
+        uint256 worstCase = _worstCaseEscrow(amount, pricePerWeek, duration);
+        _setupBuyer(_buyer, worstCase);
         vm.prank(_buyer);
         offerId = marketplace.createOffer(
             amount, pricePerWeek, duration, address(paymentToken), block.timestamp + 7 days, address(0)

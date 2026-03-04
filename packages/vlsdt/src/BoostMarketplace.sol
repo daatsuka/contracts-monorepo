@@ -11,7 +11,7 @@ import {SellListing, BuyOffer, CommittedBalanceCause, IBoostMarketplace} from "s
 /// @title BoostMarketplace
 /// @notice On-chain order book for vlSDT boost delegation trading.
 /// @dev WARNING: payment tokens are assumed to be standard ERC20s with exact transfer semantics.
-///      Fee-on-transfer, rebasing, or other exotic token mechanics can break escrow accounting.
+///      Fee-on-transfer, rebasing, or other exotic token mechanics are unsupported.
 /// @custom:contact contact@stakedao.org
 contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
     using SafeERC20 for IERC20;
@@ -280,8 +280,8 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
     /// --- BUY OFFERS
     ///////////////////////////////////////////////////////////////
 
-    /// @notice Create a buy offer with escrowed funds.
-    /// @dev Assumes payment token transfers exact amounts (standard ERC20 behavior).
+    /// @notice Create a buy offer.
+    /// @dev No escrow — funds are pulled from the buyer's wallet when a seller accepts.
     /// @param amount vlSDT boost amount wanted.
     /// @param pricePerWeek Price per vlSDT per week willing to pay.
     /// @param duration Weeks of boost wanted.
@@ -306,14 +306,7 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
         require(expiry <= type(uint64).max, VALUE_TOO_LARGE());
         require(duration != 0 && duration <= maxDurationWeeks, INVALID_DURATION());
 
-        // 2. Compute required escrow for full order (worst-case effective duration).
-        uint256 totalEscrow = _maxEscrow(amount, pricePerWeek, duration);
-        require(totalEscrow != 0, ZERO_PAYMENT());
-
-        // 3. Transfer escrow funds from buyer into marketplace custody.
-        IERC20(paymentToken).safeTransferFrom(msg.sender, address(this), totalEscrow);
-
-        // 4. Allocate offer ID and persist offer with explicit escrow accounting.
+        // 2. Allocate offer ID and persist offer.
         offerId = nextOfferId++;
 
         _offers[offerId] = BuyOffer({
@@ -324,16 +317,14 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
             expiry: uint64(expiry),
             recipient: recipient,
             amount: uint128(amount),
-            filled: 0,
-            escrowRemaining: totalEscrow
+            filled: 0
         });
 
-        // 5. Emit creation and escrow snapshot events.
+        // 3. Emit creation event.
         emit OfferCreated(offerId, msg.sender, recipient, amount, pricePerWeek, duration, paymentToken);
-        emit OfferEscrowUpdated(offerId, 0, totalEscrow);
     }
 
-    /// @notice Cancel a buy offer and reclaim escrowed funds.
+    /// @notice Cancel a buy offer.
     /// @param offerId The offer to cancel.
     function cancelOffer(uint256 offerId) external nonReentrant {
         BuyOffer storage offer = _offers[offerId];
@@ -341,25 +332,12 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
         // 1. Validate ownership (implicitly checks existence since msg.sender != address(0)).
         require(offer.buyer == msg.sender, NOT_OWNER());
 
-        // 2. Snapshot remaining escrow to refund exactly what is still unspent.
-        uint256 refund = offer.escrowRemaining;
-        address paymentToken = offer.paymentToken;
-
-        emit OfferEscrowUpdated(offerId, refund, 0);
-
-        // 3. Remove offer state before external token transfer.
+        // 2. Remove offer state and emit cancellation.
         delete _offers[offerId];
-
-        // 4. Refund remaining escrow, then emit cancellation.
-        if (refund > 0) {
-            IERC20(paymentToken).safeTransfer(msg.sender, refund);
-        }
-
-        emit OfferCancelled(offerId, refund);
+        emit OfferCancelled(offerId);
     }
 
     /// @notice Update a buy offer (unfilled portion only).
-    /// @dev Adjusts escrow: collects additional deposit or refunds excess.
     /// @param offerId The offer to update.
     /// @param newAmount New total amount (must be >= filled).
     /// @param newPricePerWeek New price per week.
@@ -371,28 +349,11 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
         _validateAmountAndPrice(newAmount, newPricePerWeek);
         require(newAmount >= offer.filled, INSUFFICIENT_AMOUNT());
 
-        // 2. Recompute escrow needed for remaining fillable amount at new price (worst-case duration).
-        uint256 neededFunds = _maxEscrow(newAmount - offer.filled, newPricePerWeek, offer.duration);
-        require(newAmount == offer.filled || neededFunds != 0, ZERO_PAYMENT());
-
-        address paymentToken = offer.paymentToken;
-
-        // 3. Adjust escrow: collect additional funds or refund excess.
-        if (neededFunds > offer.escrowRemaining) {
-            IERC20(paymentToken).safeTransferFrom(msg.sender, address(this), neededFunds - offer.escrowRemaining);
-        } else if (neededFunds < offer.escrowRemaining) {
-            IERC20(paymentToken).safeTransfer(msg.sender, offer.escrowRemaining - neededFunds);
-        }
-
-        // 4. Persist the new offer terms and escrow balances.
-        uint256 oldEscrowRemaining = offer.escrowRemaining;
-
+        // 2. Persist updated offer terms.
         offer.amount = uint128(newAmount);
         offer.pricePerWeek = uint96(newPricePerWeek);
-        offer.escrowRemaining = neededFunds;
 
-        // 5. Emit escrow delta and offer update events.
-        emit OfferEscrowUpdated(offerId, oldEscrowRemaining, neededFunds);
+        // 3. Emit update event.
         emit OfferUpdated(offerId, newAmount, newPricePerWeek);
     }
 
@@ -482,33 +443,22 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
         uint256 fee = feeCollector != address(0) ? (totalPayment * feeBps) / 10000 : 0;
         uint256 sellerPayment = totalPayment - fee;
 
-        // 4. Update fill counters and decrement escrow by exact paid amount.
-        uint256 oldEscrowRemaining = offer.escrowRemaining;
+        // 4. Update fill counter.
         offer.filled = uint128(uint256(offer.filled) + fillAmount);
-        offer.escrowRemaining = oldEscrowRemaining - totalPayment;
-        emit OfferEscrowUpdated(offerId, oldEscrowRemaining, offer.escrowRemaining);
 
-        // 5. Pay seller from escrowed funds.
-        IERC20(offer.paymentToken).safeTransfer(msg.sender, sellerPayment);
+        // 5. Pull seller payment from buyer's wallet.
+        IERC20(offer.paymentToken).safeTransferFrom(offer.buyer, msg.sender, sellerPayment);
 
-        // 6. Transfer fee from escrow, if enabled.
+        // 6. Pull fee from buyer's wallet, if enabled.
         if (fee > 0) {
-            IERC20(offer.paymentToken).safeTransfer(feeCollector, fee);
+            IERC20(offer.paymentToken).safeTransferFrom(offer.buyer, feeCollector, fee);
             emit FeeCollected(offer.paymentToken, fee);
         }
 
         // 7. Create delegation from seller to recipient for offer duration.
         VL_BOOST.boost(msg.sender, fillAmount, endtime, offer.recipient);
 
-        // 8. Auto-refund leftover escrow when offer is fully filled.
-        if (offer.filled == offer.amount && offer.escrowRemaining > 0) {
-            uint256 leftover = offer.escrowRemaining;
-            offer.escrowRemaining = 0;
-            emit OfferEscrowUpdated(offerId, leftover, 0);
-            IERC20(offer.paymentToken).safeTransfer(offer.buyer, leftover);
-        }
-
-        // 9. Emit offer acceptance event.
+        // 8. Emit offer acceptance event.
         emit OfferAccepted(offerId, msg.sender, offer.recipient, fillAmount, totalPayment);
     }
 
@@ -522,22 +472,6 @@ contract BoostMarketplace is IBoostMarketplace, Ownable2Step, ReentrancyGuard {
         require(amount >= minOrderAmount, BELOW_MINIMUM());
         require(amount <= type(uint128).max, VALUE_TOO_LARGE());
         require(pricePerWeek <= type(uint96).max, VALUE_TOO_LARGE());
-    }
-
-    /// @notice Compute worst-case escrow for a given amount, price, and duration.
-    /// @dev The effective duration is at most durationWeeks * WEEK + (WEEK - 1) seconds,
-    ///      which occurs when block.timestamp is 1 second past a week boundary.
-    /// @param amount The vlSDT boost amount.
-    /// @param pricePerWeek Price per vlSDT per week.
-    /// @param durationWeeks Duration in weeks.
-    /// @return escrow The maximum possible payment for this order.
-    function _maxEscrow(uint256 amount, uint256 pricePerWeek, uint256 durationWeeks)
-        internal
-        pure
-        returns (uint256 escrow)
-    {
-        uint256 maxEffectiveDuration = durationWeeks * WEEK + (WEEK - 1);
-        escrow = amount * pricePerWeek * maxEffectiveDuration / WEEK / PRECISION;
     }
 
     /// @notice Calculate week-aligned endtime for delegation.

@@ -354,45 +354,4 @@ contract BoostMarketplace__Reentrancy is Test {
         marketplace.acceptOffer(offerId, 5e18, 0);
     }
 
-    // --- cancelOffer reentrancy (via token transfer callback) ---
-
-    function test_RevertGiven_ReentrancyOnCancelOffer() external {
-        // Create two offers
-        uint256 maxEffDur4 = 4 * 7 days + (7 days - 1);
-        uint256 totalEscrow = 10e18 * 100e6 * maxEffDur4 / 7 days / 1e18;
-        _setupBuyer(buyer, totalEscrow * 2);
-
-        vm.prank(buyer);
-        uint256 offerId1 =
-            marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days, address(0));
-
-        vm.prank(buyer);
-        uint256 offerId2 =
-            marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days, address(0));
-
-        // Arm the attack - when the refund transfer happens, try to cancel another offer
-        maliciousToken.armTransferAttack(offerId2);
-
-        // The cancelOffer should revert due to reentrancy guard
-        vm.prank(buyer);
-        vm.expectRevert(ReentrancyGuard.ReentrancyGuardReentrantCall.selector);
-        marketplace.cancelOffer(offerId1);
-    }
-
-    // --- createOffer reentrancy (via token transferFrom callback) ---
-
-    function test_RevertGiven_ReentrancyOnCreateOffer() external {
-        // Setup buyer with tokens and approval
-        uint256 maxEffDur4 = 4 * 7 days + (7 days - 1);
-        uint256 totalEscrow = 10e18 * 100e6 * maxEffDur4 / 7 days / 1e18;
-        _setupBuyer(buyer, totalEscrow * 2);
-
-        // Arm the attack - when transferFrom happens, try to create another offer
-        maliciousToken.armTransferFromAttack(0); // doesn't matter, just triggers re-entry
-
-        // The createOffer should revert due to reentrancy guard
-        vm.prank(buyer);
-        vm.expectRevert(ReentrancyGuard.ReentrancyGuardReentrantCall.selector);
-        marketplace.createOffer(10e18, 100e6, 4, address(maliciousToken), block.timestamp + 7 days, address(0));
-    }
 }

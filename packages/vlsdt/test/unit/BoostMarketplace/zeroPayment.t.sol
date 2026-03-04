@@ -8,17 +8,6 @@ import {IBoostMarketplace, BuyOffer} from "src/interfaces/IBoostMarketplace.sol"
 /// @dev Payment = amount * pricePerWeek * effectiveDuration / WEEK / 1e18 can truncate to 0
 ///      for small values, allowing free boost delegations.
 contract BoostMarketplace__ZeroPayment is BaseMarketplaceTest {
-    function test_RevertGiven_CreateOfferZeroEscrow() external {
-        vm.prank(governance);
-        marketplace.setMinOrderAmount(1);
-
-        // amount=1, pricePerWeek=1, duration=1 → worst-case escrow truncates to 0
-        _setupBuyer(buyer, 1e18); // enough for approval
-        vm.prank(buyer);
-        vm.expectRevert(IBoostMarketplace.ZERO_PAYMENT.selector);
-        marketplace.createOffer(1, 1, 1, address(paymentToken), block.timestamp + 7 days, address(0));
-    }
-
     function test_RevertGiven_FillListingZeroPayment() external {
         vm.prank(governance);
         marketplace.setMinOrderAmount(1);
@@ -58,25 +47,4 @@ contract BoostMarketplace__ZeroPayment is BaseMarketplaceTest {
         marketplace.acceptOffer(offerId, 1, 0);
     }
 
-    function test_RevertGiven_UpdateOfferZeroPayment() external {
-        vm.prank(governance);
-        marketplace.setMinOrderAmount(1);
-
-        // Create a valid offer
-        uint256 amount = 1e18;
-        uint256 price = 100e6;
-        uint256 duration = 1;
-        uint256 escrow = _worstCaseEscrow(amount, price, duration);
-        _setupBuyer(buyer, escrow);
-        vm.prank(buyer);
-        uint256 offerId = marketplace.createOffer(
-            amount, price, duration, address(paymentToken), block.timestamp + 7 days, address(0)
-        );
-
-        // Update to a tiny price that truncates to zero
-        // newAmount=1, newPrice=1, duration=1 → worstCaseEscrow = 1*1*(WEEK+WEEK-1)/WEEK/1e18 = 0
-        vm.prank(buyer);
-        vm.expectRevert(IBoostMarketplace.ZERO_PAYMENT.selector);
-        marketplace.updateOffer(offerId, 1, 1);
-    }
 }

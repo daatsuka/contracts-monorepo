@@ -26,11 +26,10 @@ struct BuyOffer {
     uint96 pricePerWeek; // price per vlSDT per week
     address paymentToken;
     uint32 duration; // weeks of boost wanted
-    uint64 expiry; // required, funds locked until then
+    uint64 expiry; // required
     address recipient; // who receives the boost delegation (buyer if address(0) at creation)
     uint128 amount; // vlSDT boost amount wanted
     uint128 filled; // amount already filled
-    uint256 escrowRemaining; // remaining escrow in contract for this offer
 }
 
 interface IBoostMarketplace {
@@ -72,7 +71,7 @@ interface IBoostMarketplace {
 
     event OfferUpdated(uint256 indexed offerId, uint256 newAmount, uint256 newPricePerWeek);
 
-    event OfferCancelled(uint256 indexed offerId, uint256 refunded);
+    event OfferCancelled(uint256 indexed offerId);
 
     event OfferAccepted(
         uint256 indexed offerId, address indexed seller, address indexed recipient, uint256 amount, uint256 totalPaid
@@ -94,12 +93,6 @@ interface IBoostMarketplace {
     event CommittedBalanceUpdated(
         address indexed seller, uint256 oldBalance, uint256 newBalance, CommittedBalanceCause cause
     );
-
-    /// @notice Emitted when an offer's escrowed funds change.
-    /// @param offerId The offer ID.
-    /// @param oldEscrowRemaining Previous remaining escrow.
-    /// @param newEscrowRemaining New remaining escrow.
-    event OfferEscrowUpdated(uint256 indexed offerId, uint256 oldEscrowRemaining, uint256 newEscrowRemaining);
 
     ////////////////////////////////////////////////////////////////
     /// --- ERRORS
