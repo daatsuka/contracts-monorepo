@@ -438,6 +438,39 @@ def deposit_for(_addr: address, _value: uint256):
     """
     raise "Migration enabled, no new deposits"
 
+@internal
+def _migrate(_caller: address, _user: address, _recipient: address):
+    """
+    @notice Migrate user's locked SDT to vlSDT, crediting _recipient
+    @dev Transfers full locked amount to vlSDT regardless of remaining lock time.
+         Recipient receives flat voting power in vlSDT immediately.
+         Cannot migrate if the vlSDT contract is not properly set up (transfer reverts)
+    @param _caller The address initiating the migration
+    @param _user The user whose lock to migrate
+    @param _recipient The address to receive the vlSDT position
+    """
+    _locked: LockedBalance = self.locked[_user]
+    value: uint256 = convert(_locked.amount, uint256)
+    assert value > 0  # dev: no lock to migrate
+
+    # Clear user's lock data
+    old_locked: LockedBalance = _locked
+    _locked.amount = 0
+    _locked.end = 0
+    self.locked[_user] = _locked
+
+    # Update supply and checkpoint
+    supply_before: uint256 = self.supply
+    self.supply = supply_before - value
+    self._checkpoint(_user, old_locked, _locked)
+
+    # Transfer SDT to vlSDT and call migrateFrom crediting _recipient
+    assert ERC20(self.token).transfer(self.vlSDT, value)
+    vlSDTInterface(self.vlSDT).migrateFrom(_recipient, value)
+
+    log Migrate(_caller, _recipient, value, block.timestamp)
+    log Supply(supply_before, supply_before - value)
+
 @external
 @nonreentrant('lock')
 def migrateTo(_recipient: address):
@@ -508,39 +541,6 @@ def withdraw():
     assert ERC20(self.token).transfer(msg.sender, value)
 
     log Withdraw(msg.sender, value, block.timestamp)
-    log Supply(supply_before, supply_before - value)
-
-@internal
-def _migrate(_caller: address, _user: address, _recipient: address):
-    """
-    @notice Migrate user's locked SDT to vlSDT, crediting _recipient
-    @dev Transfers full locked amount to vlSDT regardless of remaining lock time.
-         Recipient receives flat voting power in vlSDT immediately.
-         Cannot migrate if the vlSDT contract is not properly set up (transfer reverts)
-    @param _caller The address initiating the migration
-    @param _user The user whose lock to migrate
-    @param _recipient The address to receive the vlSDT position
-    """
-    _locked: LockedBalance = self.locked[_user]
-    value: uint256 = convert(_locked.amount, uint256)
-    assert value > 0  # dev: no lock to migrate
-
-    # Clear user's lock data
-    old_locked: LockedBalance = _locked
-    _locked.amount = 0
-    _locked.end = 0
-    self.locked[_user] = _locked
-
-    # Update supply and checkpoint
-    supply_before: uint256 = self.supply
-    self.supply = supply_before - value
-    self._checkpoint(_user, old_locked, _locked)
-
-    # Transfer SDT to vlSDT and call migrateFrom crediting _recipient
-    assert ERC20(self.token).transfer(self.vlSDT, value)
-    vlSDTInterface(self.vlSDT).migrateFrom(_recipient, value)
-
-    log Migrate(_caller, _recipient, value, block.timestamp)
     log Supply(supply_before, supply_before - value)
 
 @external

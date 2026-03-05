@@ -117,9 +117,11 @@ interface IVeSDT {
     // solhint-disable-next-line func-name-mixedcase
     function deposit_for(address addr, uint256 value) external;
 
-    /// @notice DISABLED in v2 - Always reverts with "Migration enabled, no new deposits"
-    // solhint-disable-next-line func-name-mixedcase
-    function deposit_for_from(address addr, uint256 value) external;
+    /// @notice Migrate caller's locked SDT to vlSDT, crediting a different recipient
+    /// @dev Only the lock owner can choose a custom recipient.
+    ///      Emits Migrate(msg.sender, recipient, amount, timestamp)
+    /// @param recipient Address to receive the vlSDT position
+    function migrateTo(address recipient) external;
 
     // =========================================================================
     //                        MIGRATION FUNCTIONS (v2)

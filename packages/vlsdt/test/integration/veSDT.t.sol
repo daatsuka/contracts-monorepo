@@ -184,13 +184,8 @@ contract VESDTTest is Test {
         veSDT.deposit_for(alice, 1000e18);
     }
 
-    // --- deposit_for_from ---
-
-    function test_depositForFrom_revertsWithMigrationEnabled() public {
-        vm.prank(bob);
-        vm.expectRevert("Migration enabled, no new deposits");
-        veSDT.deposit_for_from(alice, 1000e18);
-    }
+    // --- migrateTo (replaced deposit_for_from slot) ---
+    // Tested in MIGRATE TO section below
 
     // =============================================================
     //                      MIGRATE TESTS
@@ -316,6 +311,145 @@ contract VESDTTest is Test {
 
         vm.prank(alice);
         veSDT.migrate();
+    }
+
+    // =============================================================
+    //                   MIGRATE TO TESTS
+    // =============================================================
+
+    // --- Basic migrateTo ---
+
+    function test_migrateTo_transfersSDTToVlSDT() public {
+        uint256 vlsdtBalanceBefore = sdt.balanceOf(address(vlsdt));
+        uint256 lockedAmount = _getLockedAmount(alice);
+
+        vm.prank(alice);
+        veSDT.migrateTo(charlie);
+
+        assertEq(sdt.balanceOf(address(vlsdt)), vlsdtBalanceBefore + lockedAmount);
+    }
+
+    function test_migrateTo_creditsRecipientInVlSDT() public {
+        uint256 lockedAmount = _getLockedAmount(alice);
+
+        assertEq(vlsdt.balanceOf(charlie), 0);
+
+        vm.prank(alice);
+        veSDT.migrateTo(charlie);
+
+        // Charlie receives the vlSDT, not alice
+        assertEq(vlsdt.balanceOf(charlie), lockedAmount);
+        assertEq(vlsdt.balanceOf(alice), 0);
+    }
+
+    function test_migrateTo_clearsCallerLockData() public {
+        assertGt(_getLockedAmount(alice), 0);
+        assertGt(_getLockedEnd(alice), 0);
+
+        vm.prank(alice);
+        veSDT.migrateTo(charlie);
+
+        assertEq(_getLockedAmount(alice), 0);
+        assertEq(_getLockedEnd(alice), 0);
+    }
+
+    function test_migrateTo_decreasesSupply() public {
+        uint256 supplyBefore = veSDT.supply();
+        uint256 lockedAmount = _getLockedAmount(alice);
+
+        vm.prank(alice);
+        veSDT.migrateTo(charlie);
+
+        assertEq(veSDT.supply(), supplyBefore - lockedAmount);
+    }
+
+    function test_migrateTo_selfIsSameAsMigrate() public {
+        uint256 lockedAmountAlice = _getLockedAmount(alice);
+        uint256 lockedAmountBob = _getLockedAmount(bob);
+
+        // Alice uses migrateTo(self)
+        vm.prank(alice);
+        veSDT.migrateTo(alice);
+
+        // Bob uses migrate()
+        vm.prank(bob);
+        veSDT.migrate();
+
+        // Both should credit themselves
+        assertEq(vlsdt.balanceOf(alice), lockedAmountAlice);
+        assertEq(vlsdt.balanceOf(bob), lockedAmountBob);
+    }
+
+    // --- migrateTo validation ---
+
+    function test_migrateTo_revertsIfNoLock() public {
+        vm.prank(charlie);
+        vm.expectRevert();
+        veSDT.migrateTo(alice);
+    }
+
+    function test_migrateTo_revertsWithZeroRecipient() public {
+        vm.prank(alice);
+        vm.expectRevert();
+        veSDT.migrateTo(address(0));
+    }
+
+    function test_migrateTo_revertsIfAlreadyMigrated() public {
+        vm.prank(alice);
+        veSDT.migrateTo(charlie);
+
+        vm.prank(alice);
+        vm.expectRevert();
+        veSDT.migrateTo(charlie);
+    }
+
+    // --- migrateTo events ---
+
+    function test_migrateTo_emitsMigrateEventWithRecipient() public {
+        uint256 lockedAmount = _getLockedAmount(alice);
+
+        vm.expectEmit(true, true, true, true);
+        emit IVeSDT.Migrate(alice, charlie, lockedAmount, block.timestamp);
+
+        vm.prank(alice);
+        veSDT.migrateTo(charlie);
+    }
+
+    function test_migrateTo_emitsSupplyEvent() public {
+        uint256 supplyBefore = veSDT.supply();
+        uint256 lockedAmount = _getLockedAmount(alice);
+
+        vm.expectEmit(false, false, false, true);
+        emit IVeSDT.Supply(supplyBefore, supplyBefore - lockedAmount);
+
+        vm.prank(alice);
+        veSDT.migrateTo(charlie);
+    }
+
+    // --- migrateTo security ---
+
+    function test_migrateTo_cannotBeCalledByNonOwner() public {
+        // Bob cannot migrate alice's lock to himself
+        // Bob has his own lock, so this migrates BOB's lock, not alice's
+        uint256 aliceAmountBefore = _getLockedAmount(alice);
+
+        vm.prank(bob);
+        veSDT.migrateTo(bob);
+
+        // Alice's lock is untouched
+        assertEq(_getLockedAmount(alice), aliceAmountBefore);
+    }
+
+    function test_migrateTo_forceMigrateCannotRedirectFunds() public {
+        // forceMigrate always credits the user, not a third party
+        uint256 lockedAmount = _getLockedAmount(alice);
+
+        vm.prank(governance);
+        veSDT.forceMigrate(alice);
+
+        // Alice gets her own vlSDT, not governance or anyone else
+        assertEq(vlsdt.balanceOf(alice), lockedAmount);
+        assertEq(vlsdt.balanceOf(governance), 0);
     }
 
     // =============================================================
