@@ -4,7 +4,6 @@ allow_paths = [
     "node_modules/@openzeppelin/contracts-v4",
     "node_modules/@openzeppelin/contracts-upgradeable-v4",
 ]
-no_match_path = "test/invariant/*" # only run invariant tests on specific schedule
 extra_output = ["storageLayout"]
 
 # The veSDT contract is a legacy contract on the v0.2.16 vyper version.

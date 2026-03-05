@@ -8,6 +8,7 @@ import {IBoostRegistry} from "src/interfaces/IBoostRegistry.sol";
 import {vlSDT} from "src/vlSDT.sol";
 import {vlSDTHandler} from "test/invariant/vlSDTHandler.sol";
 import {ActorManager} from "test/invariant/ActorManager.sol";
+import {MockERC20} from "test/mocks/MockERC20.sol";
 
 /// @title vlSDTInvariantTest
 /// @notice Invariant tests for the vlSDT contract
@@ -34,14 +35,12 @@ contract vlSDTInvariantTest is Test {
     // =============================================================
 
     function setUp() external {
-        // Fork mainnet
-        vm.createSelectFork("mainnet", 24_190_376);
-
-        // Setup
-        governance = DAO.GOVERNANCE;
+        // Deploy a mock ERC20 at the hardcoded SDT address so vlSDT can transfer it
+        governance = makeAddr("governance");
+        deployCodeTo("test/mocks/MockERC20.sol:MockERC20", abi.encode("Stake DAO Token", "SDT", uint8(18)), DAO.SDT);
         sdt = IERC20(DAO.SDT);
 
-        // Deploy vlSDT
+        // Deploy vlSDT with a mocked BoostRegistry
         address boostRegistry = makeAddr("boostRegistry");
         vm.mockCall(boostRegistry, abi.encodeWithSelector(IBoostRegistry.delegatedOut.selector), abi.encode(uint256(0)));
         vlsdt = new vlSDT(governance, boostRegistry);
