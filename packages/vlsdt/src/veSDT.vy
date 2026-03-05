@@ -19,10 +19,11 @@
 
      v2 Changes:
      - All deposit functions disabled (create_lock, increase_amount,
-       increase_unlock_time, deposit_for, deposit_for_from)
-     - Added migrate() for users to move to vlSDT
+       increase_unlock_time, deposit_for)
+     - Added migrate() for users to move to vlSDT (self-to-self)
+     - Added migrateTo(_recipient) for users to migrate to a different address
      - Added forceMigrate() for governance and operators to migrate users
-     - Both migration functions check delegation status (protects boost buyers)
+     - forceMigrate always credits the original user (admin cannot redirect)
 """
 
 # Original idea and credit:
@@ -439,14 +440,16 @@ def deposit_for(_addr: address, _value: uint256):
 
 @external
 @nonreentrant('lock')
-def deposit_for_from(_addr: address, _value: uint256):
+def migrateTo(_recipient: address):
     """
-    @notice DISABLED in v2 - Deposit `_value` tokens for `_addr` and add to the lock
-    @dev Migration enabled, no new deposits
-    @param _addr User's wallet address
-    @param _value Amount to add to user's lock
+    @notice Migrate caller's locked SDT to vlSDT, crediting `_recipient`
+    @dev Only the lock owner (msg.sender) can choose a recipient.
+         Recipient must not be the zero address.
+         The SDT is transferred to vlSDT and vlSDT.migrateFrom credits the recipient.
+    @param _recipient Address to receive the vlSDT position
     """
-    raise "Migration enabled, no new deposits"
+    assert _recipient != ZERO_ADDRESS  # dev: recipient cannot be zero address
+    self._migrate(msg.sender, msg.sender, _recipient)
 
 @external
 @nonreentrant('lock')
@@ -508,14 +511,15 @@ def withdraw():
     log Supply(supply_before, supply_before - value)
 
 @internal
-def _migrate(_caller: address, _user: address):
+def _migrate(_caller: address, _user: address, _recipient: address):
     """
-    @notice Migrate user's locked SDT to vlSDT
+    @notice Migrate user's locked SDT to vlSDT, crediting _recipient
     @dev Transfers full locked amount to vlSDT regardless of remaining lock time.
-         User receives flat voting power in vlSDT immediately.
+         Recipient receives flat voting power in vlSDT immediately.
          Cannot migrate if the vlSDT contract is not properly set up (transfer reverts)
     @param _caller The address initiating the migration
     @param _user The user whose lock to migrate
+    @param _recipient The address to receive the vlSDT position
     """
     _locked: LockedBalance = self.locked[_user]
     value: uint256 = convert(_locked.amount, uint256)
@@ -532,11 +536,11 @@ def _migrate(_caller: address, _user: address):
     self.supply = supply_before - value
     self._checkpoint(_user, old_locked, _locked)
 
-    # Transfer SDT to vlSDT and call migrateFrom
+    # Transfer SDT to vlSDT and call migrateFrom crediting _recipient
     assert ERC20(self.token).transfer(self.vlSDT, value)
-    vlSDTInterface(self.vlSDT).migrateFrom(_user, value)
+    vlSDTInterface(self.vlSDT).migrateFrom(_recipient, value)
 
-    log Migrate(_caller, _user, value, block.timestamp)
+    log Migrate(_caller, _recipient, value, block.timestamp)
     log Supply(supply_before, supply_before - value)
 
 @external
@@ -548,7 +552,7 @@ def migrate():
          Caller receives flat voting power in vlSDT immediately.
          Cannot migrate if caller has active outgoing delegations in veBoost.
     """
-    self._migrate(msg.sender, msg.sender)
+    self._migrate(msg.sender, msg.sender, msg.sender)
 
 
 @external
@@ -565,7 +569,7 @@ def forceMigrate(_user: address):
     isAuthorized: bool = isAdmin or isOperator
     assert isAuthorized, "Not authorized" # dev: admin or operator only
 
-    self._migrate(msg.sender, _user)
+    self._migrate(msg.sender, _user, _user)
 
 # The following ERC20/minime-compatible methods are not real balanceOf and supply!
 # They measure the weights for the purpose of voting, so they don't represent
