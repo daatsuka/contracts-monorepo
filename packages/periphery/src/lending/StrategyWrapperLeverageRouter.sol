@@ -35,6 +35,10 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         uint256 minLoanTokenOut;
         // Swap
         bytes swapData;
+        // Token entry params (used by leverageWithToken)
+        address inputToken;
+        uint256 inputAmount;
+        bytes inputSwapData;
     }
 
     error Unauthorized();
@@ -42,6 +46,8 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
     error ZeroAddress();
     error ZeroAmount();
     error InvalidWrapper();
+    error MissingInputSwapData();
+    error MarketMismatch();
 
     event Leverage(
         address indexed user,
@@ -115,7 +121,10 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
                 debtToRepay: 0,
                 collateralToWithdraw: 0,
                 minLoanTokenOut: 0,
-                swapData: swapData
+                swapData: swapData,
+                inputToken: address(0),
+                inputAmount: 0,
+                inputSwapData: ""
             })
         );
 
@@ -123,6 +132,67 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         MORPHO.flashLoan(marketParams.loanToken, flashLoanAmount, callbackData);
 
         emit Leverage(msg.sender, marketParams.id(), initialShares, flashLoanAmount, borrowAmount);
+    }
+
+    /// @notice Leverage with any ERC20 token as entry (atomic)
+    /// @dev When inputToken == loanToken, pass empty inputSwapData and include
+    ///      inputAmount in the leverageSwapData route for a single optimized swap.
+    ///      Caller must have already authorized this contract on Morpho.
+    /// @param wrapper The StrategyWrapper contract for this market
+    /// @param marketParams The Morpho market parameters
+    /// @param inputToken The ERC20 token the user provides as equity
+    /// @param inputAmount Amount of inputToken to take from user
+    /// @param flashLoanAmount Amount of loan token to flashloan
+    /// @param minSharesOut Minimum total RewardVault shares from all swaps
+    /// @param borrowAmount Amount to borrow to repay flashloan
+    /// @param inputSwapData Enso swap: inputToken → RewardVault shares (empty if inputToken == loanToken)
+    /// @param leverageSwapData Enso swap: loan token → RewardVault shares
+    function leverageWithToken(
+        IStrategyWrapper wrapper,
+        MarketParams calldata marketParams,
+        address inputToken,
+        uint256 inputAmount,
+        uint256 flashLoanAmount,
+        uint256 minSharesOut,
+        uint256 borrowAmount,
+        bytes calldata inputSwapData,
+        bytes calldata leverageSwapData
+    ) external nonReentrant {
+        _validateInputs(wrapper, marketParams);
+        require(inputToken != address(0), ZeroAddress());
+        require(inputAmount > 0, ZeroAmount());
+        // Non-loan tokens must provide a swap route, otherwise they'd be stranded
+        if (inputToken != marketParams.loanToken) {
+            require(inputSwapData.length > 0, MissingInputSwapData());
+        }
+
+        // Transfer input tokens from user
+        IERC20(inputToken).safeTransferFrom(msg.sender, address(this), inputAmount);
+
+        // Encode context for callback
+        bytes memory callbackData = abi.encode(
+            FlashLoanContext({
+                user: msg.sender,
+                wrapper: wrapper,
+                marketParams: marketParams,
+                isLeverage: true,
+                initialShares: 0,
+                minSharesOut: minSharesOut,
+                borrowAmount: borrowAmount,
+                debtToRepay: 0,
+                collateralToWithdraw: 0,
+                minLoanTokenOut: 0,
+                swapData: leverageSwapData,
+                inputToken: inputToken,
+                inputAmount: inputAmount,
+                inputSwapData: inputSwapData
+            })
+        );
+
+        // Execute flashloan - callback will handle the rest
+        MORPHO.flashLoan(marketParams.loanToken, flashLoanAmount, callbackData);
+
+        emit Leverage(msg.sender, marketParams.id(), 0, flashLoanAmount, borrowAmount);
     }
 
     /// @notice Deleverage: flashloan → repay → withdraw → claimLiquidation → swap (atomic)
@@ -170,7 +240,10 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
                 debtToRepay: debtToRepay,
                 collateralToWithdraw: collateralToWithdraw,
                 minLoanTokenOut: minLoanTokenOut,
-                swapData: swapData
+                swapData: swapData,
+                inputToken: address(0),
+                inputAmount: 0,
+                inputSwapData: ""
             })
         );
 
@@ -199,21 +272,35 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
     function _executeLeverage(FlashLoanContext memory ctx, uint256 flashLoanAmount) internal {
         IERC20 loanToken = IERC20(ctx.marketParams.loanToken);
         address rewardVault = address(ctx.wrapper.REWARD_VAULT());
+        uint256 totalShares = ctx.initialShares;
 
-        // 1. Swap loan token → RewardVault shares via Enso
+        // 1. Swap input token → RewardVault shares (if input ≠ loan token)
+        if (ctx.inputAmount > 0 && ctx.inputSwapData.length > 0) {
+            uint256 preBalance = IERC20(rewardVault).balanceOf(address(this));
+            IERC20(ctx.inputToken).forceApprove(ENSO, ctx.inputAmount);
+            Address.functionCall(ENSO, ctx.inputSwapData);
+            totalShares += IERC20(rewardVault).balanceOf(address(this)) - preBalance;
+        }
+
+        // 2. Swap loan token → RewardVault shares via Enso
+        //    When inputToken == loanToken, inputAmount sits in the contract
+        //    and gets swapped together with the flashloaned amount.
+        uint256 loanSwapAmount = flashLoanAmount;
+        if (ctx.inputAmount > 0 && ctx.inputSwapData.length == 0) {
+            loanSwapAmount += ctx.inputAmount;
+        }
         uint256 preSwapBalance = IERC20(rewardVault).balanceOf(address(this));
-        loanToken.forceApprove(ENSO, flashLoanAmount);
+        loanToken.forceApprove(ENSO, loanSwapAmount);
         Address.functionCall(ENSO, ctx.swapData);
+        totalShares += IERC20(rewardVault).balanceOf(address(this)) - preSwapBalance;
 
-        uint256 sharesReceived = IERC20(rewardVault).balanceOf(address(this)) - preSwapBalance;
-        require(sharesReceived >= ctx.minSharesOut, SlippageExceeded());
+        require(totalShares >= ctx.minSharesOut, SlippageExceeded());
 
-        // 2. Deposit all shares into StrategyWrapper for user
-        uint256 totalShares = ctx.initialShares + sharesReceived;
+        // 3. Deposit all shares into StrategyWrapper for user
         IERC20(rewardVault).forceApprove(address(ctx.wrapper), totalShares);
         ctx.wrapper.depositShares(totalShares, ctx.user);
 
-        // 3. Borrow from Morpho to repay flashloan
+        // 4. Borrow from Morpho to repay flashloan
         MORPHO.borrow(ctx.marketParams, ctx.borrowAmount, 0, ctx.user, address(this));
     }
 
@@ -258,9 +345,10 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         }
     }
 
-    function _validateInputs(IStrategyWrapper wrapper, MarketParams calldata marketParams) internal pure {
+    function _validateInputs(IStrategyWrapper wrapper, MarketParams calldata marketParams) internal view {
         require(address(wrapper) != address(0), ZeroAddress());
         require(marketParams.collateralToken == address(wrapper), InvalidWrapper());
+        require(Id.unwrap(marketParams.id()) == wrapper.lendingMarketId(), MarketMismatch());
     }
 
 }
