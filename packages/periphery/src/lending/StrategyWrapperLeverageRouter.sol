@@ -320,7 +320,6 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
             Id marketId = ctx.marketParams.id();
             uint128 borrowShares = MORPHO.position(marketId, ctx.user).borrowShares;
             if (borrowShares > 0) {
-                // Approve max since we don't know exact assets until repay
                 loanToken.forceApprove(address(MORPHO), type(uint256).max);
                 MORPHO.repay(ctx.marketParams, 0, borrowShares, ctx.user, "");
             }
@@ -341,13 +340,12 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         IERC20(rewardVault).forceApprove(ENSO, ctx.collateralToWithdraw);
         Address.functionCall(ENSO, ctx.swapData);
 
-        uint256 loanTokenReceived = loanToken.balanceOf(address(this)) - preSwapBalance;
-        require(loanTokenReceived >= ctx.minLoanTokenOut, SlippageExceeded());
+        uint256 postSwapBalance = loanToken.balanceOf(address(this));
+        require(postSwapBalance - preSwapBalance >= ctx.minLoanTokenOut, SlippageExceeded());
 
         // 5. Send excess loan tokens to user (after flashloan repayment)
-        uint256 totalLoanTokens = loanToken.balanceOf(address(this));
-        if (totalLoanTokens > flashLoanAmount) {
-            loanToken.safeTransfer(ctx.user, totalLoanTokens - flashLoanAmount);
+        if (postSwapBalance > flashLoanAmount) {
+            loanToken.safeTransfer(ctx.user, postSwapBalance - flashLoanAmount);
         }
     }
 
