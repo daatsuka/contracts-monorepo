@@ -103,6 +103,10 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
     ) internal {
         address rewardVault = address(wrapper.REWARD_VAULT());
 
+        // Snapshot balances for delta-based refunds
+        uint256 loanSnapshot = IERC20(marketParams.loanToken).balanceOf(address(this));
+        uint256 sharesSnapshot = IERC20(rewardVault).balanceOf(address(this));
+
         // Transfer initial shares from user if provided
         if (initialShares > 0) {
             IERC20(rewardVault).safeTransferFrom(msg.sender, address(this), initialShares);
@@ -130,6 +134,10 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
 
         // Execute flashloan - callback will handle the rest
         MORPHO.flashLoan(marketParams.loanToken, flashLoanAmount, callbackData);
+
+        // Refund any surplus loan tokens or shares (delta only)
+        _refundDelta(msg.sender, marketParams.loanToken, loanSnapshot);
+        _refundDelta(msg.sender, rewardVault, sharesSnapshot);
 
         emit Leverage(msg.sender, marketParams.id(), initialShares, flashLoanAmount, borrowAmount);
     }
@@ -166,8 +174,26 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
             require(inputSwapData.length > 0, MissingInputSwapData());
         }
 
+        _leverageWithTokenInner(wrapper, marketParams, inputToken, inputAmount, flashLoanAmount, minSharesOut, borrowAmount, inputSwapData, leverageSwapData);
+
+        emit Leverage(msg.sender, marketParams.id(), 0, flashLoanAmount, borrowAmount);
+    }
+
+    function _leverageWithTokenInner(
+        IStrategyWrapper wrapper,
+        MarketParams calldata marketParams,
+        address inputToken,
+        uint256 inputAmount,
+        uint256 flashLoanAmount,
+        uint256 minSharesOut,
+        uint256 borrowAmount,
+        bytes calldata inputSwapData,
+        bytes calldata leverageSwapData
+    ) internal {
+        address rewardVault = address(wrapper.REWARD_VAULT());
+
         // Snapshot balances for delta-based refunds
-        uint256[2] memory snapshots = _snapshotBalances(inputToken, marketParams.loanToken);
+        uint256[3] memory snapshots = _snapshotBalances(inputToken, marketParams.loanToken, rewardVault);
 
         // Transfer input tokens from user
         IERC20(inputToken).safeTransferFrom(msg.sender, address(this), inputAmount);
@@ -196,9 +222,7 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         MORPHO.flashLoan(marketParams.loanToken, flashLoanAmount, callbackData);
 
         // Refund any surplus tokens (delta only, ignores pre-existing balances)
-        _refundSurplus(msg.sender, inputToken, marketParams.loanToken, snapshots);
-
-        emit Leverage(msg.sender, marketParams.id(), 0, flashLoanAmount, borrowAmount);
+        _refundSurplus(msg.sender, inputToken, marketParams.loanToken, rewardVault, snapshots);
     }
 
     /// @notice Deleverage: flashloan → repay → withdraw → claimLiquidation → swap (atomic)
@@ -233,6 +257,12 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         uint256 minLoanTokenOut,
         bytes calldata swapData
     ) internal {
+        address rewardVault = address(wrapper.REWARD_VAULT());
+
+        // Snapshot balances for delta-based refunds
+        uint256 loanSnapshot = IERC20(marketParams.loanToken).balanceOf(address(this));
+        uint256 sharesSnapshot = IERC20(rewardVault).balanceOf(address(this));
+
         // Encode context for callback
         bytes memory callbackData = abi.encode(
             FlashLoanContext({
@@ -256,6 +286,10 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         // Execute flashloan - callback will handle the rest
         MORPHO.flashLoan(marketParams.loanToken, flashLoanAmount, callbackData);
 
+        // Refund any surplus loan tokens or shares (delta only)
+        _refundDelta(msg.sender, marketParams.loanToken, loanSnapshot);
+        _refundDelta(msg.sender, rewardVault, sharesSnapshot);
+
         emit Deleverage(msg.sender, marketParams.id(), collateralToWithdraw, debtToRepay);
     }
 
@@ -268,7 +302,7 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         if (ctx.isLeverage) {
             _executeLeverage(ctx, assets);
         } else {
-            _executeDeleverage(ctx, assets);
+            _executeDeleverage(ctx);
         }
 
         // Approve Morpho to pull flashloan repayment
@@ -285,6 +319,7 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
             uint256 preBalance = IERC20(rewardVault).balanceOf(address(this));
             IERC20(ctx.inputToken).forceApprove(ENSO, ctx.inputAmount);
             Address.functionCall(ENSO, ctx.inputSwapData);
+            IERC20(ctx.inputToken).forceApprove(ENSO, 0);
             totalShares += IERC20(rewardVault).balanceOf(address(this)) - preBalance;
         }
 
@@ -298,6 +333,7 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         uint256 preSwapBalance = IERC20(rewardVault).balanceOf(address(this));
         loanToken.forceApprove(ENSO, loanSwapAmount);
         Address.functionCall(ENSO, ctx.swapData);
+        loanToken.forceApprove(ENSO, 0);
         totalShares += IERC20(rewardVault).balanceOf(address(this)) - preSwapBalance;
 
         require(totalShares >= ctx.minSharesOut, SlippageExceeded());
@@ -310,7 +346,7 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         MORPHO.borrow(ctx.marketParams, ctx.borrowAmount, 0, ctx.user, address(this));
     }
 
-    function _executeDeleverage(FlashLoanContext memory ctx, uint256 flashLoanAmount) internal {
+    function _executeDeleverage(FlashLoanContext memory ctx) internal {
         IERC20 loanToken = IERC20(ctx.marketParams.loanToken);
         address rewardVault = address(ctx.wrapper.REWARD_VAULT());
 
@@ -339,25 +375,24 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         uint256 preSwapBalance = loanToken.balanceOf(address(this));
         IERC20(rewardVault).forceApprove(ENSO, ctx.collateralToWithdraw);
         Address.functionCall(ENSO, ctx.swapData);
+        IERC20(rewardVault).forceApprove(ENSO, 0);
 
         uint256 postSwapBalance = loanToken.balanceOf(address(this));
         require(postSwapBalance - preSwapBalance >= ctx.minLoanTokenOut, SlippageExceeded());
 
-        // 5. Send excess loan tokens to user (after flashloan repayment)
-        if (postSwapBalance > flashLoanAmount) {
-            loanToken.safeTransfer(ctx.user, postSwapBalance - flashLoanAmount);
-        }
+        // Surplus loan tokens are refunded by the caller via delta-based _refundDelta
     }
 
-    /// @dev Snapshot balances of inputToken and loanToken for delta-based refunds.
-    ///      Returns [inputTokenBalance, loanTokenBalance]. If inputToken == loanToken,
-    ///      inputTokenBalance is 0 (only loanToken snapshot is used).
-    function _snapshotBalances(address inputToken, address loanToken)
+    /// @dev Snapshot balances for delta-based refunds.
+    ///      Returns [inputTokenBalance, loanTokenBalance, rewardVaultBalance].
+    ///      If inputToken == loanToken, inputTokenBalance is 0.
+    function _snapshotBalances(address inputToken, address loanToken, address rewardVault)
         internal
         view
-        returns (uint256[2] memory snapshots)
+        returns (uint256[3] memory snapshots)
     {
         snapshots[1] = IERC20(loanToken).balanceOf(address(this));
+        snapshots[2] = IERC20(rewardVault).balanceOf(address(this));
         if (inputToken != loanToken) {
             snapshots[0] = IERC20(inputToken).balanceOf(address(this));
         }
@@ -368,20 +403,26 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         address recipient,
         address inputToken,
         address loanToken,
-        uint256[2] memory snapshots
+        address rewardVault,
+        uint256[3] memory snapshots
     ) internal {
         // Refund surplus loan tokens
-        uint256 loanBalance = IERC20(loanToken).balanceOf(address(this));
-        if (loanBalance > snapshots[1]) {
-            IERC20(loanToken).safeTransfer(recipient, loanBalance - snapshots[1]);
-        }
+        _refundDelta(recipient, loanToken, snapshots[1]);
 
         // Refund surplus input tokens (if different from loan token)
         if (inputToken != loanToken) {
-            uint256 inputBalance = IERC20(inputToken).balanceOf(address(this));
-            if (inputBalance > snapshots[0]) {
-                IERC20(inputToken).safeTransfer(recipient, inputBalance - snapshots[0]);
-            }
+            _refundDelta(recipient, inputToken, snapshots[0]);
+        }
+
+        // Refund surplus RewardVault shares
+        _refundDelta(recipient, rewardVault, snapshots[2]);
+    }
+
+    /// @dev Refund surplus of a single token based on delta from snapshot.
+    function _refundDelta(address recipient, address token, uint256 snapshot) internal {
+        uint256 balance = IERC20(token).balanceOf(address(this));
+        if (balance > snapshot) {
+            IERC20(token).safeTransfer(recipient, balance - snapshot);
         }
     }
 
