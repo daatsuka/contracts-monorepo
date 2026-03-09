@@ -166,8 +166,8 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
             require(inputSwapData.length > 0, MissingInputSwapData());
         }
 
-        // Snapshot input token balance for delta-based refund
-        uint256 inputBalanceBefore = IERC20(inputToken).balanceOf(address(this));
+        // Snapshot balances for delta-based refunds
+        uint256[2] memory snapshots = _snapshotBalances(inputToken, marketParams.loanToken);
 
         // Transfer input tokens from user
         IERC20(inputToken).safeTransferFrom(msg.sender, address(this), inputAmount);
@@ -195,19 +195,8 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         // Execute flashloan - callback will handle the rest
         MORPHO.flashLoan(marketParams.loanToken, flashLoanAmount, callbackData);
 
-        // Refund any surplus loan tokens (under-consumed swap, borrowAmount > flashLoanAmount, etc.)
-        uint256 loanTokenSurplus = IERC20(marketParams.loanToken).balanceOf(address(this));
-        if (loanTokenSurplus > 0) {
-            IERC20(marketParams.loanToken).safeTransfer(msg.sender, loanTokenSurplus);
-        }
-
-        // Refund unconsumed input tokens (delta only, ignores pre-existing balances)
-        if (inputToken != marketParams.loanToken) {
-            uint256 inputResidual = IERC20(inputToken).balanceOf(address(this));
-            if (inputResidual > inputBalanceBefore) {
-                IERC20(inputToken).safeTransfer(msg.sender, inputResidual - inputBalanceBefore);
-            }
-        }
+        // Refund any surplus tokens (delta only, ignores pre-existing balances)
+        _refundSurplus(msg.sender, inputToken, marketParams.loanToken, snapshots);
 
         emit Leverage(msg.sender, marketParams.id(), 0, flashLoanAmount, borrowAmount);
     }
@@ -359,6 +348,42 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
         uint256 totalLoanTokens = loanToken.balanceOf(address(this));
         if (totalLoanTokens > flashLoanAmount) {
             loanToken.safeTransfer(ctx.user, totalLoanTokens - flashLoanAmount);
+        }
+    }
+
+    /// @dev Snapshot balances of inputToken and loanToken for delta-based refunds.
+    ///      Returns [inputTokenBalance, loanTokenBalance]. If inputToken == loanToken,
+    ///      inputTokenBalance is 0 (only loanToken snapshot is used).
+    function _snapshotBalances(address inputToken, address loanToken)
+        internal
+        view
+        returns (uint256[2] memory snapshots)
+    {
+        snapshots[1] = IERC20(loanToken).balanceOf(address(this));
+        if (inputToken != loanToken) {
+            snapshots[0] = IERC20(inputToken).balanceOf(address(this));
+        }
+    }
+
+    /// @dev Refund surplus tokens to the user based on delta from snapshots.
+    function _refundSurplus(
+        address recipient,
+        address inputToken,
+        address loanToken,
+        uint256[2] memory snapshots
+    ) internal {
+        // Refund surplus loan tokens
+        uint256 loanBalance = IERC20(loanToken).balanceOf(address(this));
+        if (loanBalance > snapshots[1]) {
+            IERC20(loanToken).safeTransfer(recipient, loanBalance - snapshots[1]);
+        }
+
+        // Refund surplus input tokens (if different from loan token)
+        if (inputToken != loanToken) {
+            uint256 inputBalance = IERC20(inputToken).balanceOf(address(this));
+            if (inputBalance > snapshots[0]) {
+                IERC20(inputToken).safeTransfer(recipient, inputBalance - snapshots[0]);
+            }
         }
     }
 
