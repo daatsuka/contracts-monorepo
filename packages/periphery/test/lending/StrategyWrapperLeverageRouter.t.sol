@@ -3,20 +3,28 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {StrategyWrapperLeverageRouter} from "src/lending/StrategyWrapperLeverageRouter.sol";
-import {MarketParams} from "@shared/src/interfaces/IMorpho.sol";
+import {IMorpho, MarketParams, Id, MarketParamsLib} from "@shared/src/interfaces/IMorpho.sol";
 import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
 
 contract StrategyWrapperLeverageRouterTest is Test {
+    using MarketParamsLib for MarketParams;
+
     StrategyWrapperLeverageRouter public router;
 
-    address constant MORPHO = 0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb;
+    IMorpho constant MORPHO = IMorpho(0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb);
     address constant ENSO = 0x80EbA3855878739F4710233A8a19d89Bdd2ffB8E;
+    bytes32 constant MARKET_ID = 0xa67cfcdf2a2637c78fd6e1879e27448be7abe90c6ef1be4a1ca4337db886c8e3;
+    address constant COLLATERAL = 0xF7dAf52958690F1dc89CD377d638e9Fc94E76ACF;
 
+    IStrategyWrapper wrapper;
+    MarketParams marketParams;
     address user;
 
     function setUp() public {
         vm.createSelectFork("mainnet", 24_189_504);
-        router = new StrategyWrapperLeverageRouter(MORPHO, ENSO);
+        router = new StrategyWrapperLeverageRouter(address(MORPHO), ENSO);
+        marketParams = MORPHO.idToMarketParams(Id.wrap(MARKET_ID));
+        wrapper = IStrategyWrapper(COLLATERAL);
         user = makeAddr("user");
     }
 
@@ -25,7 +33,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
     //////////////////////////////////////////////////////////////*/
 
     function test_constructorSetsImmutables() public view {
-        assertEq(address(router.MORPHO()), MORPHO);
+        assertEq(address(router.MORPHO()), address(MORPHO));
         assertEq(router.ENSO(), ENSO);
     }
 
@@ -36,7 +44,7 @@ contract StrategyWrapperLeverageRouterTest is Test {
 
     function test_constructorRevertsOnZeroEnso() public {
         vm.expectRevert(StrategyWrapperLeverageRouter.ZeroAddress.selector);
-        new StrategyWrapperLeverageRouter(MORPHO, address(0));
+        new StrategyWrapperLeverageRouter(address(MORPHO), address(0));
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -61,13 +69,54 @@ contract StrategyWrapperLeverageRouterTest is Test {
     }
 
     function test_leverageRevertsOnInvalidWrapper() public {
-        IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
         MarketParams memory params;
         params.collateralToken = makeAddr("wrongToken");
 
         vm.prank(user);
         vm.expectRevert(StrategyWrapperLeverageRouter.InvalidWrapper.selector);
         router.leverage(wrapper, params, 0, 1000, 0, 1000, "");
+    }
+
+    function test_leverageRevertsOnMarketMismatch() public {
+        MarketParams memory badParams = marketParams;
+        badParams.lltv = 1; // Different LLTV → different market ID
+        badParams.collateralToken = address(wrapper);
+
+        vm.prank(user);
+        vm.expectRevert(StrategyWrapperLeverageRouter.MarketMismatch.selector);
+        router.leverage(wrapper, badParams, 0, 1000, 0, 1000, "");
+    }
+
+    /*//////////////////////////////////////////////////////////////
+                        LEVERAGE WITH TOKEN
+    //////////////////////////////////////////////////////////////*/
+
+    function test_leverageWithTokenRevertsOnZeroInputToken() public {
+        vm.prank(user);
+        vm.expectRevert(StrategyWrapperLeverageRouter.ZeroAddress.selector);
+        router.leverageWithToken(wrapper, marketParams, address(0), 1000, 5000, 0, 5000, "", "");
+    }
+
+    function test_leverageWithTokenRevertsOnZeroInputAmount() public {
+        vm.prank(user);
+        vm.expectRevert(StrategyWrapperLeverageRouter.ZeroAmount.selector);
+        router.leverageWithToken(wrapper, marketParams, marketParams.loanToken, 0, 5000, 0, 5000, "", "");
+    }
+
+    function test_leverageWithTokenRevertsOnMissingInputSwapData() public {
+        address randomToken = makeAddr("WETH");
+
+        vm.prank(user);
+        vm.expectRevert(StrategyWrapperLeverageRouter.MissingInputSwapData.selector);
+        router.leverageWithToken(wrapper, marketParams, randomToken, 1000, 5000, 0, 5000, "", "");
+    }
+
+    function test_leverageWithTokenAllowsEmptyInputSwapDataForLoanToken() public {
+        // Should NOT revert with MissingInputSwapData when inputToken == loanToken
+        // Will revert later (no approval/balance), but the validation passes
+        vm.prank(user);
+        vm.expectRevert(); // reverts on safeTransferFrom, not MissingInputSwapData
+        router.leverageWithToken(wrapper, marketParams, marketParams.loanToken, 1000, 5000, 0, 5000, "", "");
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -83,17 +132,12 @@ contract StrategyWrapperLeverageRouterTest is Test {
     }
 
     function test_deleverageRevertsOnZeroCollateral() public {
-        IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
-        MarketParams memory params;
-        params.collateralToken = address(wrapper);
-
         vm.prank(user);
         vm.expectRevert(StrategyWrapperLeverageRouter.ZeroAmount.selector);
-        router.deleverage(wrapper, params, 1000, 1000, 0, 900, "");
+        router.deleverage(wrapper, marketParams, 1000, 1000, 0, 900, "");
     }
 
     function test_deleverageRevertsOnInvalidWrapper() public {
-        IStrategyWrapper wrapper = IStrategyWrapper(makeAddr("wrapper"));
         MarketParams memory params;
         params.collateralToken = makeAddr("wrongToken");
 

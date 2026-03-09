@@ -302,6 +302,14 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
 
         // 4. Borrow from Morpho to repay flashloan
         MORPHO.borrow(ctx.marketParams, ctx.borrowAmount, 0, ctx.user, address(this));
+
+        // 5. Refund any residual input tokens (partial-fill protection)
+        if (ctx.inputToken != address(0) && ctx.inputToken != ctx.marketParams.loanToken) {
+            uint256 residual = IERC20(ctx.inputToken).balanceOf(address(this));
+            if (residual > 0) {
+                IERC20(ctx.inputToken).safeTransfer(ctx.user, residual);
+            }
+        }
     }
 
     function _executeDeleverage(FlashLoanContext memory ctx, uint256 flashLoanAmount) internal {

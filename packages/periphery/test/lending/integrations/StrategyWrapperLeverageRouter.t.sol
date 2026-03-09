@@ -62,12 +62,29 @@ contract MockEnsoRouter is Test {
         deal(loanToken, msg.sender, IERC20(loanToken).balanceOf(msg.sender) + amountOut);
     }
 
+    /// @notice Swap arbitrary token → RewardVault shares (uses a fixed rate for simplicity)
+    /// @param tokenIn The input token address
+    /// @param amountIn Amount of input token
+    /// @param rateE18 Exchange rate: 1 tokenIn = rateE18 / 1e18 RewardVault shares
+    function swapTokenToCollateral(address tokenIn, uint256 amountIn, uint256 rateE18) external returns (uint256 amountOut) {
+        IERC20(tokenIn).safeTransferFrom(msg.sender, address(this), amountIn);
+        amountOut = amountIn * rateE18 / 1e18;
+        amountOut = amountOut * (10_000 - slippageBps) / 10_000;
+
+        // Mint LP tokens and deposit into RewardVault to get shares
+        deal(lpToken, address(this), amountOut);
+        rewardVault.deposit(amountOut, msg.sender, address(0));
+    }
+
     fallback(bytes calldata data) external returns (bytes memory) {
         bytes4 selector = bytes4(data[:4]);
         if (selector == this.swapLoanToCollateral.selector) {
             return abi.encode(this.swapLoanToCollateral(abi.decode(data[4:], (uint256))));
         } else if (selector == this.swapCollateralToLoan.selector) {
             return abi.encode(this.swapCollateralToLoan(abi.decode(data[4:], (uint256))));
+        } else if (selector == this.swapTokenToCollateral.selector) {
+            (address tokenIn, uint256 amountIn, uint256 rateE18) = abi.decode(data[4:], (address, uint256, uint256));
+            return abi.encode(this.swapTokenToCollateral(tokenIn, amountIn, rateE18));
         }
         revert("MockEnsoRouter: unknown selector");
     }
@@ -262,6 +279,131 @@ contract StrategyWrapperLeverageRouterIntegrationTest is Test {
         Position memory posAfter = MORPHO.position(Id.wrap(MARKET_ID), user);
         assertEq(posAfter.borrowShares, posBefore.borrowShares, "Debt should be unchanged");
         assertLt(posAfter.collateral, posBefore.collateral, "Collateral should decrease");
+    }
+
+    /*//////////////////////////////////////////////////////////////
+                      LEVERAGE WITH TOKEN TESTS
+    //////////////////////////////////////////////////////////////*/
+
+    function test_leverageWithToken_loanToken() public {
+        // User enters with 1000 USDC as equity, 5x leverage
+        uint256 inputAmount = 1000e6;
+        uint256 flashLoanAmount = 4000e6;
+        uint256 totalSwapAmount = inputAmount + flashLoanAmount; // 5000 USDC
+        uint256 borrowAmount = flashLoanAmount; // Borrow only enough to repay flashloan
+
+        deal(USDC, user, inputAmount);
+
+        vm.startPrank(user);
+        wrapper.setOperator(address(router));
+        IERC20(USDC).approve(address(router), inputAmount);
+        MORPHO.setAuthorization(address(router), true);
+
+        // inputSwapData is empty since inputToken == loanToken
+        // leverageSwapData swaps the combined amount (inputAmount + flashLoanAmount)
+        bytes memory leverageSwapData =
+            abi.encodeWithSelector(MockEnsoRouter.swapLoanToCollateral.selector, totalSwapAmount);
+
+        router.leverageWithToken(
+            wrapper, marketParams, USDC, inputAmount, flashLoanAmount, 4900e18, borrowAmount, "", leverageSwapData
+        );
+
+        MORPHO.setAuthorization(address(router), false);
+        vm.stopPrank();
+
+        Position memory position = MORPHO.position(Id.wrap(MARKET_ID), user);
+        assertGt(position.collateral, 0, "Should have collateral");
+        assertGt(position.borrowShares, 0, "Should have debt");
+        assertEq(IERC20(USDC).balanceOf(user), 0, "User USDC should be fully spent");
+    }
+
+    function test_leverageWithToken_nonLoanToken() public {
+        // User enters with WETH as equity
+        address WETH = 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2;
+        uint256 inputAmount = 1e18; // 1 WETH
+        uint256 flashLoanAmount = 5000e6;
+        uint256 borrowAmount = flashLoanAmount;
+
+        deal(WETH, user, inputAmount);
+
+        vm.startPrank(user);
+        wrapper.setOperator(address(router));
+        IERC20(WETH).approve(address(router), inputAmount);
+        MORPHO.setAuthorization(address(router), true);
+
+        // Swap 1: WETH → RewardVault shares (1 WETH ≈ 2000 shares at rate 2000e18)
+        bytes memory inputSwapData =
+            abi.encodeWithSelector(MockEnsoRouter.swapTokenToCollateral.selector, WETH, inputAmount, 2000e18);
+        // Swap 2: flashloaned USDC → RewardVault shares
+        bytes memory leverageSwapData =
+            abi.encodeWithSelector(MockEnsoRouter.swapLoanToCollateral.selector, flashLoanAmount);
+
+        router.leverageWithToken(
+            wrapper, marketParams, WETH, inputAmount, flashLoanAmount, 0, borrowAmount, inputSwapData, leverageSwapData
+        );
+
+        MORPHO.setAuthorization(address(router), false);
+        vm.stopPrank();
+
+        Position memory position = MORPHO.position(Id.wrap(MARKET_ID), user);
+        assertGt(position.collateral, 0, "Should have collateral");
+        assertGt(position.borrowShares, 0, "Should have debt");
+        assertEq(IERC20(WETH).balanceOf(user), 0, "User WETH should be fully spent");
+    }
+
+    function test_leverageWithToken_loanToken_noFlashloan() public {
+        // User enters with USDC only, no leverage (1x) — flashloan 0 won't work,
+        // so use minimal flashloan and borrow to match
+        uint256 inputAmount = 1000e6;
+        // Minimal leverage: flashloan small amount, borrow same to repay
+        uint256 flashLoanAmount = 100e6;
+        uint256 totalSwapAmount = inputAmount + flashLoanAmount;
+        uint256 borrowAmount = flashLoanAmount;
+
+        deal(USDC, user, inputAmount);
+
+        vm.startPrank(user);
+        wrapper.setOperator(address(router));
+        IERC20(USDC).approve(address(router), inputAmount);
+        MORPHO.setAuthorization(address(router), true);
+
+        bytes memory leverageSwapData =
+            abi.encodeWithSelector(MockEnsoRouter.swapLoanToCollateral.selector, totalSwapAmount);
+
+        router.leverageWithToken(
+            wrapper, marketParams, USDC, inputAmount, flashLoanAmount, 0, borrowAmount, "", leverageSwapData
+        );
+
+        MORPHO.setAuthorization(address(router), false);
+        vm.stopPrank();
+
+        Position memory position = MORPHO.position(Id.wrap(MARKET_ID), user);
+        assertGt(position.collateral, 0, "Should have collateral");
+        assertGt(position.borrowShares, 0, "Should have minimal debt");
+    }
+
+    function test_leverageWithToken_revertsOnSlippage() public {
+        uint256 inputAmount = 1000e6;
+        uint256 flashLoanAmount = 4000e6;
+        uint256 totalSwapAmount = inputAmount + flashLoanAmount;
+
+        deal(USDC, user, inputAmount);
+
+        vm.startPrank(user);
+        wrapper.setOperator(address(router));
+        IERC20(USDC).approve(address(router), inputAmount);
+        MORPHO.setAuthorization(address(router), true);
+
+        bytes memory leverageSwapData =
+            abi.encodeWithSelector(MockEnsoRouter.swapLoanToCollateral.selector, totalSwapAmount);
+
+        // Require unrealistically high minSharesOut
+        vm.expectRevert(StrategyWrapperLeverageRouter.SlippageExceeded.selector);
+        router.leverageWithToken(
+            wrapper, marketParams, USDC, inputAmount, flashLoanAmount, 100_000e18, flashLoanAmount, "", leverageSwapData
+        );
+
+        vm.stopPrank();
     }
 
     /*//////////////////////////////////////////////////////////////
