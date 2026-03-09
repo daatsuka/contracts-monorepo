@@ -115,8 +115,15 @@ contract StrategyWrapperLeverageRouterTest is Test {
         // Should NOT revert with MissingInputSwapData when inputToken == loanToken
         // Will revert later (no approval/balance), but the validation passes
         vm.prank(user);
-        vm.expectRevert(); // reverts on safeTransferFrom, not MissingInputSwapData
-        router.leverageWithToken(wrapper, marketParams, marketParams.loanToken, 1000, 5000, 0, 5000, "", "");
+        try router.leverageWithToken(wrapper, marketParams, marketParams.loanToken, 1000, 5000, 0, 5000, "", "") {
+            // If it succeeds, that's fine too
+        } catch (bytes memory reason) {
+            // It should revert on safeTransferFrom or later, NOT on MissingInputSwapData
+            assertFalse(
+                keccak256(reason) == keccak256(abi.encodeWithSelector(StrategyWrapperLeverageRouter.MissingInputSwapData.selector)),
+                "Should not revert with MissingInputSwapData for loan token"
+            );
+        }
     }
 
     /*//////////////////////////////////////////////////////////////

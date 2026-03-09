@@ -166,6 +166,9 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
             require(inputSwapData.length > 0, MissingInputSwapData());
         }
 
+        // Snapshot input token balance for delta-based refund
+        uint256 inputBalanceBefore = IERC20(inputToken).balanceOf(address(this));
+
         // Transfer input tokens from user
         IERC20(inputToken).safeTransferFrom(msg.sender, address(this), inputAmount);
 
@@ -191,6 +194,20 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
 
         // Execute flashloan - callback will handle the rest
         MORPHO.flashLoan(marketParams.loanToken, flashLoanAmount, callbackData);
+
+        // Refund any surplus loan tokens (under-consumed swap, borrowAmount > flashLoanAmount, etc.)
+        uint256 loanTokenSurplus = IERC20(marketParams.loanToken).balanceOf(address(this));
+        if (loanTokenSurplus > 0) {
+            IERC20(marketParams.loanToken).safeTransfer(msg.sender, loanTokenSurplus);
+        }
+
+        // Refund unconsumed input tokens (delta only, ignores pre-existing balances)
+        if (inputToken != marketParams.loanToken) {
+            uint256 inputResidual = IERC20(inputToken).balanceOf(address(this));
+            if (inputResidual > inputBalanceBefore) {
+                IERC20(inputToken).safeTransfer(msg.sender, inputResidual - inputBalanceBefore);
+            }
+        }
 
         emit Leverage(msg.sender, marketParams.id(), 0, flashLoanAmount, borrowAmount);
     }
@@ -302,14 +319,6 @@ contract StrategyWrapperLeverageRouter is IMorphoFlashLoanCallback, ReentrancyGu
 
         // 4. Borrow from Morpho to repay flashloan
         MORPHO.borrow(ctx.marketParams, ctx.borrowAmount, 0, ctx.user, address(this));
-
-        // 5. Refund any residual input tokens (partial-fill protection)
-        if (ctx.inputToken != address(0) && ctx.inputToken != ctx.marketParams.loanToken) {
-            uint256 residual = IERC20(ctx.inputToken).balanceOf(address(this));
-            if (residual > 0) {
-                IERC20(ctx.inputToken).safeTransfer(ctx.user, residual);
-            }
-        }
     }
 
     function _executeDeleverage(FlashLoanContext memory ctx, uint256 flashLoanAmount) internal {
