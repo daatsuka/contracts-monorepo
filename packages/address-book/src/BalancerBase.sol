@@ -14,15 +14,15 @@ library BalancerStrategy {
 
     address internal constant STRATEGY = 0xE1F55D0fF61e0437dc62ecC9c4B702f5Ff76b865;
 
-    address internal constant AURA_SIDECAR_IMPLEMENTATION = 0xA20543BF26D8F85613767f20a4Ffb85f7dd2a6a7;
+    address internal constant AURA_SIDECAR_IMPLEMENTATION = 0xA20543BF26D8F85613767f20a4Ffb85f7dd2A6a7;
     address internal constant AURA_SIDECAR_FACTORY = 0x2A198E3c2064561f21fD82D815Bd9fe2d4AcC99D;
 
     address internal constant ALLOCATOR = 0x18e8A91764F07ecaBB904de3D41934748754B657;
-    address internal constant FACTORY = 0xf61c1bDdFc0702d78267aDc17d35bB8B13ABd8cC;
+    address internal constant FACTORY = 0xf61c1bDdFc0702d78267aDc17D35bB8B13ABd8cC;
 
     address internal constant BOOST_PROVIDER_ADAPTER = 0xE25217F8FD0e96A95F1cFd0130810C893a000E4f;
 
-    address internal constant REWARD_VAULT_IMPLEMENTATION = 0xE83CEaf7e5dBC05b0cC4e5791e93809778E3a8CD;
+    address internal constant REWARD_VAULT_IMPLEMENTATION = 0xE83CEaf7e5dBC05b0cC4e5791e93809778E3A8CD;
     address internal constant REWARD_RECEIVER_IMPLEMENTATION = 0xE0e22de5d898Aeb29092Adc38Ac9050b81877cEa;
 }
 
