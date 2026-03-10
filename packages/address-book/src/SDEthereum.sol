@@ -140,6 +140,7 @@ library Lending {
     ///////////////////////////////////////////////////////////////
     address internal constant PUBLIC_FACTORY_MONOLITHIC = 0xf863337EE1a65Ec8c95392c8Aaa8eDEd86b7B80f;
     address internal constant LIQUIDATION_MODULE = 0x2e8328b978558FA01715F2220D07801DD0882621;
+    address internal constant LEVERAGE_ROUTER = 0x07fa4Cca2A020fa9477eF7db5848bD976b64EeBC;
 }
 
 library Zap {
