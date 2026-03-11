@@ -97,10 +97,7 @@ const PROTOCOL_INFO = {
  *   Fully qualified (all four fields):
  *     { file: "SDEthereum", chain: "ethereum", library: "Lending", key: "DEPRECATED_ORACLE" }
  */
-const SKIP = [
-	{ file: /^External/ },
-	{ library: /Protocol$/ },
-];
+const SKIP = [{ file: /^External/ }];
 
 /**
  * Tests whether a value matches a pattern (exact string or RegExp).
