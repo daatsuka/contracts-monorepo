@@ -78,13 +78,13 @@ Both versions expose the same public interface.
    - V1 has `DENOM_INDEX = 0`, so this reduces to `min(1, price(coin1->coin0), ...) * v`.
    - V2 allows any denomination. Re-denomination uses ratios of `price_oracle` values.
    - The min clamp enforces a lower bound (the oracle never scales `get_virtual_price` upward).
+   - **Parity invariant:** the `min(..., 1)` clamp assumes every pool coin trades at or below 1:1 with the denomination coin under normal conditions. This holds for pegged stable pairs (USDC/USDT, wBTC/tBTC) and yield-bearing wrappers (whose appreciation is already absorbed by `get_virtual_price` via `stored_rates`). It does **not** hold for pools where a coin legitimately trades above the denomination coin; in such pools the clamp would permanently suppress the oracle price below fair value. Only onboard pools that satisfy this parity assumption.
 3. **Denomination -> USD hops**
    - Multiply the 18-decimal LP-in-denom value by each Chainlink hop feed, dividing out feed decimals in-flight. Heartbeats are enforced per hop.
    - Keep the hop chain as short as possible. Each feed introduces latency, staleness risk, and conversion error.
 4. **USD -> quote asset**
    - Divide by the quote asset's USD feed (if needed), then apply the global `SCALE_FACTOR` (`10^(scalingExponent + quoteDecimals + quoteFeedDecimals - 18)`).
 5. **Result**
-
    - `price()` outputs the LP value in the quote asset with the configured precision. If the quote asset equals the denomination coin, the quote feed is skipped and only scaling is applied.
 
    Full hop chain example:
@@ -119,17 +119,23 @@ Only after the asset passes these checks should you proceed with the oracle conf
 1. **Implements `price_oracle`**
    - StableSwap or StableSwap-NG pools expose either `price_oracle()` (2-coin, no arg) or `price_oracle(i)` (N-coin). Pools without it are unsupported.
 2. **Healthy liquidity and flow**
-   - High TVL and organic volume keep Curve's EMA robust and manipulation costly. If a pool goes hours without trades, the EMA stagnates and the oracle lags behind real prices. Avoid low-TVL or silent pools; the oracle assumes active secondary markets.
+   - Curve's EMA `price_oracle` only updates when someone transacts with the pool (swaps, non-proportional adds/removes). Between transactions, the EMA decays toward `last_spot` (the spot price recorded at the time of the last trade), regardless of what happens on external markets. The decay speed is governed by `ma_exp_time` (the pool's EMA time constant, typically 866 seconds in StableSwap-NG). After roughly 5 time constants (~72 minutes for 866s), the EMA has fully converged to `last_spot`.
+   - **Why volume matters:** in an active pool, arbitrageurs continuously trade against external prices, injecting fresh spot prices into the EMA every few seconds or minutes. In a quiet pool, `last_spot` can be hours old, and the EMA faithfully converges toward a stale value while external markets diverge. The oracle becomes blind to price movements that happen outside the pool.
+   - **Concrete risk for lending:** if a pool asset depegs on external venues but no one trades in the Curve pool, the oracle continues to report a healthy price. Borrowers can take out loans against overvalued LP collateral. By the time someone finally trades (or the curator intervenes), the position may already be underwater. The LLTV buffer must be wide enough to absorb this gap.
+   - **Minimum expectations:** verify that the pool receives organic trade flow frequently enough to keep the EMA responsive. A pool that goes hours without a trade is unsuitable. Monitor `ma_last_time` (the timestamp of the last EMA-updating interaction) and alert if the gap exceeds a defined threshold (for example, twice the pool's `ma_exp_time`).
 3. **Credible USD feeds for denomination hops**
    - Prefer coins with direct USD feeds or short, well-maintained hop chains.
    - If the denomination coin is a wrapper (wstETH, sDAI, etc.), the first hop **must** price the principal token (stETH, DAI, etc.). `get_virtual_price` already accounts for wrapper rates.
    - Assumption: the token being denominated trades on secondary markets at roughly fair value and is likely to continue doing so. If there is no deep, liquid market, a market-based oracle will not protect lenders. In that case, reconsider listing the asset.
 4. **Implementation hygiene**
    - Avoid pools containing native ETH or ERC-777 tokens unless the upstream `get_virtual_price` implementation is protected against read-only reentrancy.
+   - **`get_virtual_price` inflation via donation:** directly transferring tokens into a pool contract (without calling `exchange` or `add_liquidity`) can inflate the pool's working balances and push `get_virtual_price` upward without minting new LP tokens. The min clamp does not protect against this because `get_virtual_price` is a multiplier, not a clamped value. Modern StableSwap-NG pools mitigate this by tracking internal balances separately from `balanceOf`, but older plain StableSwap pools may use raw `balanceOf`. Before listing, verify that the pool computes `D` from stored internal balances rather than live token balances to confirm donation attacks cannot inflate `get_virtual_price`.
    - Amplification (A), swap fee, and `offpeg_fee_multiplier` dictate how fast EMA reacts to stress. Extremely high A flattens the curve and hides imbalance until the tail, while very low A makes slippage spike. Abnormally high fees or off-peg multipliers slow correction because each trade is expensive. Favor pools whose parameters match their asset mix and have proven run time.
+   - **EMA time constant (`ma_exp_time`):** check the pool's `ma_exp_time` before listing. This parameter controls how quickly `price_oracle` tracks spot price changes. A typical StableSwap-NG value is 866 seconds (~14 minutes). Pools with unusually long time constants will lag more during genuine price movements. Pools with very short time constants are cheaper to manipulate via repeated small trades. Since `ma_exp_time` can be changed by Curve governance, monitor for on-chain parameter updates after listing and reassess the market if the value changes significantly.
    - The oracle inherits Curve's flash-manipulation resistance: `price_oracle` is an EMA and `get_virtual_price` is invariant-based, so single-block flash loans cannot skew readings. Still, avoid pools that have disabled the EMA via governance.
 5. **Governance / LP composition**
    - Monitor concentration. Pools dominated by a single LP (>40-50 percent) or top five LPs (>70-80 percent) pose coordination risks.
+   - **Post-listing response:** these thresholds must be monitored continuously, not just at onboarding. If concentration breaches occur after listing, consider reducing LLTV or freezing new borrows until the situation resolves. A large concentrated LP withdrawing (especially imbalanced via `remove_liquidity_one_coin`) can simultaneously crash `get_virtual_price`, spike pool imbalance, and destroy the liquidity that arbitrageurs need to keep the EMA accurate. Define escalation thresholds and response playbooks for each market before going live.
 
 ## Denomination strategy
 
@@ -163,7 +169,7 @@ A market-based oracle reacts as fast as the underlying markets. Curators should 
 
 1. **Flash drop & rebound**
    - Example: a volatile asset gaps down 10 percent on a single venue, then recovers within minutes.
-   - Response: Curve's EMA smooths one-block manipulation, but hop heartbeats and LLTV must still be short and agile. Keep hop feeds on minute-level heartbeats when possible, and set alerts on EMA vs spot spreads so off-chain operators can react before liquidators miss their window.
+   - Response: Curve's EMA smooths one-block manipulation, but the EMA will lag the flash event by design. The real defense is LLTV headroom: the gap between LLTV and the point where bad debt begins must be wide enough that positions remain solvent until the EMA catches up. Chainlink hop feeds typically update on 1-hour or 24-hour heartbeats (not faster), so do not rely on hop feed speed to track intra-hour volatility. Set alerts on EMA vs external spot spreads so off-chain operators can react if the gap exceeds a defined threshold (for example 2-3 percent).
 2. **Slow bleed / persistent depeg**
    - Example: a stablecoin drifts 1-2 percent off its peg for hours.
    - Response: Curve's EMA follows actual trades and will reflect the bleed. Monitor anchor spread (coin0 vs coin1 vs external USD feeds) and define deviation + timelock thresholds that trigger LLTV cuts, borrow freezes, or oracle migrations if the market cannot self-correct.
@@ -253,7 +259,7 @@ Adjust addresses, heartbeats, and scaling exponents to match your deployment env
    - Tier B (moderate TVL/volume): 55-65 percent LLTV.
    - Tier C (thin TVL or exotic assets): avoid listing.
    - Lower LLTV when hop chains lengthen, assets carry redemption risk, or pools are LP-concentrated.
-   - These LLTV bands are intentionally conservative heuristics. Curators ultimately remain responsible for their own market configurations. Adjust only if you fully understand the liquidation and oracle risks. Stake DAO cannot be responsible for the misconfiguration of a market or the usage of his oracles.
+   - These LLTV bands are intentionally conservative heuristics. Curators ultimately remain responsible for their own market configurations. Adjust only if you fully understand the liquidation and oracle risks. Stake DAO cannot be responsible for the misconfiguration of a market or the usage of its oracles.
 3. **Kill switch / downgrade**
    - Freeze new borrows or cut LLTV when feeds are stale, pool TVL collapses, imbalance spikes, or governance parameters change abruptly.
    - Upgrading from V1 to V2 is optional. If you do so, migrate cautiously because the configuration surface (denomination and hop chains) changes.
