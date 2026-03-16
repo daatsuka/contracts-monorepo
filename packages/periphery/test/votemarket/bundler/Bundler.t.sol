@@ -7,8 +7,8 @@ import {Oracle} from "@votemarket/src/oracle/Oracle.sol";
 import {OracleLens} from "@votemarket/src/oracle/OracleLens.sol";
 import {Verifier} from "@votemarket/src/verifiers/Verifier.sol";
 import {Votemarket} from "@votemarket/src/Votemarket.sol";
-import {Bundler} from "src/votemarket-infra/bundler/Bundler.sol";
-import {Bridge} from "src/votemarket-infra/bundler/Bridge.sol";
+import {Bundler} from "src/votemarket/bundler/Bundler.sol";
+import {Bridge} from "src/votemarket/bundler/Bridge.sol";
 
 contract BundlerTest is Test {
     address public constant deployer = 0x000755Fbe4A24d7478bfcFC1E561AfCE82d1ff62;

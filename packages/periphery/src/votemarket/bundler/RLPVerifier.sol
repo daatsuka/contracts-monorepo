@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity 0.8.28;
 
-import "src/votemarket-infra/interfaces/IRLPVerifier.sol";
+import "src/votemarket/interfaces/IRLPVerifier.sol";
 
 abstract contract RLPVerifier {
     function setBlockData(address verifier, bytes calldata blockHeader, bytes calldata proof)

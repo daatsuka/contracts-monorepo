@@ -4,8 +4,8 @@ pragma solidity ^0.8.28;
 import "@solady/src/auth/Ownable.sol";
 import "@solady/src/utils/SafeTransferLib.sol";
 import "@votemarket/src/interfaces/IVotemarket.sol";
-import "src/votemarket-infra/interfaces/ILaPoste.sol";
-import "src/votemarket-infra/interfaces/ITokenFactory.sol";
+import "src/votemarket/interfaces/ILaPoste.sol";
+import "src/votemarket/interfaces/ITokenFactory.sol";
 
 /// @notice A module for creating and managing campaigns from L1.
 contract CampaignRemoteManager is Ownable {

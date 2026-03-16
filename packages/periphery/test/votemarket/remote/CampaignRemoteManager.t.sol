@@ -5,9 +5,9 @@ import {Test} from "forge-std/src/Test.sol";
 import {Ownable} from "@solady/src/auth/Ownable.sol";
 import {Votemarket} from "@votemarket/src/Votemarket.sol";
 import {MockOracleLens} from "@votemarket/test/mocks/OracleLens.sol";
-import {ILaPoste} from "src/votemarket-infra/interfaces/ILaPoste.sol";
-import {CampaignRemoteManager} from "src/votemarket-infra/remote/CampaignRemoteManager.sol";
-import {FakeToken} from "test/votemarket-infra/mocks/FakeToken.sol";
+import {ILaPoste} from "src/votemarket/interfaces/ILaPoste.sol";
+import {CampaignRemoteManager} from "src/votemarket/remote/CampaignRemoteManager.sol";
+import {FakeToken} from "test/votemarket/mocks/FakeToken.sol";
 
 contract CampaignRemoteManagerTest is Test {
     CampaignRemoteManager public campaignRemoteManager;

@@ -26,7 +26,7 @@ Periphery hosts Stake DAO's satellite products that build on top of the core `st
 
 - **Router** (`src/router/`) – Universal entrypoint that orchestrates Stake DAO deposits, withdrawals, migrations, claims, and zaps through delegatecall-based modules. See `src/router/README.md` for full architecture, safety guidance, and examples.
 - **Lending** (`src/lending/`) – Infrastructure to list Stake DAO vault positions as lending collateral: wrappers, Curve LP oracles, market factories, and liquidation helpers (currently targeting Morpho Blue). Documentation lives in `src/lending/README.md`.
-- **Votemarket Infra** (`src/votemarket-infra/`) – Cross-chain infrastructure and helper contracts for Votemarket (remote campaign management, L1 block oracle updates, bundler, hooks, and integration helpers).
+- **Votemarket Infra** (`src/votemarket/`) – Cross-chain infrastructure and helper contracts for Votemarket (remote campaign management, L1 block oracle updates, bundler, hooks, and integration helpers).
 
 ## Working With The Package
 

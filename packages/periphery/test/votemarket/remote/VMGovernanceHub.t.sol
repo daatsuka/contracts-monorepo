@@ -5,9 +5,9 @@ import {Test} from "forge-std/src/Test.sol";
 import {Ownable} from "@solady/src/auth/Ownable.sol";
 import {Oracle} from "@votemarket/src/oracle/Oracle.sol";
 import {Votemarket} from "@votemarket/src/Votemarket.sol";
-import {ILaPoste} from "src/votemarket-infra/interfaces/ILaPoste.sol";
-import {Remote} from "src/votemarket-infra/remote/Remote.sol";
-import {VMGovernanceHub} from "src/votemarket-infra/remote/VMGovernanceHub.sol";
+import {ILaPoste} from "src/votemarket/interfaces/ILaPoste.sol";
+import {Remote} from "src/votemarket/remote/Remote.sol";
+import {VMGovernanceHub} from "src/votemarket/remote/VMGovernanceHub.sol";
 
 contract VMGovernanceHubTest is Test {
     VMGovernanceHub public vmGovernanceHub;

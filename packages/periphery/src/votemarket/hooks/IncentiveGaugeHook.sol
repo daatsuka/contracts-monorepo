@@ -3,9 +3,9 @@ pragma solidity 0.8.28;
 
 import "@solady/src/utils/SafeTransferLib.sol";
 import "@votemarket/src/interfaces/IVotemarket.sol";
-import "src/votemarket-infra/interfaces/ILaPoste.sol";
-import "src/votemarket-infra/interfaces/IRemote.sol";
-import "src/votemarket-infra/interfaces/ITokenFactory.sol";
+import "src/votemarket/interfaces/ILaPoste.sol";
+import "src/votemarket/interfaces/IRemote.sol";
+import "src/votemarket/interfaces/ITokenFactory.sol";
 
 /// @title IncentiveGaugeHook - Hook to redistribute unspent campaign rewards (leftovers) to Merkl
 /// @notice This hook collects campaign leftovers on L2 and bridges them to Ethereum mainnet

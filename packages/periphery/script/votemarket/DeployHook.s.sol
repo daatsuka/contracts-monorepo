@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Script} from "forge-std/src/Script.sol";
-import {LeftoverDistributorHook} from "src/votemarket-infra/hooks/LeftoverDistributorHook.sol";
+import {LeftoverDistributorHook} from "src/votemarket/hooks/LeftoverDistributorHook.sol";
 
 interface ICreate3Factory {
     function deployCreate3(bytes32 salt, bytes memory code) external returns (address);

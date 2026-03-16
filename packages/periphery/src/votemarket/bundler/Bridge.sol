@@ -2,8 +2,8 @@
 pragma solidity 0.8.28;
 
 import "@solady/src/utils/SafeTransferLib.sol";
-import "src/votemarket-infra/interfaces/ILaPoste.sol";
-import "src/votemarket-infra/interfaces/ITokenFactory.sol";
+import "src/votemarket/interfaces/ILaPoste.sol";
+import "src/votemarket/interfaces/ITokenFactory.sol";
 
 abstract contract Bridge {
     /// @notice The La Poste address.

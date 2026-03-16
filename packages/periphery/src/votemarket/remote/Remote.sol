@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {SafeTransferLib} from "@solady/src/utils/SafeTransferLib.sol";
-import {ILaPoste} from "src/votemarket-infra/interfaces/ILaPoste.sol";
+import {ILaPoste} from "src/votemarket/interfaces/ILaPoste.sol";
 
 /// @notice A module for sending and receiving messages from La Poste.
 abstract contract Remote {

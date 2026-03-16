@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {Script} from "forge-std/src/Script.sol";
 import {Votemarket} from "@votemarket/src/Votemarket.sol";
-import {CampaignRemoteManager} from "src/votemarket-infra/remote/CampaignRemoteManager.sol";
+import {CampaignRemoteManager} from "src/votemarket/remote/CampaignRemoteManager.sol";
 
 interface ICreate3Factory {
     function deployCreate3(bytes32 salt, bytes memory code) external returns (address);

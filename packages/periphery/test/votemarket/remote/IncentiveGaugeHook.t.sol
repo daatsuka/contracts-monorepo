@@ -4,10 +4,10 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {Votemarket} from "@votemarket/src/Votemarket.sol";
 import {MockOracleLens} from "@votemarket/test/mocks/OracleLens.sol";
-import {IncentiveGaugeHook} from "src/votemarket-infra/hooks/IncentiveGaugeHook.sol";
-import {ILaPoste} from "src/votemarket-infra/interfaces/ILaPoste.sol";
-import {CampaignRemoteManager} from "src/votemarket-infra/remote/CampaignRemoteManager.sol";
-import {FakeToken} from "test/votemarket-infra/mocks/FakeToken.sol";
+import {IncentiveGaugeHook} from "src/votemarket/hooks/IncentiveGaugeHook.sol";
+import {ILaPoste} from "src/votemarket/interfaces/ILaPoste.sol";
+import {CampaignRemoteManager} from "src/votemarket/remote/CampaignRemoteManager.sol";
+import {FakeToken} from "test/votemarket/mocks/FakeToken.sol";
 
 contract IncentiveGaugeHookTest is Test {
     CampaignRemoteManager public campaignRemoteManager;

@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Script} from "forge-std/src/Script.sol";
-import {CampaignRemoteManager} from "src/votemarket-infra/remote/CampaignRemoteManager.sol";
+import {CampaignRemoteManager} from "src/votemarket/remote/CampaignRemoteManager.sol";
 
 interface ImmutableCreate2Factory {
     function safeCreate2(bytes32, bytes memory) external;

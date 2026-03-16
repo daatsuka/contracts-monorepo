@@ -3,8 +3,8 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {IVotemarket, Campaign} from "@votemarket/src/interfaces/IVotemarket.sol";
-import {LeftoverDistributorHook} from "src/votemarket-infra/hooks/LeftoverDistributorHook.sol";
-import {FakeToken} from "test/votemarket-infra/mocks/FakeToken.sol";
+import {LeftoverDistributorHook} from "src/votemarket/hooks/LeftoverDistributorHook.sol";
+import {FakeToken} from "test/votemarket/mocks/FakeToken.sol";
 
 contract LeftoverDistributorTest is Test {
     FakeToken rewardToken;

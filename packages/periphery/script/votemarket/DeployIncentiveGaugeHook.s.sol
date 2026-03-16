@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Script} from "forge-std/src/Script.sol";
-import {IncentiveGaugeHook} from "src/votemarket-infra/hooks/IncentiveGaugeHook.sol";
+import {IncentiveGaugeHook} from "src/votemarket/hooks/IncentiveGaugeHook.sol";
 
 interface ImmutableCreate2Factory {
     function safeCreate2(bytes32, bytes memory) external;

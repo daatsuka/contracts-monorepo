@@ -2,8 +2,8 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
-import {FakeToken} from "test/votemarket-infra/mocks/FakeToken.sol";
-import {DepositHelper} from "src/votemarket-infra/helpers/YBHelper.sol";
+import {FakeToken} from "test/votemarket/mocks/FakeToken.sol";
+import {DepositHelper} from "src/votemarket/helpers/YBHelper.sol";
 import {IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
 
 contract DepositHelperSettersTest is Test {

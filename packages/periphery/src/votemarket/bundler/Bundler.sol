@@ -3,9 +3,9 @@ pragma solidity 0.8.28;
 
 /// External Libraries
 import "@solady/src/utils/Multicallable.sol";
-import "src/votemarket-infra/bundler/Bridge.sol";
-import "src/votemarket-infra/bundler/RLPVerifier.sol";
-import "src/votemarket-infra/bundler/VM.sol";
+import "src/votemarket/bundler/Bridge.sol";
+import "src/votemarket/bundler/RLPVerifier.sol";
+import "src/votemarket/bundler/VM.sol";
 
 /// @notice A multicall wrapper for the VM and Verifier contracts to help with batch operations.
 contract Bundler is VM, RLPVerifier, Multicallable, Bridge {

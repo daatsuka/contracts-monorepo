@@ -5,7 +5,7 @@ import {Ownable} from "@solady/src/auth/Ownable.sol";
 import {SafeTransferLib} from "@solady/src/utils/SafeTransferLib.sol";
 import {IOracle} from "@votemarket/src/interfaces/IOracle.sol";
 import {IVotemarket} from "@votemarket/src/interfaces/IVotemarket.sol";
-import {Remote} from "src/votemarket-infra/remote/Remote.sol";
+import {Remote} from "src/votemarket/remote/Remote.sol";
 
 /// @notice A module for creating and managing campaigns from L1.
 contract VMGovernanceHub is Remote, Ownable {
