@@ -1118,6 +1118,21 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
         wrapper.claimExtraRewards(user, tokens);
     }
 
+    /// @notice Claiming extra rewards with an empty token array must not revert and must return an empty array
+    function test_claimExtraRewards_noRevertWhenEmptyTokenArray() external {
+        AccountPosition memory position = fuzzedPosition;
+        address user = position.account;
+        vm.label(user, "User");
+        RewardVault rewardVault = RewardVault(address(wrapper.REWARD_VAULT()));
+
+        _depositIntoWrapper(rewardVault, user, position.baseAmount);
+
+        // Claim with an empty token array: must not revert, must return empty array
+        vm.prank(user);
+        uint256[] memory amounts = wrapper.claimExtraRewards(user, new address[](0));
+        assertEq(amounts.length, 0, "Should return empty array when no tokens requested");
+    }
+
     ///////////////////////////////////////////////////////////////
     // --- INTERNAL UTILS FUNCTIONS
     ///////////////////////////////////////////////////////////////

@@ -152,7 +152,6 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
 
     error ZeroAmount();
     error ZeroAddress();
-    error InvalidTokens();
     error InvalidMarket();
     error MarketAlreadySet();
     error WrapperNotInitialized();
@@ -393,7 +392,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
         internal
         returns (uint256[] memory amounts)
     {
-        require(tokens.length > 0, InvalidTokens());
+        if (tokens.length == 0) return amounts;
         require(account != address(0), ZeroAddress());
 
         // 1. Update the reward state for all the extra reward tokens
