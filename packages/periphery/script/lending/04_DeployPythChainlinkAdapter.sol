@@ -13,7 +13,7 @@ contract PythAggregatorV3Deployment is Script {
         address pyth = vm.envOr("PYTH", External.PYTH_CORE);
 
         vm.startBroadcast();
-        adapter = new PythChainlinkAdapter(pyth, pythPriceFeed);
+        adapter = new PythChainlinkAdapter(pyth, pythPriceFeed, 24 hours);
         vm.stopBroadcast();
     }
 }

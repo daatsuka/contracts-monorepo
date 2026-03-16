@@ -255,26 +255,42 @@ interface IPyth {
 ///      https://github.com/zerolend/pyth-oracles/blob/master/contracts/PythAggregatorV3.sol
 //       Original license found under licenses/zerolend-pyth-oracles.md
 contract PythChainlinkAdapter {
-    bytes32 public priceFeedId;
-    IPyth public pyth;
+    bytes32 public immutable PRICE_FEED_ID;
+    IPyth public immutable PYTH;
+    /// @notice Maximum age (in seconds) of a Pyth price before it is considered stale.
+    uint256 public immutable MAX_STALENESS;
+    /// @notice Cached decimals value, stored once at construction to avoid repeated external calls.
+    uint8 public immutable DECIMALS;
 
-    constructor(address _pyth, bytes32 _priceFeedId) {
-        priceFeedId = _priceFeedId;
-        pyth = IPyth(_pyth);
+    error StalePrice();
+
+    constructor(address _pyth, bytes32 _priceFeedId, uint256 _maxStaleness) {
+        PYTH = IPyth(_pyth);
+        PRICE_FEED_ID = _priceFeedId;
+        MAX_STALENESS = _maxStaleness;
+
+        // Cache decimals from the feed's exponent (immutable per feed)
+        Price memory price = IPyth(_pyth).getPriceUnsafe(_priceFeedId);
+        DECIMALS = uint8(uint32(-price.expo));
+    }
+
+    /// @dev Fetches the price from Pyth and reverts if it is older than MAX_STALENESS.
+    function _getFreshPrice() internal view returns (Price memory price) {
+        price = PYTH.getPriceUnsafe(PRICE_FEED_ID);
+        require(price.publishTime > block.timestamp - MAX_STALENESS, StalePrice());
     }
 
     function latestAnswer() public view virtual returns (int256) {
-        Price memory price = pyth.getPriceUnsafe(priceFeedId);
+        Price memory price = _getFreshPrice();
         return int256(price.price);
     }
 
     function latestTimestamp() public view returns (uint256) {
-        Price memory price = pyth.getPriceUnsafe(priceFeedId);
+        Price memory price = _getFreshPrice();
         return price.publishTime;
     }
 
     function latestRound() public view returns (uint256) {
-        // use timestamp as the round id
         return latestTimestamp();
     }
 
@@ -291,7 +307,7 @@ contract PythChainlinkAdapter {
         view
         returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)
     {
-        Price memory price = pyth.getPriceUnsafe(priceFeedId);
+        Price memory price = _getFreshPrice();
         return (_roundId, int256(price.price), price.publishTime, price.publishTime, _roundId);
     }
 
@@ -300,14 +316,13 @@ contract PythChainlinkAdapter {
         view
         returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)
     {
-        Price memory price = pyth.getPriceUnsafe(priceFeedId);
+        Price memory price = _getFreshPrice();
         roundId = uint80(price.publishTime);
         return (roundId, int256(price.price), price.publishTime, price.publishTime, roundId);
     }
 
     function decimals() public view virtual returns (uint8) {
-        Price memory price = pyth.getPriceUnsafe(priceFeedId);
-        return uint8(-1 * int8(price.expo));
+        return DECIMALS;
     }
 
     function description() public pure returns (string memory) {
