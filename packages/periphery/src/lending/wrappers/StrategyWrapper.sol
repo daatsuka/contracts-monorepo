@@ -48,6 +48,12 @@ interface IAccountant {
 ///        - While the ERC20 tokens are held (even as collateral in lending markets), users can claim both main protocol rewards and extra rewards
 ///        - Handles the edge case where the main reward token is also listed as an extra reward
 ///        - Integrates with Stake DAO's reward and checkpointing logic to ensure users always receive the correct rewards, regardless of the custody
+///        - Extra reward transfers use a dual-mode failure strategy (TransferFailureMode):
+///          during user-initiated claims, a failing transfer reverts to protect the user from silent reward loss;
+///          during liquidation, a failing transfer is silently skipped so that reverting extra reward tokens
+///          (e.g. blacklisted recipient, paused token) cannot block liquidation resolution and create bad debt.
+///          As a complementary mitigation, the RewardVault registrar should avoid adding extra reward tokens
+///          with custom transfer logic (pausable, blacklistable, etc.).
 /// @dev   CRITICAL SECURITY ASSUMPTION: This contract assumes that no external
 ///        contract can claim rewards on behalf of this contract. The RewardVault
 ///        and Accountant must never implement claim-on-behalf-of functionality
@@ -102,6 +108,14 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
         mapping(address token => uint256 amount) rewardPerTokenPaid;
     }
 
+    /// @notice Controls whether extra reward transfer failures revert or are silently skipped.
+    /// @dev    Revert: used for user-initiated claims where losing rewards is unacceptable.
+    ///         Silent: used during liquidation where protocol liveness takes priority over extra rewards.
+    enum TransferFailureMode {
+        Revert,
+        Silent
+    }
+
     /// @notice The ID of the lending market this token is expected to interact with
     bytes32 public lendingMarketId;
 
@@ -153,6 +167,8 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     error NotAuthorizedToWithdrawCollateral();
     /// @dev The caller is not allowed to deposit or claim on behalf of another account
     error Unauthorized();
+    /// @dev An extra reward token transfer failed (returned false or reverted)
+    error TransferFailed();
 
     /// @param rewardVault The reward vault contract
     /// @param lendingProtocol The lending protocol contract
@@ -281,7 +297,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
         require(amount > 0, ZeroAmount());
 
         // 1. Claim all the pending rewards (main + extra)
-        _claimAllRewards(msg.sender);
+        _claimAllRewards(msg.sender, TransferFailureMode.Revert);
 
         // 2. Update the internal user checkpoint
         UserCheckpoint storage checkpoint = userCheckpoints[msg.sender];
@@ -349,7 +365,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
         if (receiver == address(0)) receiver = msg.sender;
         require(_isAllowed(receiver), Unauthorized());
 
-        return _claimExtraRewards(REWARD_VAULT.getRewardTokens(), receiver);
+        return _claimExtraRewards(REWARD_VAULT.getRewardTokens(), receiver, TransferFailureMode.Revert);
     }
 
     /// @notice Claims the rewards for the given extra reward tokens for the caller
@@ -365,10 +381,18 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
         if (receiver == address(0)) receiver = msg.sender;
         require(_isAllowed(receiver), Unauthorized());
 
-        return _claimExtraRewards(tokens, receiver);
+        return _claimExtraRewards(tokens, receiver, TransferFailureMode.Revert);
     }
 
-    function _claimExtraRewards(address[] memory tokens, address account) internal returns (uint256[] memory amounts) {
+    /// @param failureMode Controls behavior when an extra reward token transfer fails.
+    ///        Revert: reverts the transaction (user-initiated claims, no silent reward loss).
+    ///        Silent: skips the failed transfer (liquidation path, protocol liveness over extra rewards).
+    /// @dev   Extra reward tokens are added by the RewardVault registrar. To mitigate this risk,
+    ///        avoid registering extra reward tokens with custom transfer logic (pausable, blacklistable, etc.).
+    function _claimExtraRewards(address[] memory tokens, address account, TransferFailureMode failureMode)
+        internal
+        returns (uint256[] memory amounts)
+    {
         require(tokens.length > 0, InvalidTokens());
         require(account != address(0), ZeroAddress());
 
@@ -387,8 +411,17 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
             if (reward > 0) {
                 checkpoint.rewardPerTokenPaid[token] = extraRewardPerToken[token];
                 amounts[i] = reward; // Store the claimed amount
-                // ! safeTransfer would allow the account to block liquidation
-                ERC20(token).transfer(account, reward);
+
+                try IERC20(token).transfer(account, reward) returns (bool success) {
+                    if (!success) {
+                        if (failureMode == TransferFailureMode.Revert) revert TransferFailed();
+                        continue;
+                    }
+                } catch {
+                    if (failureMode == TransferFailureMode.Revert) revert TransferFailed();
+                    continue;
+                }
+
                 emit Claimed(token, account, reward);
             }
         }
@@ -397,9 +430,10 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
     }
 
     /// @notice Claims pending main + extra rewards for the account
-    function _claimAllRewards(address account) internal {
+    /// @param failureMode Controls behavior when an extra reward token transfer fails.
+    function _claimAllRewards(address account, TransferFailureMode failureMode) internal {
         _claim(account);
-        _claimExtraRewards(REWARD_VAULT.getRewardTokens(), account);
+        _claimExtraRewards(REWARD_VAULT.getRewardTokens(), account, failureMode);
     }
 
     ///////////////////////////////////////////////////////////////
@@ -413,7 +447,7 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
         bool hasExistingBalance = checkpoint.balance != 0;
 
         // 2. For existing users, claim rewards first (this already updates checkpoints)
-        if (hasExistingBalance) _claimAllRewards(account);
+        if (hasExistingBalance) _claimAllRewards(account, TransferFailureMode.Revert);
 
         checkpoint.balance += amount;
 
@@ -565,7 +599,9 @@ contract StrategyWrapper is ERC20, IStrategyWrapper, Ownable, ReentrancyGuardTra
         require(internalVictimBalance - victimBalance >= liquidatedAmount, InvalidLiquidation());
 
         // 4. Claim the accrued rewards for the victim and reduce his internal balance
-        _claimAllRewards(victim);
+        //    Silent: extra reward transfer failures are skipped to prevent reverting tokens
+        //    (blacklisted, paused) from blocking liquidation resolution.
+        _claimAllRewards(victim, TransferFailureMode.Silent);
         userCheckpoints[victim].balance -= liquidatedAmount;
 
         // 5. Burn the liquidated amount and transfer the underlying RewardVault shares back to the liquidator

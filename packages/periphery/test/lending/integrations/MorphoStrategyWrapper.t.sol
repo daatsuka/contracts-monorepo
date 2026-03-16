@@ -851,6 +851,274 @@ contract MorphoStrategyWrapperIntegrationTest is CurveMainnetIntegrationTest {
     }
 
     ///////////////////////////////////////////////////////////////
+    // --- TRANSFER FAILURE MODE TESTS
+    ///////////////////////////////////////////////////////////////
+
+    /// @notice Liquidation must succeed even when an extra reward token reverts on transfer (e.g. blacklisted victim)
+    function test_liquidation_succeedsWhenExtraRewardReverts() external {
+        AccountPosition memory position = fuzzedPosition;
+        uint256 rewardAmount = fuzzedReward;
+        address user = position.account;
+        vm.label(user, "User");
+        RewardVault rewardVault = RewardVault(address(wrapper.REWARD_VAULT()));
+
+        // Add an extra reward token that will revert on transfer
+        vm.mockCall(
+            address(protocolController),
+            abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
+            abi.encode(true)
+        );
+        rewardVault.addRewardToken(External.WETH, address(this));
+
+        // 1. User deposits and borrows
+        MarketParams memory marketParams = morpho.idToMarketParams(Id.wrap(wrapper.lendingMarketId()));
+        _depositIntoWrapper(rewardVault, user, position.baseAmount);
+
+        uint256 borrowAmount;
+        Position memory _position = morpho.position(Id.wrap(wrapper.lendingMarketId()), user);
+        {
+            uint256 collateralPrice = IOracle(marketParams.oracle).price();
+            uint256 maxBorrow =
+                uint256(_position.collateral).mulDivDown(collateralPrice, 1e36).wMulDown(marketParams.lltv);
+            uint256 buffer = maxBorrow / 1e6;
+            if (buffer == 0) buffer = 1;
+            borrowAmount = maxBorrow - buffer;
+        }
+        {
+            uint256 supplyAmount = vm.randomUint(borrowAmount, borrowAmount * 10);
+            deal(marketParams.loanToken, address(this), supplyAmount);
+            IERC20(marketParams.loanToken).approve(address(morpho), supplyAmount);
+            morpho.supply({
+                marketParams: marketParams, assets: supplyAmount, shares: 0, onBehalf: address(this), data: hex""
+            });
+        }
+        vm.prank(user);
+        morpho.borrow(marketParams, borrowAmount, 0, user, user);
+        _position = morpho.position(Id.wrap(wrapper.lendingMarketId()), user);
+
+        // 2. Inject extra rewards and wait
+        uint128 extraRewardAmount = 1e20;
+        deal(External.WETH, address(this), extraRewardAmount);
+        IERC20(External.WETH).approve(address(rewardVault), extraRewardAmount);
+        rewardVault.depositRewards(External.WETH, extraRewardAmount);
+        simulateRewards(rewardVault, rewardAmount);
+        deal(address(rewardToken), address(accountant), rewardAmount);
+        skip(7 days);
+        harvest();
+
+        // Verify user has pending extra rewards
+        assertGt(wrapper.getPendingExtraRewards(user, External.WETH), 0, "Should have pending extra rewards");
+
+        // 3. Mock WETH to revert on any transfer to the user (simulates blacklisted recipient)
+        vm.mockCallRevert(
+            External.WETH, abi.encodeWithSelector(IERC20.transfer.selector, user), "BLACKLISTED"
+        );
+
+        // 4. Liquidate: must succeed despite the reverting extra reward token
+        address liquidator = makeAddr("liquidator");
+        address liquidatorModule = address(new MorphoLiquidationModule(liquidator));
+        _simulatePriceDecrease(marketParams.oracle, 200, 8000);
+
+        bytes memory swapData;
+        {
+            bytes[] memory actions = new bytes[](2);
+            actions[0] = abi.encode(
+                address(rewardVault),
+                abi.encodeWithSelector(IERC20.approve.selector, address(fakeAMM), uint256(_position.collateral))
+            );
+            actions[1] = abi.encode(
+                address(fakeAMM),
+                abi.encodeWithSelector(
+                    FakeAMM.swap.selector, address(rewardVault), marketParams.loanToken, uint256(_position.collateral)
+                )
+            );
+            swapData = abi.encode(actions);
+        }
+
+        vm.prank(liquidator);
+        MorphoLiquidationModule(liquidatorModule)
+            .liquidate(marketParams, user, uint256(_position.collateral), uint256(0), swapData);
+
+        // 5. Verify liquidation completed: collateral fully seized, module holds nothing
+        assertEq(IERC20(marketParams.collateralToken).totalSupply(), 0, "All collateral should be seized");
+        assertEq(
+            IERC20(address(rewardVault)).balanceOf(liquidatorModule), 0, "Module should hold no vault shares"
+        );
+
+        // 6. Main CRV rewards should still have been sent to the user (CRV does not revert)
+        assertGt(IERC20(CurveProtocol.CRV).balanceOf(user), 0, "Main rewards should still be claimed");
+
+        // 7. Extra reward (WETH) was skipped due to the mock revert, user received nothing
+        assertEq(IERC20(External.WETH).balanceOf(user), 0, "Extra rewards should be skipped on revert");
+    }
+
+    /// @notice Liquidation must succeed even when an extra reward token returns false on transfer
+    function test_liquidation_succeedsWhenExtraRewardReturnsFalse() external {
+        AccountPosition memory position = fuzzedPosition;
+        uint256 rewardAmount = fuzzedReward;
+        address user = position.account;
+        vm.label(user, "User");
+        RewardVault rewardVault = RewardVault(address(wrapper.REWARD_VAULT()));
+
+        vm.mockCall(
+            address(protocolController),
+            abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
+            abi.encode(true)
+        );
+        rewardVault.addRewardToken(External.WETH, address(this));
+
+        MarketParams memory marketParams = morpho.idToMarketParams(Id.wrap(wrapper.lendingMarketId()));
+        _depositIntoWrapper(rewardVault, user, position.baseAmount);
+
+        uint256 borrowAmount;
+        Position memory _position = morpho.position(Id.wrap(wrapper.lendingMarketId()), user);
+        {
+            uint256 collateralPrice = IOracle(marketParams.oracle).price();
+            uint256 maxBorrow =
+                uint256(_position.collateral).mulDivDown(collateralPrice, 1e36).wMulDown(marketParams.lltv);
+            uint256 buffer = maxBorrow / 1e6;
+            if (buffer == 0) buffer = 1;
+            borrowAmount = maxBorrow - buffer;
+        }
+        {
+            uint256 supplyAmount = vm.randomUint(borrowAmount, borrowAmount * 10);
+            deal(marketParams.loanToken, address(this), supplyAmount);
+            IERC20(marketParams.loanToken).approve(address(morpho), supplyAmount);
+            morpho.supply({
+                marketParams: marketParams, assets: supplyAmount, shares: 0, onBehalf: address(this), data: hex""
+            });
+        }
+        vm.prank(user);
+        morpho.borrow(marketParams, borrowAmount, 0, user, user);
+        _position = morpho.position(Id.wrap(wrapper.lendingMarketId()), user);
+
+        uint128 extraRewardAmount = 1e20;
+        deal(External.WETH, address(this), extraRewardAmount);
+        IERC20(External.WETH).approve(address(rewardVault), extraRewardAmount);
+        rewardVault.depositRewards(External.WETH, extraRewardAmount);
+        simulateRewards(rewardVault, rewardAmount);
+        deal(address(rewardToken), address(accountant), rewardAmount);
+        skip(7 days);
+        harvest();
+
+        assertGt(wrapper.getPendingExtraRewards(user, External.WETH), 0, "Should have pending extra rewards");
+
+        // Mock WETH transfer to return false (simulates a token that signals failure without reverting)
+        vm.mockCall(
+            External.WETH, abi.encodeWithSelector(IERC20.transfer.selector, user), abi.encode(false)
+        );
+
+        // Liquidate: must succeed despite the false-returning extra reward token
+        address liquidator = makeAddr("liquidator");
+        address liquidatorModule = address(new MorphoLiquidationModule(liquidator));
+        _simulatePriceDecrease(marketParams.oracle, 200, 8000);
+
+        bytes memory swapData;
+        {
+            bytes[] memory actions = new bytes[](2);
+            actions[0] = abi.encode(
+                address(rewardVault),
+                abi.encodeWithSelector(IERC20.approve.selector, address(fakeAMM), uint256(_position.collateral))
+            );
+            actions[1] = abi.encode(
+                address(fakeAMM),
+                abi.encodeWithSelector(
+                    FakeAMM.swap.selector, address(rewardVault), marketParams.loanToken, uint256(_position.collateral)
+                )
+            );
+            swapData = abi.encode(actions);
+        }
+
+        vm.prank(liquidator);
+        MorphoLiquidationModule(liquidatorModule)
+            .liquidate(marketParams, user, uint256(_position.collateral), uint256(0), swapData);
+
+        assertEq(IERC20(marketParams.collateralToken).totalSupply(), 0, "All collateral should be seized");
+    }
+
+    /// @notice User-initiated extra reward claim must revert when a token reverts on transfer
+    function test_claimExtraRewards_revertsWhenTokenReverts() external {
+        AccountPosition memory position = fuzzedPosition;
+        uint256 rewardAmount = fuzzedReward;
+        address user = position.account;
+        vm.label(user, "User");
+        RewardVault rewardVault = RewardVault(address(wrapper.REWARD_VAULT()));
+
+        vm.mockCall(
+            address(protocolController),
+            abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
+            abi.encode(true)
+        );
+        rewardVault.addRewardToken(External.WETH, address(this));
+
+        _depositIntoWrapper(rewardVault, user, position.baseAmount);
+
+        uint128 extraRewardAmount = 1e20;
+        deal(External.WETH, address(this), extraRewardAmount);
+        IERC20(External.WETH).approve(address(rewardVault), extraRewardAmount);
+        rewardVault.depositRewards(External.WETH, extraRewardAmount);
+        simulateRewards(rewardVault, rewardAmount);
+        deal(address(rewardToken), address(accountant), rewardAmount);
+        skip(7 days);
+        harvest();
+
+        assertGt(wrapper.getPendingExtraRewards(user, External.WETH), 0, "Should have pending extra rewards");
+
+        // Mock WETH to revert on transfer to the user
+        vm.mockCallRevert(
+            External.WETH, abi.encodeWithSelector(IERC20.transfer.selector, user), "BLACKLISTED"
+        );
+
+        // User-initiated claim must revert (Revert mode protects user from silent reward loss)
+        address[] memory tokens = new address[](1);
+        tokens[0] = External.WETH;
+        vm.prank(user);
+        vm.expectRevert(StrategyWrapper.TransferFailed.selector);
+        wrapper.claimExtraRewards(user, tokens);
+    }
+
+    /// @notice User-initiated extra reward claim must revert when a token returns false
+    function test_claimExtraRewards_revertsWhenTokenReturnsFalse() external {
+        AccountPosition memory position = fuzzedPosition;
+        uint256 rewardAmount = fuzzedReward;
+        address user = position.account;
+        vm.label(user, "User");
+        RewardVault rewardVault = RewardVault(address(wrapper.REWARD_VAULT()));
+
+        vm.mockCall(
+            address(protocolController),
+            abi.encodeWithSelector(IProtocolController.isRegistrar.selector, address(this)),
+            abi.encode(true)
+        );
+        rewardVault.addRewardToken(External.WETH, address(this));
+
+        _depositIntoWrapper(rewardVault, user, position.baseAmount);
+
+        uint128 extraRewardAmount = 1e20;
+        deal(External.WETH, address(this), extraRewardAmount);
+        IERC20(External.WETH).approve(address(rewardVault), extraRewardAmount);
+        rewardVault.depositRewards(External.WETH, extraRewardAmount);
+        simulateRewards(rewardVault, rewardAmount);
+        deal(address(rewardToken), address(accountant), rewardAmount);
+        skip(7 days);
+        harvest();
+
+        assertGt(wrapper.getPendingExtraRewards(user, External.WETH), 0, "Should have pending extra rewards");
+
+        // Mock WETH transfer to return false
+        vm.mockCall(
+            External.WETH, abi.encodeWithSelector(IERC20.transfer.selector, user), abi.encode(false)
+        );
+
+        // User-initiated claim must revert (Revert mode catches false return value)
+        address[] memory tokens = new address[](1);
+        tokens[0] = External.WETH;
+        vm.prank(user);
+        vm.expectRevert(StrategyWrapper.TransferFailed.selector);
+        wrapper.claimExtraRewards(user, tokens);
+    }
+
+    ///////////////////////////////////////////////////////////////
     // --- INTERNAL UTILS FUNCTIONS
     ///////////////////////////////////////////////////////////////
 
