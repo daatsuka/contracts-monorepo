@@ -15,6 +15,8 @@ contract RouterModuleERC20Manager is RouterModuleBase {
     string public constant name = type(RouterModuleERC20Manager).name;
     string public constant version = "2.2.0";
 
+    error ETHSweepFailed();
+
     function transferFromPermit2(
         IERC20 token,
         uint256 amount,
@@ -36,5 +38,15 @@ contract RouterModuleERC20Manager is RouterModuleBase {
             uint256 balance = IERC20(tokens[i]).balanceOf(address(this));
             if (balance > 0) IERC20(tokens[i]).safeTransfer(msg.sender, balance);
         }
+    }
+
+    /// @notice Sweeps the ETH held by the router to the caller.
+    /// @dev This function should be called at the end of a composition flow.
+    ///      Any unswept ETH may be considered lost, as someone else is likely to monitor
+    ///      the router and automatically sweep any forgotten ETH.
+    ///      Use the composition with caution to avoid losing ETH.
+    function sweepETH() external onlyDelegateCall {
+        (bool isOK,) = msg.sender.call{value: address(this).balance}("");
+        require(isOK, ETHSweepFailed());
     }
 }
