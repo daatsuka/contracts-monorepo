@@ -40,6 +40,7 @@ contract L1BlockOracleUpdater {
     error ZeroAddress();
     error NotGovernance();
     error OracleIndexOutOfBounds();
+    error NoOracles();
 
     ////////////////////////////////////////////////////////////////
     /// EVENTS
@@ -232,6 +233,7 @@ contract L1BlockOracleUpdater {
         internal
         returns (uint256 number, bytes32 hash, uint256 timestamp)
     {
+        if (oracles.length == 0) revert NoOracles();
         uint256 epoch = (_l1Timestamp / 1 weeks) * 1 weeks;
         for (uint256 i = 0; i < oracles.length; i++) {
             StateProofVerifier.BlockHeader memory blockData = oracles[i].epochBlockNumber(epoch);

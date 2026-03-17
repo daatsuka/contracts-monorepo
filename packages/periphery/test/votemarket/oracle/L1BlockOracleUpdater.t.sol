@@ -323,6 +323,18 @@ contract L1BlockOracleUpdaterTest is Test {
         new L1BlockOracleUpdater(address(l1Block), address(laPoste), oracles);
     }
 
+    // ─── Empty oracles guard ─────────────────────────────────────────
+
+    function test_updateL1BlockNumber_revertsWhenNoOracles() public {
+        address[] memory empty = new address[](0);
+
+        vm.prank(gov);
+        L1BlockOracleUpdater emptyUpdater = new L1BlockOracleUpdater(address(l1Block), address(laPoste), empty);
+
+        vm.expectRevert(L1BlockOracleUpdater.NoOracles.selector);
+        emptyUpdater.updateL1BlockNumber();
+    }
+
     // ─── Events ─────────────────────────────────────────────────────
 
     function test_event_L1BlockUpdated() public {
