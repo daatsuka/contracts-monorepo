@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {RouterModuleBase} from "src/router/modules/RouterModuleBase.sol";
 import {IStrategyWrapper} from "src/lending/interfaces/IStrategyWrapper.sol";
 
@@ -21,12 +22,13 @@ contract RouterModuleLending is RouterModuleBase {
     /// @param amounts The amounts of shares to deposit for each wrapper
     /// @dev The router must own the shares to deposit when this function is called.
     ///      For doing so, the caller must have signed a permit2 authorization and used it by
-    ///      calling the function `transferFromPermit2AndApprove` of the RouterModuleERC20Manager module
+    ///      calling the function `transferFromPermit2` of the RouterModuleERC20Manager module
     ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
     function depositShares(address[] calldata wrappers, uint256[] calldata amounts) external onlyDelegateCall {
         require(wrappers.length == amounts.length, InvalidData());
 
         for (uint256 i; i < wrappers.length; i++) {
+            IERC20(IStrategyWrapper(wrappers[i]).REWARD_VAULT()).approve(wrappers[i], amounts[i]);
             IStrategyWrapper(wrappers[i]).depositShares(amounts[i], msg.sender);
         }
     }
@@ -36,12 +38,13 @@ contract RouterModuleLending is RouterModuleBase {
     /// @param amounts The amounts of assets to deposit for each wrapper
     /// @dev The router must own the assets to deposit when this function is called.
     ///      For doing so, the caller must have signed a permit2 authorization and used it by
-    ///      calling the function `transferFromPermit2AndApprove` of the RouterModuleERC20Manager module
+    ///      calling the function `transferFromPermit2` of the RouterModuleERC20Manager module
     ///      in the **SAME TRANSACTION**. The composition ability of the router allows for this.
     function depositAssets(address[] calldata wrappers, uint256[] calldata amounts) external onlyDelegateCall {
         require(wrappers.length == amounts.length, InvalidData());
 
         for (uint256 i; i < wrappers.length; i++) {
+            IERC20(IStrategyWrapper(wrappers[i]).REWARD_VAULT().asset()).approve(wrappers[i], amounts[i]);
             IStrategyWrapper(wrappers[i]).depositAssets(amounts[i], msg.sender);
         }
     }
