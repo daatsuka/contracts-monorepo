@@ -3,6 +3,7 @@ pragma solidity 0.8.28;
 
 import {Address} from "@openzeppelin/contracts/utils/Address.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {IRouter} from "src/router/interfaces/IRouter.sol";
 import {IRouterModule} from "src/router/interfaces/IRouterModule.sol";
 
@@ -10,11 +11,10 @@ import {IRouterModule} from "src/router/interfaces/IRouterModule.sol";
 /// @author Stake DAO
 /// @custom:github @stake-dao
 /// @custom:contact contact@stakedao.org
-
 /// @notice Router serves as the single entry point for all Staking V2 operations.
 ///         It allows for the execution of arbitrary delegate calls to registered modules,
 ///         enabling modular functionality extension while maintaining a unified interface.
-contract Router is IRouter, Ownable {
+contract Router is IRouter, Ownable, ReentrancyGuard {
     ///////////////////////////////////////////////////////////////
     // --- CONSTANTS
     ///////////////////////////////////////////////////////////////
@@ -58,12 +58,6 @@ contract Router is IRouter, Ownable {
 
     /// @notice Sets a module
     /// @dev The module is set at the storage slot `buffer + identifier`
-    ///
-    ///      While not enforced by the code, developers are expected to use
-    ///      incremental identifiers when setting modules.
-    ///      This allows modules to be enumerated using the `enumerateModules` helper.
-    ///      Note that this is just a convention, and modules should be indexed off-chain for
-    ///      efficiency and correctness.
     /// @param identifier The unique identifier of the module
     /// @param module The address of the module
     /// @param safe Whether the module is set in safe mode (if true, the module must not be already set)
@@ -106,10 +100,9 @@ contract Router is IRouter, Ownable {
     /// @param calls An array of encoded calls. Each call must start with a 1-byte module identifier
     ///              followed by the ABI-encoded function call data.
     /// @return returnData An array containing the returned data for each call, in order.
-    /// @custom:throws OwnableUnauthorizedAccount if the caller is not the owner
     /// @custom:throws ModuleNotSet if the module for a given identifier is not set
     /// @custom:throws _ if a `calls[i]` element is empty
-    function execute(bytes[] calldata calls) external payable returns (bytes[] memory) {
+    function execute(bytes[] calldata calls) external payable nonReentrant returns (bytes[] memory) {
         bytes[] memory returnData = new bytes[](calls.length);
 
         for (uint256 i; i < calls.length; i++) {
