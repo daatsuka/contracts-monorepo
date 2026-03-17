@@ -34,11 +34,11 @@ contract Router is IRouter, Ownable, ReentrancyGuard {
     ///      contract takes one slot in storage (slot 0).
     ///
     ///      The value of the buffer is equal to the keccak256 hash of the constant
-    ///      string "STAKEDAO.STAKING.V2.ROUTER.V1", meaning the modules will be
-    ///      stored starting at slot `0x5fb198ff3ff065a7e746cc70c28b38b1f3eeaf1a559ede71c28b60a0759b061b`.
+    ///      string "STAKEDAO.ROUTER.V2", meaning the modules will be
+    ///      stored starting at slot `0x5a7d0c36efcee76ee5c01a54fcd2c8f3a4b5a65c5b480d41d35997ad4616a522`.
     ///      This is a gas cost optimization made possible due to the simplicity of the storage layout.
-    bytes32 internal constant $buffer = keccak256("STAKEDAO.STAKING.V2.ROUTER.V1");
-    string public constant version = "1.1.0";
+    bytes32 internal constant $buffer = keccak256("STAKEDAO.ROUTER.V2");
+    string public constant version = "2.0.0";
 
     ///////////////////////////////////////////////////////////////
     // --- EVENTS - ERRORS

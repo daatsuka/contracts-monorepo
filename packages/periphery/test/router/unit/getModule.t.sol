@@ -7,7 +7,7 @@ contract Router__getModule is RouterBaseTest {
     function test_ReturnsTheModuleAtTheGivenIdentifier(uint8 identifier, address _module) external {
         // it returns the module at the given identifier
 
-        bytes32 location = bytes32(uint256(keccak256("STAKEDAO.STAKING.V2.ROUTER.V1")) + identifier);
+        bytes32 location = bytes32(uint256(keccak256("STAKEDAO.ROUTER.V2")) + identifier);
 
         vm.store(address(router), location, bytes32(uint256(uint160(_module))));
 

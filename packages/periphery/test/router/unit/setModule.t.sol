@@ -29,7 +29,7 @@ contract Router__setModule is RouterBaseTest {
         // it sets the module at the correct location
 
         // calculate the expected location of the module
-        bytes32 buffer = bytes32(uint256(keccak256("STAKEDAO.STAKING.V2.ROUTER.V1")));
+        bytes32 buffer = bytes32(uint256(keccak256("STAKEDAO.ROUTER.V2")));
         bytes32 expectedLocation = bytes32(uint256(buffer) + uint256(identifier));
 
         // set the module
