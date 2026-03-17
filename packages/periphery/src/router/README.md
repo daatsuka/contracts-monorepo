@@ -210,14 +210,25 @@ const hash = await walletClient.writeContract(request);
 - Call `RouterModuleEnso.zap` before a deposit to convert arbitrary collateral into the vault’s underlying token.
 - Or zap the withdrawal proceeds into another asset before sending them to the caller.
 
+## Module Development Conventions
+
+### Modules MUST NOT read `msg.value` directly
+
+By EVM specification, `msg.value` persists for the entire call frame. In the `execute()` loop, every delegatecalled module sees the original `msg.value` on every iteration, not a decreasing remainder. Currently mitigated because `RouterModuleEnso.zap()` uses an explicit `value` parameter and `Address.functionCallWithValue` validates against `address(this).balance`. Any future module that reads `msg.value` directly would see the full amount on every iteration, which could lead to double-counting or incorrect ETH forwarding. Always use explicit parameters for ETH amounts.
+
+### Modules MUST be stateless (no mutable storage variables)
+
+Since modules execute via `delegatecall`, any mutable storage variable in a module would write to the Router’s storage, potentially corrupting the owner slot or module registry. All current modules correctly use only `immutable` and `constant` variables. This invariant must be maintained. Mutable storage variables will corrupt the Router’s state during `delegatecall`.
+
 ## Extending the Router
 
 1. Create a new module inheriting `RouterModuleBase`, implement your business logic, and expose a `name`/`version`.
-2. Keep state minimal—modules share the Router’s storage, so `immutable`/`constant` config is preferred.
+2. Keep state minimal: modules share the Router’s storage, so `immutable`/`constant` config is preferred. **Mutable storage variables will corrupt the Router’s state during delegatecall.**
 3. Use the `onlyDelegateCall` for all the public and external functions.
-4. Deploy the module, smoke-test it with `forge script` or integration tests, and register it through `setModule`.
-5. Update `RouterIdentifierMapping`/`RouterModules` for discoverability and document the new identifier for integrators.
-6. Because modules execute via delegatecall, audit any external call targets carefully and avoid unbounded storage writes.
+4. **Do not read `msg.value` directly.** Use explicit parameters for ETH amounts, since `msg.value` persists across the entire `execute()` loop.
+5. Deploy the module, smoke-test it with `forge script` or integration tests, and register it through `setModule`.
+6. Update `RouterIdentifierMapping`/`RouterModules` for discoverability and document the new identifier for integrators.
+7. Because modules execute via delegatecall, audit any external call targets carefully and avoid unbounded storage writes.
 
 ## License
 

@@ -14,6 +14,13 @@ import {IRouterModule} from "src/router/interfaces/IRouterModule.sol";
 /// @notice Router serves as the single entry point for all Staking V2 operations.
 ///         It allows for the execution of arbitrary delegate calls to registered modules,
 ///         enabling modular functionality extension while maintaining a unified interface.
+/// @dev Module development conventions:
+///      1. Modules MUST NOT read `msg.value` directly. By EVM specification, `msg.value` persists
+///         for the entire call frame, so every module in the `execute()` loop sees the original
+///         value on every iteration. Use explicit parameters for ETH amounts instead.
+///      2. Modules MUST use only `immutable` or `constant` state variables. Since modules execute
+///         via `delegatecall`, any mutable storage variable would write to the Router's storage,
+///         potentially corrupting the owner slot or module registry.
 contract Router is IRouter, Ownable, ReentrancyGuard {
     ///////////////////////////////////////////////////////////////
     // --- CONSTANTS
