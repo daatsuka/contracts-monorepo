@@ -142,7 +142,7 @@ contract RouterModuleSDToken is RouterModuleBase {
 
         ILiquidityGauge(gauge).withdraw(amount);
 
-        sdToken.transfer(msg.sender, sdToken.balanceOf(address(this)) - sdTokenBalance);
+        sdToken.safeTransfer(msg.sender, sdToken.balanceOf(address(this)) - sdTokenBalance);
     }
 
     /// @notice Withdraw the caller's sdToken from the liquidity gauge to the router for composition
