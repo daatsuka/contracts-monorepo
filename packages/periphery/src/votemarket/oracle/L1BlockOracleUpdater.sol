@@ -98,12 +98,13 @@ contract L1BlockOracleUpdater {
     /// @param _l1BlockOracle The native L1 block oracle on this L2, or address(0) if unavailable.
     /// @param _laPoste The La Poste cross-chain messaging address.
     /// @param _oracles Initial oracle contract addresses.
-    constructor(address _l1BlockOracle, address _laPoste, address[] memory _oracles) {
+    constructor(address _l1BlockOracle, address _laPoste, address _governance, address[] memory _oracles) {
         if (_laPoste == address(0)) revert ZeroAddress();
+        if (_governance == address(0)) revert ZeroAddress();
 
         L1_BLOCK_ORACLE = _l1BlockOracle;
         LA_POSTE = _laPoste;
-        governance = msg.sender;
+        governance = _governance;
 
         for (uint256 i = 0; i < _oracles.length; i++) {
             if (_oracles[i] == address(0)) revert ZeroAddress();

@@ -79,7 +79,7 @@ contract L1BlockOracleUpdaterTest is Test {
         oracles[1] = address(oracle2);
 
         vm.prank(gov);
-        updater = new L1BlockOracleUpdater(address(l1Block), address(laPoste), oracles);
+        updater = new L1BlockOracleUpdater(address(l1Block), address(laPoste), gov, oracles);
 
         // Authorize the updater as a block number provider on both oracles.
         oracle1.setAuthorizedBlockNumberProvider(address(updater));
@@ -210,7 +210,7 @@ contract L1BlockOracleUpdaterTest is Test {
         oracles[0] = address(oracle1);
 
         vm.prank(gov);
-        L1BlockOracleUpdater noOracle = new L1BlockOracleUpdater(address(0), address(laPoste), oracles);
+        L1BlockOracleUpdater noOracle = new L1BlockOracleUpdater(address(0), address(laPoste), gov, oracles);
 
         vm.prank(gov);
         vm.expectRevert(L1BlockOracleUpdater.L1BlockOracleNotSet.selector);
@@ -332,14 +332,14 @@ contract L1BlockOracleUpdaterTest is Test {
     function test_constructor_zeroLaPoste() public {
         address[] memory oracles = new address[](0);
         vm.expectRevert(L1BlockOracleUpdater.ZeroAddress.selector);
-        new L1BlockOracleUpdater(address(l1Block), address(0), oracles);
+        new L1BlockOracleUpdater(address(l1Block), address(0), gov, oracles);
     }
 
     function test_constructor_zeroOracle() public {
         address[] memory oracles = new address[](1);
         oracles[0] = address(0);
         vm.expectRevert(L1BlockOracleUpdater.ZeroAddress.selector);
-        new L1BlockOracleUpdater(address(l1Block), address(laPoste), oracles);
+        new L1BlockOracleUpdater(address(l1Block), address(laPoste), gov, oracles);
     }
 
     // ─── Source chain whitelist ─────────────────────────────────────
@@ -418,7 +418,7 @@ contract L1BlockOracleUpdaterTest is Test {
         address[] memory empty = new address[](0);
 
         vm.prank(gov);
-        L1BlockOracleUpdater emptyUpdater = new L1BlockOracleUpdater(address(l1Block), address(laPoste), empty);
+        L1BlockOracleUpdater emptyUpdater = new L1BlockOracleUpdater(address(l1Block), address(laPoste), gov, empty);
 
         vm.prank(gov);
         (uint256 number, bytes32 hash, uint256 timestamp) = emptyUpdater.updateL1BlockNumber();

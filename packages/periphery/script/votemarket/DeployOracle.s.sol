@@ -80,7 +80,7 @@ contract DeployOracle is Script {
     function run() public {
         ChainConfig[] memory chains = _getChains();
 
-        bytes32 salt = bytes32(0x606a503e5178908f10597894b35b2be8685eab900045239010c8fdff04afcecf);
+        bytes32 salt = bytes32(0x606a503e5178908f10597894b35b2be8685eab900022690ea3d43eb38da5fb9a);
 
         for (uint256 i = 0; i < chains.length; i++) {
             vm.createSelectFork(vm.rpcUrl(chains[i].rpcAlias));
@@ -89,7 +89,7 @@ contract DeployOracle is Script {
             address[] memory oracles = _getOracles(i);
 
             bytes memory initCode =
-                abi.encodePacked(type(L1BlockOracleUpdater).creationCode, abi.encode(l1BlockOracle, laPoste, oracles));
+                abi.encodePacked(type(L1BlockOracleUpdater).creationCode, abi.encode(l1BlockOracle, laPoste, deployer, oracles));
 
             vm.broadcast(deployer);
             l1BlockOracleUpdater = L1BlockOracleUpdater(ICreate3Factory(CREATE3_FACTORY).deployCreate3(salt, initCode));
