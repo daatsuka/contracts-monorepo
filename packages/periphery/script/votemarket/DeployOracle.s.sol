@@ -21,8 +21,6 @@ contract DeployOracle is Script {
 
     address public laPoste = 0xF0000058000021003E4754dCA700C766DE7601C2;
 
-    address public old_L1BlockOracleUpdater = 0xb104D3A146F909D9D722005A5BDb17E570C88C6A;
-
     address public constant CREATE3_FACTORY = address(0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed);
     address public constant OP_STACK_L1_BLOCK = 0x4200000000000000000000000000000000000015;
 
@@ -66,9 +64,6 @@ contract DeployOracle is Script {
 
             vm.broadcast(deployer);
             Oracle(oracle).setAuthorizedBlockNumberProvider(address(l1BlockOracleUpdater));
-
-            vm.broadcast(deployer);
-            Oracle(oracle).revokeAuthorizedBlockNumberProvider(old_L1BlockOracleUpdater);
 
             // Whitelist Optimism as the only allowed source chain for cross-chain messages.
             vm.broadcast(deployer);
