@@ -36,7 +36,7 @@ contract DeployOracle is Script {
         ChainConfig[] memory chains = new ChainConfig[](3);
         chains[0] = ChainConfig("arbitrum", false);
         chains[1] = ChainConfig("optimism", true);
-        chains[2] = ChainConfig("base", true);
+        chains[2] = ChainConfig("base", false);
         return chains;
     }
 
