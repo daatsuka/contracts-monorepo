@@ -85,6 +85,13 @@ contract L1BlockOracleUpdaterTest is Test {
         oracle1.setAuthorizedBlockNumberProvider(address(updater));
         oracle2.setAuthorizedBlockNumberProvider(address(updater));
 
+        // Whitelist source chains used in tests.
+        vm.startPrank(gov);
+        updater.setAllowedSourceChain(10, true);
+        updater.setAllowedSourceChain(42161, true);
+        updater.setAllowedSourceChain(8453, true);
+        vm.stopPrank();
+
         // Warp to a time outside the governance window.
         vm.warp(BLOCK_TIMESTAMP);
     }
@@ -95,8 +102,8 @@ contract L1BlockOracleUpdaterTest is Test {
         bytes memory data = abi.encode(BLOCK_NUMBER, BLOCK_HASH, BLOCK_TIMESTAMP);
 
         // Attacker sends cross-chain message from chainId 1 (Ethereum mainnet).
-        // This is the exact attack vector from the disclosure — must revert.
-        vm.expectRevert(L1BlockOracleUpdater.WrongSender.selector);
+        // Chain 1 is not whitelisted — must revert.
+        vm.expectRevert(L1BlockOracleUpdater.ChainNotAllowed.selector);
         laPoste.deliverMessage(address(updater), 1, attacker, data);
     }
 
@@ -321,6 +328,41 @@ contract L1BlockOracleUpdaterTest is Test {
         oracles[0] = address(0);
         vm.expectRevert(L1BlockOracleUpdater.ZeroAddress.selector);
         new L1BlockOracleUpdater(address(l1Block), address(laPoste), oracles);
+    }
+
+    // ─── Source chain whitelist ─────────────────────────────────────
+
+    function test_receiveMessage_revertsOnDisallowedChain() public {
+        bytes memory data = abi.encode(BLOCK_NUMBER, BLOCK_HASH, BLOCK_TIMESTAMP);
+
+        // Chain 999 is not whitelisted.
+        vm.expectRevert(L1BlockOracleUpdater.ChainNotAllowed.selector);
+        laPoste.deliverMessage(address(updater), 999, address(updater), data);
+    }
+
+    function test_setAllowedSourceChain() public {
+        assertFalse(updater.allowedSourceChains(999));
+
+        vm.prank(gov);
+        updater.setAllowedSourceChain(999, true);
+        assertTrue(updater.allowedSourceChains(999));
+
+        vm.prank(gov);
+        updater.setAllowedSourceChain(999, false);
+        assertFalse(updater.allowedSourceChains(999));
+    }
+
+    function test_setAllowedSourceChain_onlyGovernance() public {
+        vm.prank(attacker);
+        vm.expectRevert(L1BlockOracleUpdater.NotGovernance.selector);
+        updater.setAllowedSourceChain(999, true);
+    }
+
+    function test_event_SourceChainUpdated() public {
+        vm.expectEmit(true, false, false, true);
+        emit L1BlockOracleUpdater.SourceChainUpdated(999, true);
+        vm.prank(gov);
+        updater.setAllowedSourceChain(999, true);
     }
 
     // ─── Empty oracles guard ─────────────────────────────────────────

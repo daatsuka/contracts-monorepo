@@ -26,6 +26,9 @@ contract L1BlockOracleUpdater {
     /// @notice Emergency pause flag.
     bool public paused;
 
+    /// @notice Whitelist of chain IDs allowed to send cross-chain messages.
+    mapping(uint256 => bool) public allowedSourceChains;
+
     /// @notice Array of oracle contracts that will be updated.
     IOracle[] public oracles;
 
@@ -41,6 +44,7 @@ contract L1BlockOracleUpdater {
     error NotGovernance();
     error OracleIndexOutOfBounds();
     error NoOracles();
+    error ChainNotAllowed();
 
     ////////////////////////////////////////////////////////////////
     /// EVENTS
@@ -52,6 +56,7 @@ contract L1BlockOracleUpdater {
     event SetPaused(bool paused);
     event GovernanceTransferred(address indexed newGovernance);
     event GovernanceAccepted(address indexed governance);
+    event SourceChainUpdated(uint256 indexed chainId, bool allowed);
 
     ////////////////////////////////////////////////////////////////
     /// MODIFIERS
@@ -141,6 +146,14 @@ contract L1BlockOracleUpdater {
         emit SetPaused(_paused);
     }
 
+    /// @notice Sets whether a source chain is allowed to send cross-chain messages.
+    /// @param _chainId The chain ID to allow or disallow.
+    /// @param _allowed True to allow, false to disallow.
+    function setAllowedSourceChain(uint256 _chainId, bool _allowed) external onlyGovernance {
+        allowedSourceChains[_chainId] = _allowed;
+        emit SourceChainUpdated(_chainId, _allowed);
+    }
+
     /// @notice Proposes a new governance address.
     /// @param _futureGovernance The proposed governance address.
     function transferGovernance(address _futureGovernance) external onlyGovernance {
@@ -206,7 +219,8 @@ contract L1BlockOracleUpdater {
     /// @notice Receives block data from the same contract on another L2 via LaPoste.
     /// @param sender The address that sent the cross-chain message (must be address(this)).
     /// @param data The ABI-encoded (blockNumber, blockHash, timestamp).
-    function receiveMessage(uint256, address sender, bytes memory data) external onlyLaPoste whenNotPaused {
+    function receiveMessage(uint256 chainId, address sender, bytes memory data) external onlyLaPoste whenNotPaused {
+        if (!allowedSourceChains[chainId]) revert ChainNotAllowed();
         if (sender != address(this)) revert WrongSender();
 
         (uint256 _l1BlockNumber, bytes32 _l1BlockHash, uint256 _l1Timestamp) =
