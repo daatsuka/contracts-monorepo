@@ -28,6 +28,9 @@ contract DeployOracle is Script {
 
     L1BlockOracleUpdater public l1BlockOracleUpdater;
 
+    /// @dev Optimism chain ID — the only chain with a native L1 oracle that dispatches to others.
+    uint256 public constant OPTIMISM_CHAIN_ID = 10;
+
     struct ChainConfig {
         string rpcAlias;
         bool hasNativeL1Oracle; // true for OP Stack chains
@@ -67,8 +70,17 @@ contract DeployOracle is Script {
             vm.broadcast(deployer);
             Oracle(oracle).revokeAuthorizedBlockNumberProvider(old_L1BlockOracleUpdater);
 
+            // Whitelist Optimism as the only allowed source chain for cross-chain messages.
+            vm.broadcast(deployer);
+            l1BlockOracleUpdater.setAllowedSourceChain(OPTIMISM_CHAIN_ID, true);
+
+            // Transfer governance to the multisig.
+            vm.broadcast(deployer);
+            l1BlockOracleUpdater.transferGovernance(governance);
+
             // On OP Stack chains, immediately read from the native oracle.
             if (chains[i].hasNativeL1Oracle) {
+                vm.broadcast(deployer);
                 l1BlockOracleUpdater.updateL1BlockNumber();
             }
         }
