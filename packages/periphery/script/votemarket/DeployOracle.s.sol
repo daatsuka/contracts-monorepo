@@ -99,11 +99,7 @@ contract DeployOracle is Script {
             vm.broadcast(deployer);
             l1BlockOracleUpdater = L1BlockOracleUpdater(ICreate3Factory(CREATE3_FACTORY).deployCreate3(salt, initCode));
 
-            // Authorize the new updater on all oracles.
-            for (uint256 j = 0; j < oracles.length; j++) {
-                vm.broadcast(deployer);
-                Oracle(oracles[j]).setAuthorizedBlockNumberProvider(address(l1BlockOracleUpdater));
-            }
+            // NOTE: Multisig must call setAuthorizedBlockNumberProvider(newUpdater) on each oracle post-deploy.
 
             // Whitelist Optimism as the only allowed source chain for cross-chain messages.
             vm.broadcast(deployer);
@@ -112,12 +108,6 @@ contract DeployOracle is Script {
             // Transfer governance to the multisig.
             vm.broadcast(deployer);
             l1BlockOracleUpdater.transferGovernance(governance);
-
-            // On OP Stack chains, immediately read from the native oracle.
-            if (chains[i].hasNativeL1Oracle) {
-                vm.broadcast(deployer);
-                l1BlockOracleUpdater.updateL1BlockNumber();
-            }
         }
     }
 }
