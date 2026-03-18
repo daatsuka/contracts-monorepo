@@ -46,7 +46,6 @@ contract L1BlockOracleUpdater {
     error ZeroAddress();
     error NotGovernance();
     error OracleIndexOutOfBounds();
-    error NoOracles();
     error ChainNotAllowed();
     error NotAllowedCaller();
 
@@ -257,7 +256,6 @@ contract L1BlockOracleUpdater {
         internal
         returns (uint256 number, bytes32 hash, uint256 timestamp)
     {
-        require(oracles.length > 0, NoOracles());
         uint256 epoch = (_l1Timestamp / 1 weeks) * 1 weeks;
         for (uint256 i = 0; i < oracles.length; i++) {
             StateProofVerifier.BlockHeader memory blockData = oracles[i].epochBlockNumber(epoch);
@@ -274,9 +272,8 @@ contract L1BlockOracleUpdater {
             }
         }
 
-        StateProofVerifier.BlockHeader memory blockData0 = oracles[0].epochBlockNumber(epoch);
-        emit L1BlockUpdated(epoch, blockData0.number, blockData0.hash, blockData0.timestamp);
-        return (blockData0.number, blockData0.hash, blockData0.timestamp);
+        emit L1BlockUpdated(epoch, _l1BlockNumber, _l1BlockHash, _l1Timestamp);
+        return (_l1BlockNumber, _l1BlockHash, _l1Timestamp);
     }
 
     /// @dev Dispatches block data to other L2 chains via LaPoste.

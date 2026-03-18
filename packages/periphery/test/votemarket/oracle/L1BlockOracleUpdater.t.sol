@@ -412,17 +412,19 @@ contract L1BlockOracleUpdaterTest is Test {
         updater.setAllowedCaller(bot, true);
     }
 
-    // ─── Empty oracles guard ─────────────────────────────────────────
+    // ─── Empty oracles (dispatch-only mode) ────────────────────────
 
-    function test_updateL1BlockNumber_revertsWhenNoOracles() public {
+    function test_updateL1BlockNumber_emptyOraclesSucceeds() public {
         address[] memory empty = new address[](0);
 
         vm.prank(gov);
         L1BlockOracleUpdater emptyUpdater = new L1BlockOracleUpdater(address(l1Block), address(laPoste), empty);
 
         vm.prank(gov);
-        vm.expectRevert(L1BlockOracleUpdater.NoOracles.selector);
-        emptyUpdater.updateL1BlockNumber();
+        (uint256 number, bytes32 hash, uint256 timestamp) = emptyUpdater.updateL1BlockNumber();
+        assertEq(number, BLOCK_NUMBER);
+        assertEq(hash, BLOCK_HASH);
+        assertEq(timestamp, BLOCK_TIMESTAMP);
     }
 
     // ─── Events ─────────────────────────────────────────────────────

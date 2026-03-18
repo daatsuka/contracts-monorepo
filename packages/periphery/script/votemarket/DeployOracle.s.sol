@@ -61,13 +61,8 @@ contract DeployOracle is Script {
             oracles[5] = oracle5;
             return oracles;
         } else if (chainIndex == 1) {
-            // Optimism — 4 oracles
-            address[] memory oracles = new address[](4);
-            oracles[0] = oracle0;
-            oracles[1] = oracle1;
-            oracles[2] = oracle2;
-            oracles[3] = oracle3;
-            return oracles;
+            // Optimism — no oracles (multisig adds them post-deploy).
+            return new address[](0);
         } else if (chainIndex == 2) {
             // Base — 5 oracles
             address[] memory oracles = new address[](5);
@@ -99,11 +94,13 @@ contract DeployOracle is Script {
             vm.broadcast(deployer);
             l1BlockOracleUpdater = L1BlockOracleUpdater(ICreate3Factory(CREATE3_FACTORY).deployCreate3(salt, initCode));
 
-            // NOTE: Multisig must call setAuthorizedBlockNumberProvider(newUpdater) on each oracle post-deploy.
-
             // Whitelist Optimism as the only allowed source chain for cross-chain messages.
             vm.broadcast(deployer);
             l1BlockOracleUpdater.setAllowedSourceChain(OPTIMISM_CHAIN_ID, true);
+
+            // Whitelist the keeper bot as an allowed caller.
+            vm.broadcast(deployer);
+            l1BlockOracleUpdater.setAllowedCaller(0x90569D8A1cF801709577B24dA526118f0C83Fc75, true);
 
             // Transfer governance to the multisig.
             vm.broadcast(deployer);
