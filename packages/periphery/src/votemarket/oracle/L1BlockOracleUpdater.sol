@@ -29,6 +29,9 @@ contract L1BlockOracleUpdater {
     /// @notice Whitelist of chain IDs allowed to send cross-chain messages.
     mapping(uint256 => bool) public allowedSourceChains;
 
+    /// @notice Whitelist of addresses allowed to call update functions.
+    mapping(address => bool) public allowedCallers;
+
     /// @notice Array of oracle contracts that will be updated.
     IOracle[] public oracles;
 
@@ -45,6 +48,7 @@ contract L1BlockOracleUpdater {
     error OracleIndexOutOfBounds();
     error NoOracles();
     error ChainNotAllowed();
+    error NotAllowedCaller();
 
     ////////////////////////////////////////////////////////////////
     /// EVENTS
@@ -57,6 +61,7 @@ contract L1BlockOracleUpdater {
     event GovernanceTransferred(address indexed newGovernance);
     event GovernanceAccepted(address indexed governance);
     event SourceChainUpdated(uint256 indexed chainId, bool allowed);
+    event CallerUpdated(address indexed caller, bool allowed);
 
     ////////////////////////////////////////////////////////////////
     /// MODIFIERS
@@ -68,13 +73,9 @@ contract L1BlockOracleUpdater {
         _;
     }
 
-    /// @notice Restricts update calls during the protected window.
-    /// The first 2 hours of each UTC day are governance-only.
-    modifier allowedUpdate() {
-        uint256 epochStart = (block.timestamp / 1 days) * 1 days;
-        if (block.timestamp < epochStart + 2 hours) {
-            if (msg.sender != governance) revert NotGovernance();
-        }
+    /// @notice Restricts update calls to governance or whitelisted callers.
+    modifier onlyAllowedCaller() {
+        if (msg.sender != governance && !allowedCallers[msg.sender]) revert NotAllowedCaller();
         _;
     }
 
@@ -154,6 +155,15 @@ contract L1BlockOracleUpdater {
         emit SourceChainUpdated(_chainId, _allowed);
     }
 
+    /// @notice Sets whether an address is allowed to call update functions.
+    /// @param _caller The address to allow or disallow.
+    /// @param _allowed True to allow, false to disallow.
+    function setAllowedCaller(address _caller, bool _allowed) external onlyGovernance {
+        if (_caller == address(0)) revert ZeroAddress();
+        allowedCallers[_caller] = _allowed;
+        emit CallerUpdated(_caller, _allowed);
+    }
+
     /// @notice Proposes a new governance address.
     /// @param _futureGovernance The proposed governance address.
     function transferGovernance(address _futureGovernance) external onlyGovernance {
@@ -181,7 +191,7 @@ contract L1BlockOracleUpdater {
     /// @return timestamp The L1 block timestamp.
     function updateL1BlockNumber()
         public
-        allowedUpdate
+        onlyAllowedCaller
         whenNotPaused
         returns (uint256 number, bytes32 hash, uint256 timestamp)
     {
@@ -200,7 +210,7 @@ contract L1BlockOracleUpdater {
     function updateL1BlockNumberAndDispatch(uint256[] memory chainIds, uint256 additionalGasLimit)
         public
         payable
-        allowedUpdate
+        onlyAllowedCaller
         whenNotPaused
     {
         if (L1_BLOCK_ORACLE == address(0)) revert L1BlockOracleNotSet();

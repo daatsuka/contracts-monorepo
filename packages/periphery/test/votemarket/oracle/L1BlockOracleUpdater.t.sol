@@ -92,6 +92,10 @@ contract L1BlockOracleUpdaterTest is Test {
         updater.setAllowedSourceChain(8453, true);
         vm.stopPrank();
 
+        // Allow the test contract to call update functions.
+        vm.prank(gov);
+        updater.setAllowedCaller(address(this), true);
+
         // Warp to a time outside the governance window.
         vm.warp(BLOCK_TIMESTAMP);
     }
@@ -178,19 +182,26 @@ contract L1BlockOracleUpdaterTest is Test {
         updater.updateL1BlockNumber();
     }
 
-    function test_updateL1BlockNumber_governanceOnlyDuringWindow() public {
-        // Warp to start of UTC day (inside the 2h window).
-        uint256 dayStart = (block.timestamp / 1 days) * 1 days;
-        vm.warp(dayStart + 1 hours);
-
-        // Non-governance user should be rejected.
+    function test_updateL1BlockNumber_onlyAllowedCaller() public {
+        // Non-allowed caller should be rejected.
         vm.prank(attacker);
-        vm.expectRevert(L1BlockOracleUpdater.NotGovernance.selector);
+        vm.expectRevert(L1BlockOracleUpdater.NotAllowedCaller.selector);
         updater.updateL1BlockNumber();
 
         // Governance should succeed.
         vm.prank(gov);
         updater.updateL1BlockNumber();
+    }
+
+    function test_updateL1BlockNumber_allowedCallerSucceeds() public {
+        address bot = makeAddr("bot");
+
+        vm.prank(gov);
+        updater.setAllowedCaller(bot, true);
+
+        vm.prank(bot);
+        (uint256 number,,) = updater.updateL1BlockNumber();
+        assertEq(number, BLOCK_NUMBER);
     }
 
     function test_updateL1BlockNumber_noNativeOracle() public {
@@ -201,6 +212,7 @@ contract L1BlockOracleUpdaterTest is Test {
         vm.prank(gov);
         L1BlockOracleUpdater noOracle = new L1BlockOracleUpdater(address(0), address(laPoste), oracles);
 
+        vm.prank(gov);
         vm.expectRevert(L1BlockOracleUpdater.L1BlockOracleNotSet.selector);
         noOracle.updateL1BlockNumber();
     }
@@ -365,6 +377,41 @@ contract L1BlockOracleUpdaterTest is Test {
         updater.setAllowedSourceChain(999, true);
     }
 
+    // ─── Allowed callers ──────────────────────────────────────────────
+
+    function test_setAllowedCaller() public {
+        address bot = makeAddr("bot");
+        assertFalse(updater.allowedCallers(bot));
+
+        vm.prank(gov);
+        updater.setAllowedCaller(bot, true);
+        assertTrue(updater.allowedCallers(bot));
+
+        vm.prank(gov);
+        updater.setAllowedCaller(bot, false);
+        assertFalse(updater.allowedCallers(bot));
+    }
+
+    function test_setAllowedCaller_onlyGovernance() public {
+        vm.prank(attacker);
+        vm.expectRevert(L1BlockOracleUpdater.NotGovernance.selector);
+        updater.setAllowedCaller(attacker, true);
+    }
+
+    function test_setAllowedCaller_zeroAddress() public {
+        vm.prank(gov);
+        vm.expectRevert(L1BlockOracleUpdater.ZeroAddress.selector);
+        updater.setAllowedCaller(address(0), true);
+    }
+
+    function test_event_CallerUpdated() public {
+        address bot = makeAddr("bot");
+        vm.expectEmit(true, false, false, true);
+        emit L1BlockOracleUpdater.CallerUpdated(bot, true);
+        vm.prank(gov);
+        updater.setAllowedCaller(bot, true);
+    }
+
     // ─── Empty oracles guard ─────────────────────────────────────────
 
     function test_updateL1BlockNumber_revertsWhenNoOracles() public {
@@ -373,6 +420,7 @@ contract L1BlockOracleUpdaterTest is Test {
         vm.prank(gov);
         L1BlockOracleUpdater emptyUpdater = new L1BlockOracleUpdater(address(l1Block), address(laPoste), empty);
 
+        vm.prank(gov);
         vm.expectRevert(L1BlockOracleUpdater.NoOracles.selector);
         emptyUpdater.updateL1BlockNumber();
     }
