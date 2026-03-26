@@ -14,6 +14,7 @@ extra_output = ["storageLayout"]
 # is tracked in the repository.
 skip = ["src/veSDT.vy"]
 fs_permissions = [{ access = "read", path = "./src/veSDT.json" }]
+libs = ["node_modules", "lib"]
 
 [profile.default.invariant]
 runs = 64

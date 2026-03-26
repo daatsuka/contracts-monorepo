@@ -11,8 +11,6 @@ contract KillFeeDistributor is Script {
         vm.startBroadcast();
         for (uint256 i; i < feeDistributors.length; i++) {
             FeeDistributor feeDistributor = FeeDistributor(feeDistributors[i]);
-            require(!feeDistributor.isKilled(), "FeeDistributor already killed");
-
             feeDistributor.kill();
         }
         vm.stopBroadcast();
